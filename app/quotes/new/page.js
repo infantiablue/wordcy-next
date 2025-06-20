@@ -1,0 +1,811 @@
+'use client'
+
+import { useState, useEffect, useRef } from 'react'
+import { useAuth } from '@/components/auth-provider'
+import { GoogleBooksAPI, searchBooksAutocomplete } from '@/lib/google-books'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import Image from 'next/image'
+
+export default function NewQuotePage() {
+  const { user, supabase } = useAuth()
+  const router = useRouter()
+  const searchContainerRef = useRef(null)
+  const [formData, setFormData] = useState({
+    content: '',
+    pageNumber: '',
+    isPublic: true
+  })
+  const [bookData, setBookData] = useState({
+    title: '',
+    author: '',
+    coverUrl: '',
+    thumbnailUrl: '',
+    googleBooksId: '',
+    isbn: ''
+  })
+  const [bookSearchQuery, setBookSearchQuery] = useState('')
+  const [bookSuggestions, setBookSuggestions] = useState([])
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [apiError, setApiError] = useState(false)
+  const [manualEntry, setManualEntry] = useState(false)
+  const [uploadedCover, setUploadedCover] = useState(null)
+  const [uploadingCover, setUploadingCover] = useState(false)
+  const [lastSearchQuery, setLastSearchQuery] = useState('') // Track last search to prevent duplicate searches
+
+  useEffect(() => {
+    // Only search if the query has actually changed and is different from last search
+    if (bookSearchQuery !== lastSearchQuery) {
+      // Debounce search to avoid too many API calls
+      const timeoutId = setTimeout(() => {
+        if (bookSearchQuery.length >= 5) {
+          searchBooks()
+        } else {
+          setBookSuggestions([])
+          setShowSuggestions(false)
+          setLoading(false)
+          setApiError(false)
+        }
+      }, 300) // 300ms delay
+
+      return () => clearTimeout(timeoutId)
+    }
+  }, [bookSearchQuery, lastSearchQuery])
+
+  // Handle click outside to close suggestions
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
+        setShowSuggestions(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [])
+
+  const searchBooks = async () => {
+    setLoading(true)
+    setApiError(false)
+    setShowSuggestions(false) // Hide suggestions while loading
+    
+    try {
+      const suggestions = await searchBooksAutocomplete(bookSearchQuery)
+      setBookSuggestions(suggestions)
+      setShowSuggestions(true)
+      setLastSearchQuery(bookSearchQuery) // Update last search query
+      
+      // Check if we got mock data (indicates API failure)
+      if (suggestions.length > 0 && suggestions[0].book.googleBooksId?.startsWith('mock-')) {
+        setApiError(true)
+      }
+    } catch (error) {
+      console.error('Error searching books:', error)
+      setApiError(true)
+      // Still show mock data
+      setBookSuggestions([
+        {
+          value: 'mock-1',
+          label: 'The Great Gatsby by F. Scott Fitzgerald',
+          book: {
+            googleBooksId: 'mock-1',
+            title: 'The Great Gatsby',
+            author: 'F. Scott Fitzgerald',
+            thumbnailUrl: null
+          }
+        }
+      ])
+      setShowSuggestions(true)
+      setLastSearchQuery(bookSearchQuery) // Update last search query even on error
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const selectBook = (suggestion) => {
+    const book = suggestion.book
+    setBookData({
+      title: book.title,
+      author: book.author,
+      coverUrl: book.coverUrl || '',
+      thumbnailUrl: book.thumbnailUrl || '',
+      googleBooksId: book.googleBooksId || '',
+      isbn: book.isbn || ''
+    })
+    setBookSearchQuery(suggestion.label)
+    setLastSearchQuery(suggestion.label) // Update last search to prevent re-searching
+    setShowSuggestions(false)
+    setApiError(false) // Clear any API errors since user selected a book
+  }
+
+  const handleManualBookEntry = () => {
+    setBookData({
+      title: '',
+      author: '',
+      coverUrl: '',
+      thumbnailUrl: '',
+      googleBooksId: '',
+      isbn: ''
+    })
+    setBookSearchQuery('')
+    setLastSearchQuery('') // Reset last search query
+    setShowSuggestions(false)
+    setUploadedCover(null)
+  }
+
+  const handleManualEntryToggle = (checked) => {
+    setManualEntry(checked)
+    if (checked) {
+      // Switch to manual entry mode
+      handleManualBookEntry()
+    } else {
+      // Switch back to search mode
+      setBookData({
+        title: '',
+        author: '',
+        coverUrl: '',
+        thumbnailUrl: '',
+        googleBooksId: '',
+        isbn: ''
+      })
+      setBookSearchQuery('')
+      setLastSearchQuery('') // Reset last search query
+      setUploadedCover(null)
+      setShowSuggestions(false)
+    }
+  }
+
+  const handleCoverUpload = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      alert('Please select an image file')
+      return
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('File size must be less than 5MB')
+      return
+    }
+
+    // Check image dimensions
+    const img = new Image()
+    img.onload = async () => {
+      if (img.width < 200 || img.height < 300) {
+        alert('Image must be at least 200x300 pixels')
+        return
+      }
+
+      setUploadingCover(true)
+      try {
+        if (supabase) {
+          const fileExt = file.name.split('.').pop()
+          const fileName = `${user.id}-${Date.now()}.${fileExt}`
+          const filePath = `book-covers/${fileName}`
+
+          const { error: uploadError } = await supabase.storage
+            .from('book-covers')
+            .upload(filePath, file)
+
+          if (uploadError) {
+            console.error('Error uploading cover:', uploadError)
+            alert('Failed to upload book cover')
+            return
+          }
+
+          const { data: { publicUrl } } = supabase.storage
+            .from('book-covers')
+            .getPublicUrl(filePath)
+
+          setUploadedCover(publicUrl)
+          setBookData(prev => ({ ...prev, coverUrl: publicUrl, thumbnailUrl: publicUrl }))
+        }
+      } catch (error) {
+        console.error('Error uploading cover:', error)
+        alert('Failed to upload book cover')
+      } finally {
+        setUploadingCover(false)
+      }
+    }
+    
+    img.onerror = () => {
+      alert('Invalid image file')
+    }
+    
+    img.src = URL.createObjectURL(file)
+  }
+
+  const trimQuoteContent = (content) => {
+    if (!content) return ''
+    
+    // First trim whitespace
+    let trimmed = content.trim()
+    
+    // Remove surrounding double quotes
+    if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+      trimmed = trimmed.slice(1, -1).trim()
+    }
+    
+    // Remove surrounding single quotes
+    if (trimmed.startsWith("'") && trimmed.endsWith("'")) {
+      trimmed = trimmed.slice(1, -1).trim()
+    }
+    
+    // Remove surrounding smart quotes
+    if ((trimmed.startsWith('\u201C') && trimmed.endsWith('\u201D')) || 
+        (trimmed.startsWith('\u2018') && trimmed.endsWith('\u2019'))) {
+      trimmed = trimmed.slice(1, -1).trim()
+    }
+    
+    return trimmed
+  }
+
+  const DefaultBookCover = ({ title, author, width = 200, height = 300 }) => (
+    <div 
+      className="flex flex-col justify-between p-4 bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 text-white rounded-lg shadow-lg relative overflow-hidden"
+      style={{ width, height, minWidth: width, minHeight: height }}
+    >
+      {/* Decorative pattern overlay */}
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute top-4 left-4 w-8 h-8 border-2 border-white rounded-full"></div>
+        <div className="absolute top-8 right-6 w-4 h-4 border border-white rotate-45"></div>
+        <div className="absolute bottom-12 left-6 w-6 h-6 border border-white"></div>
+        <div className="absolute bottom-6 right-4 w-3 h-3 bg-white rounded-full"></div>
+      </div>
+      
+      {/* Content */}
+      <div className="relative z-10">
+        <div className="text-xs font-medium opacity-75 mb-2">BOOK</div>
+        <h3 className="text-sm font-bold leading-tight mb-1 line-clamp-4">
+          {title || 'Book Title'}
+        </h3>
+      </div>
+      
+      <div className="relative z-10">
+        <div className="text-xs opacity-75 mb-1">by</div>
+        <div className="text-xs font-medium line-clamp-2">
+          {author || 'Author Name'}
+        </div>
+      </div>
+    </div>
+  )
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    
+    if (!user || !supabase) {
+      alert('Please sign in to create quotes')
+      return
+    }
+
+    const trimmedContent = trimQuoteContent(formData.content)
+    
+    if (!trimmedContent || !bookData.title.trim() || !bookData.author.trim()) {
+      alert('Please fill in all required fields')
+      return
+    }
+
+    setSaving(true)
+    try {
+      // First, insert or get the book
+      const { data: existingBook, error: bookCheckError } = await supabase
+        .from('books')
+        .select('*')
+        .eq('title', bookData.title)
+        .eq('author', bookData.author)
+        .single()
+
+      let bookId
+      if (existingBook) {
+        bookId = existingBook.id
+      } else {
+        const { data: newBook, error: bookInsertError } = await supabase
+          .from('books')
+          .insert([{
+            title: bookData.title,
+            author: bookData.author,
+            cover_url: bookData.coverUrl,
+            thumbnail_url: bookData.thumbnailUrl,
+            google_books_id: bookData.googleBooksId,
+            isbn: bookData.isbn
+          }])
+          .select()
+          .single()
+
+        if (bookInsertError) {
+          console.error('Error inserting book:', bookInsertError)
+          alert('Failed to save book information')
+          return
+        }
+        bookId = newBook.id
+      }
+
+      // Insert the quote
+      const { error: quoteError } = await supabase
+        .from('quotes')
+        .insert([{
+          user_id: user.id,
+          book_id: bookId,
+          content: trimmedContent,
+          page_number: formData.pageNumber ? parseInt(formData.pageNumber) : null,
+          is_public: formData.isPublic
+        }])
+
+      if (quoteError) {
+        console.error('Error inserting quote:', quoteError)
+        alert('Failed to save quote')
+        return
+      }
+
+      alert('Quote saved successfully!')
+      router.push('/quotes')
+    } catch (error) {
+      console.error('Error saving quote:', error)
+      alert('Failed to save quote')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            Please sign in to create quotes
+          </h1>
+          <Link
+            href="/auth/login"
+            className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            Sign In
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-2xl mx-auto">
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+              Add New Quote
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              Save your favorite quotes from books to your personal collection
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Book Information */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  Book Information
+                </h2>
+                
+                {/* Manual Entry Toggle */}
+                <label className="flex items-center space-x-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={manualEntry}
+                    onChange={(e) => handleManualEntryToggle(e.target.checked)}
+                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  />
+                  <span className="text-sm text-gray-700 dark:text-gray-300">Enter book details manually</span>
+                </label>
+              </div>
+              
+              {/* Book Search Section */}
+              {!manualEntry && (
+                <div className="relative mb-4" ref={searchContainerRef}>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Search for Book
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Type book title or author (min 5 characters)..."
+                    value={bookSearchQuery}
+                    onChange={(e) => setBookSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setShowSuggestions(false)
+                      }
+                    }}
+                    onFocus={() => {
+                      if (bookSuggestions.length > 0 && bookSearchQuery.length >= 5) {
+                        setShowSuggestions(true)
+                      }
+                    }}
+                    className="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-md 
+                             bg-white dark:bg-gray-700 text-gray-900 dark:text-white
+                             focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                  
+                  {/* Loading Indicator */}
+                  {loading && (
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                      <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-blue-500"></div>
+                    </div>
+                  )}
+                  
+                  {/* Search Icon when not loading */}
+                  {!loading && bookSearchQuery.length === 0 && (
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                    </div>
+                  )}
+                  
+                  {/* Character count indicator */}
+                  {!loading && bookSearchQuery.length > 0 && bookSearchQuery.length < 5 && (
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                      <span className="text-xs text-gray-400 bg-gray-100 dark:bg-gray-700 px-1 rounded">
+                        {bookSearchQuery.length}/5
+                      </span>
+                    </div>
+                  )}
+                </div>
+                
+                {/* Character count warning */}
+                {bookSearchQuery.length > 0 && bookSearchQuery.length < 5 && (
+                  <div className="mt-1 text-sm text-amber-600 dark:text-amber-400">
+                    Type at least {5 - bookSearchQuery.length} more character{5 - bookSearchQuery.length !== 1 ? 's' : ''} to search
+                  </div>
+                )}
+                
+                {/* API Error Warning */}
+                {apiError && (
+                  <div className="mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md">
+                    <div className="flex items-center">
+                      <svg className="w-4 h-4 text-yellow-600 dark:text-yellow-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                      </svg>
+                      <span className="text-sm text-yellow-700 dark:text-yellow-300">
+                        Book search is using limited results. You can still enter book details manually below.
+                      </span>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Book Suggestions */}
+                {showSuggestions && bookSuggestions.length > 0 && (
+                  <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                    <div className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-600">
+                      {bookSuggestions.length} result{bookSuggestions.length !== 1 ? 's' : ''} found
+                    </div>
+                    {bookSuggestions.map((suggestion, index) => (
+                      <div
+                        key={index}
+                        onClick={() => selectBook(suggestion)}
+                        className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-100 dark:border-gray-600 last:border-b-0"
+                      >
+                        <div className="flex items-center space-x-3">
+                          {suggestion.book.thumbnailUrl ? (
+                            <Image
+                              src={suggestion.book.thumbnailUrl}
+                              alt={suggestion.book.title}
+                              width={40}
+                              height={60}
+                              className="rounded"
+                              onError={(e) => {
+                                e.target.style.display = 'none'
+                              }}
+                            />
+                          ) : (
+                            <div className="w-[40px] h-[60px] bg-gray-100 dark:bg-gray-700 rounded flex items-center justify-center">
+                              <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                              </svg>
+                            </div>
+                          )}
+                          <div>
+                            <p className="font-medium text-gray-900 dark:text-white">
+                              {suggestion.book.title}
+                            </p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                              by {suggestion.book.author}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                {/* No Results Message */}
+                {showSuggestions && bookSuggestions.length === 0 && !loading && bookSearchQuery.length >= 5 && (
+                  <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg">
+                    <div className="px-3 py-4 text-center text-gray-500 dark:text-gray-400">
+                      <svg className="w-8 h-8 mx-auto mb-2 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                      <p className="text-sm">No books found for "{bookSearchQuery}"</p>
+                      <p className="text-xs mt-1">Try a different search term or add the book manually below</p>
+                    </div>
+                  </div>
+                )}
+                </div>
+              )}
+
+              {/* Manual Entry Section */}
+              {manualEntry && (
+                <div className="space-y-6">
+                  {/* Book Cover Upload */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Book Cover (Optional - minimum 200x300px)
+                    </label>
+                    <div className="flex items-start space-x-4">
+                      {/* Cover Preview */}
+                      <div className="flex-shrink-0">
+                        {uploadedCover ? (
+                          <div className="relative">
+                            <Image
+                              src={uploadedCover}
+                              alt="Book Cover"
+                              width={120}
+                              height={180}
+                              className="rounded-lg shadow-sm object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setUploadedCover(null)
+                                setBookData(prev => ({ ...prev, coverUrl: '', thumbnailUrl: '' }))
+                              }}
+                              className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs hover:bg-red-600"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ) : (
+                          <DefaultBookCover 
+                            title={bookData.title} 
+                            author={bookData.author} 
+                            width={120} 
+                            height={180} 
+                          />
+                        )}
+                      </div>
+                      
+                      {/* Upload Button */}
+                      <div className="flex-1">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleCoverUpload}
+                          className="hidden"
+                          id="cover-upload"
+                          disabled={uploadingCover}
+                        />
+                        <label
+                          htmlFor="cover-upload"
+                          className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 cursor-pointer transition-colors"
+                        >
+                          {uploadingCover ? (
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white mr-2"></div>
+                              Uploading...
+                            </>
+                          ) : (
+                            <>
+                              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                              </svg>
+                              {uploadedCover ? 'Change Cover' : 'Upload Cover'}
+                            </>
+                          )}
+                        </label>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          JPG, PNG up to 5MB. Min: 200×300px
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Manual Book Fields */}
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Book Title *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={bookData.title}
+                        onChange={(e) => setBookData({ ...bookData, title: e.target.value })}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
+                                 bg-white dark:bg-gray-700 text-gray-900 dark:text-white
+                                 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Author *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={bookData.author}
+                        onChange={(e) => setBookData({ ...bookData, author: e.target.value })}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
+                                 bg-white dark:bg-gray-700 text-gray-900 dark:text-white
+                                 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Read-only fields for search mode */}
+              {!manualEntry && (
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Book Title *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={bookData.title}
+                      readOnly
+                      placeholder="Search and select a book above"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
+                               bg-gray-50 dark:bg-gray-600 text-gray-500 dark:text-gray-400
+                               cursor-not-allowed"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Author *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={bookData.author}
+                      readOnly
+                      placeholder="Search and select a book above"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
+                               bg-gray-50 dark:bg-gray-600 text-gray-500 dark:text-gray-400
+                               cursor-not-allowed"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Book Preview for Search Mode */}
+              {!manualEntry && bookData.thumbnailUrl && (
+                <div className="mt-4 flex items-center space-x-4">
+                  <Image
+                    src={bookData.thumbnailUrl}
+                    alt={bookData.title}
+                    width={60}
+                    height={90}
+                    className="rounded shadow-sm"
+                    onError={(e) => {
+                      e.target.style.display = 'none'
+                    }}
+                  />
+                  <div>
+                    <p className="font-medium text-gray-900 dark:text-white">
+                      {bookData.title}
+                    </p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      by {bookData.author}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Quote Content */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                Quote Details
+              </h2>
+              
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Quote Content *
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={formData.content}
+                  onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                  placeholder="Enter the quote text here..."
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
+                           bg-white dark:bg-gray-700 text-gray-900 dark:text-white
+                           focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+                
+                {/* Character Count */}
+                <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  <span>Characters: {trimQuoteContent(formData.content).length}</span>
+                  {formData.content && formData.content !== trimQuoteContent(formData.content) && (
+                    <span className="text-blue-600 dark:text-blue-400">Will be trimmed</span>
+                  )}
+                </div>
+                
+                {/* Quote Preview/Trimming Info */}
+                {formData.content && formData.content !== trimQuoteContent(formData.content) && (
+                  <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md">
+                    <div className="text-sm text-blue-700 dark:text-blue-300">
+                      <strong>Preview after trimming:</strong>
+                    </div>
+                    <div className="text-sm text-blue-600 dark:text-blue-400 mt-1 italic">
+                      "{trimQuoteContent(formData.content)}"
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Page Number (Optional)
+                  </label>
+                  <input
+                    type="number"
+                    value={formData.pageNumber}
+                    onChange={(e) => setFormData({ ...formData, pageNumber: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
+                             bg-white dark:bg-gray-700 text-gray-900 dark:text-white
+                             focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="isPublic"
+                    checked={formData.isPublic}
+                    onChange={(e) => setFormData({ ...formData, isPublic: e.target.checked })}
+                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  />
+                  <label htmlFor="isPublic" className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                    Make this quote public
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* Submit Buttons */}
+            <div className="flex space-x-4">
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 
+                         disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+              >
+                {saving ? 'Saving...' : 'Save Quote'}
+              </button>
+              
+              <Link
+                href="/quotes"
+                className="px-6 py-3 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 
+                         rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors font-medium text-center"
+              >
+                Cancel
+              </Link>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  )
+}

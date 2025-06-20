@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls:*)",
+      "Bash(mkdir:*)",
+      "Bash(curl:*)",
+      "Bash(pkill:*)",
+      "Bash(npm run dev:*)",
+      "mcp__supabase__list_tables",
+      "Bash(node:*)",
+      "Bash(rm:*)",
+      "mcp__supabase__execute_sql",
+      "mcp__supabase__get_logs",
+      "mcp__supabase__apply_migration",
+      "mcp__supabase__get_advisors",
+      "mcp__context7__resolve-library-id",
+      "Bash(npm run build:*)",
+      "mcp__context7__get-library-docs",
+      "Bash(npm run lint)"
+    ],
+    "deny": []
+  },
+  "enabledMcpjsonServers": [
+    "supabase"
+  ]
+}
