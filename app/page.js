@@ -18,7 +18,7 @@ export default function Home() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-600 dark:border-blue-400"></div>
       </div>
     )
   }
@@ -37,7 +37,7 @@ export default function Home() {
           <div className="space-y-4">
             <Link
               href="/auth/login"
-              className="inline-block w-full md:w-auto px-8 py-3 bg-primary text-primary-foreground rounded-lg font-semibold hover:opacity-90 transition-opacity"
+              className="inline-block w-full md:w-auto px-8 py-3 bg-blue-600 text-white dark:bg-blue-500 rounded-lg font-semibold hover:opacity-90 transition-opacity"
             >
               Get Started
             </Link>
