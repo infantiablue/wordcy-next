@@ -270,9 +270,9 @@ export default function ProfilePage() {
                 <div className="flex items-center space-x-6">
                   <div className="relative">
                     <div className="w-24 h-24 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-700">
-                      {profile?.avatar_url ? (
+                      {profile?.avatar_url || user?.user_metadata?.avatar_url ? (
                         <Image
-                          src={profile.avatar_url}
+                          src={profile?.avatar_url || user?.user_metadata?.avatar_url}
                           alt="Avatar"
                           width={96}
                           height={96}
