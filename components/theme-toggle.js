@@ -46,7 +46,7 @@ export function ThemeToggle() {
     >
       <svg
         className={`h-5 w-5 transition-all duration-300 ${
-          resolvedTheme === 'light' ? 'rotate-0 scale-100' : 'rotate-90 scale-0'
+          resolvedTheme === 'dark' ? 'rotate-0 scale-100' : 'rotate-90 scale-0'
         }`}
         fill="none"
         viewBox="0 0 24 24"
@@ -61,7 +61,7 @@ export function ThemeToggle() {
       </svg>
       <svg
         className={`absolute h-5 w-5 transition-all duration-300 ${
-          resolvedTheme === 'dark' ? 'rotate-0 scale-100' : '-rotate-90 scale-0'
+          resolvedTheme === 'light' ? 'rotate-0 scale-100' : '-rotate-90 scale-0'
         }`}
         fill="none"
         viewBox="0 0 24 24"
