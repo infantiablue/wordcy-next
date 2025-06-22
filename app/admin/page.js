@@ -11,6 +11,7 @@ export default function AdminPage() {
   const { user, supabase } = useAuth()
   const router = useRouter()
   const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState('dashboard')
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalQuotes: 0,
@@ -22,6 +23,10 @@ export default function AdminPage() {
     topAuthors: [],
     userActivity: []
   })
+  const [books, setBooks] = useState([])
+  const [editingBook, setEditingBook] = useState(null)
+  const [bookSearchTerm, setBookSearchTerm] = useState('')
+  const [uploadingCover, setUploadingCover] = useState(false)
 
   useEffect(() => {
     if (!user) {
@@ -35,7 +40,146 @@ export default function AdminPage() {
     }
 
     fetchAdminStats()
-  }, [user, router])
+    if (activeTab === 'books') {
+      fetchBooks()
+    }
+  }, [user, router, activeTab])
+
+  const fetchBooks = async () => {
+    if (!supabase) return
+
+    try {
+      const { data, error } = await supabase
+        .from('books')
+        .select(`
+          *,
+          quotes (id)
+        `)
+        .order('created_at', { ascending: false })
+
+      if (error) {
+        console.error('Error fetching books:', error)
+        return
+      }
+
+      const booksWithQuoteCount = data.map(book => ({
+        ...book,
+        quoteCount: book.quotes?.length || 0
+      }))
+
+      setBooks(booksWithQuoteCount)
+    } catch (error) {
+      console.error('Error fetching books:', error)
+    }
+  }
+
+  const updateBook = async (bookId, updateData, customMessage = null) => {
+    if (!supabase) return false
+
+    try {
+      const { error, data } = await supabase
+        .from('books')
+        .update(updateData)
+        .eq('id', bookId)
+        .select()
+
+      if (error) {
+        console.error('Error updating book:', error)
+        alert(`Failed to update book: ${error.message}`)
+        return false
+      }
+      
+      if (customMessage) {
+        alert(customMessage)
+      } else {
+        alert('Book updated successfully!')
+      }
+      return true
+    } catch (error) {
+      console.error('Error updating book:', error)
+      alert('Failed to update book')
+      return false
+    }
+  }
+
+  const handleCoverUpload = async (file) => {
+    if (!file || !supabase) return null
+
+    // Validate file
+    if (!file.type.startsWith('image/')) {
+      alert('Please select an image file')
+      return null
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('File size must be less than 5MB')
+      return null
+    }
+
+    setUploadingCover(true)
+    try {
+      const fileExt = file.name.split('.').pop()
+      const fileName = `book-cover-${Date.now()}-${Math.random()}.${fileExt}`
+      const filePath = `book-covers/${fileName}`
+
+      const { error: uploadError } = await supabase.storage
+        .from('book-covers')
+        .upload(filePath, file)
+
+      if (uploadError) {
+        console.error('Error uploading cover:', uploadError)
+        alert('Failed to upload cover image')
+        return null
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('book-covers')
+        .getPublicUrl(filePath)
+
+      return publicUrl
+    } catch (error) {
+      console.error('Error uploading cover:', error)
+      alert('Failed to upload cover image')
+      return null
+    } finally {
+      setUploadingCover(false)
+    }
+  }
+
+  const handleBookEdit = (book) => {
+    setEditingBook({
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      isbn: book.isbn || '',
+      cover_url: book.cover_url || '',
+      thumbnail_url: book.thumbnail_url || ''
+    })
+  }
+
+  const saveBookEdit = async () => {
+    if (!editingBook) return
+
+    const success = await updateBook(editingBook.id, {
+      title: editingBook.title,
+      author: editingBook.author,
+      isbn: editingBook.isbn || null,
+      cover_url: editingBook.cover_url || null,
+      thumbnail_url: editingBook.cover_url || null // Use same URL for both
+    })
+
+    if (success) {
+      setEditingBook(null)
+      // Force refresh the books list to ensure new cover is displayed
+      await fetchBooks()
+    }
+  }
+
+  const filteredBooks = books.filter(book =>
+    book.title.toLowerCase().includes(bookSearchTerm.toLowerCase()) ||
+    book.author.toLowerCase().includes(bookSearchTerm.toLowerCase()) ||
+    (book.isbn && book.isbn.toLowerCase().includes(bookSearchTerm.toLowerCase()))
+  )
 
   const fetchAdminStats = async () => {
     if (!supabase) return
@@ -193,7 +337,13 @@ export default function AdminPage() {
                   Admin Access
                 </span>
                 <button
-                  onClick={fetchAdminStats}
+                  onClick={() => {
+                    if (activeTab === 'dashboard') {
+                      fetchAdminStats()
+                    } else if (activeTab === 'books') {
+                      fetchBooks()
+                    }
+                  }}
                   className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                 >
                   Refresh Data
@@ -203,7 +353,37 @@ export default function AdminPage() {
 
           </div>
 
+          {/* Tab Navigation */}
+          <div className="mb-8">
+            <div className="border-b border-gray-200 dark:border-gray-700">
+              <nav className="-mb-px flex space-x-8">
+                <button
+                  onClick={() => setActiveTab('dashboard')}
+                  className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                    activeTab === 'dashboard'
+                      ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
+                  }`}
+                >
+                  Dashboard
+                </button>
+                <button
+                  onClick={() => setActiveTab('books')}
+                  className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                    activeTab === 'books'
+                      ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
+                  }`}
+                >
+                  Book Management
+                </button>
+              </nav>
+            </div>
+          </div>
+
           {/* Content */}
+          {activeTab === 'dashboard' && (
+            <>
               {/* Stats Overview */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
@@ -386,8 +566,255 @@ export default function AdminPage() {
               </div>
             </div>
           </div>
+            </>
+          )}
+
+          {/* Book Management Tab */}
+          {activeTab === 'books' && (
+            <div className="space-y-6">
+              {/* Search Bar */}
+              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <div className="flex-1">
+                    <input
+                      type="text"
+                      placeholder="Search books by title, author, or ISBN..."
+                      value={bookSearchTerm}
+                      onChange={(e) => setBookSearchTerm(e.target.value)}
+                      className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  <div className="text-sm text-gray-600 dark:text-gray-400 flex items-center">
+                    {filteredBooks.length} book{filteredBooks.length !== 1 ? 's' : ''} found
+                  </div>
+                </div>
+              </div>
+
+              {/* Books Grid */}
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {filteredBooks.map((book) => (
+                  <div key={book.id} className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+                    {/* Book Cover */}
+                    <div className="aspect-[3/4] bg-gray-200 dark:bg-gray-700 relative">
+                      {book.thumbnail_url || book.cover_url ? (
+                        <img
+                          key={`${book.id}-${book.cover_url}`}
+                          src={book.thumbnail_url || book.cover_url}
+                          alt={book.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <svg className="w-8 h-8 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Book Info */}
+                    <div className="p-4">
+                      <h3 className="font-semibold text-gray-900 dark:text-white text-sm mb-1 line-clamp-2">
+                        {book.title}
+                      </h3>
+                      <p className="text-gray-600 dark:text-gray-400 text-sm mb-2 line-clamp-1">
+                        {book.author}
+                      </p>
+                      {book.isbn && (
+                        <p className="text-gray-500 dark:text-gray-500 text-xs mb-2">
+                          ISBN: {book.isbn}
+                        </p>
+                      )}
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-gray-500 dark:text-gray-500">
+                          {book.quoteCount} quote{book.quoteCount !== 1 ? 's' : ''}
+                        </span>
+                        <button
+                          onClick={() => handleBookEdit(book)}
+                          className="px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded text-xs hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {filteredBooks.length === 0 && (
+                <div className="text-center py-12">
+                  <svg className="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                  </svg>
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                    No books found
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    {bookSearchTerm ? 'Try adjusting your search terms.' : 'No books have been added yet.'}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Edit Book Modal */}
+      {editingBook && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  Edit Book
+                </h3>
+                <button
+                  onClick={() => setEditingBook(null)}
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Title
+                  </label>
+                  <input
+                    type="text"
+                    value={editingBook.title}
+                    onChange={(e) => setEditingBook({ ...editingBook, title: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Author
+                  </label>
+                  <input
+                    type="text"
+                    value={editingBook.author}
+                    onChange={(e) => setEditingBook({ ...editingBook, author: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    ISBN
+                  </label>
+                  <input
+                    type="text"
+                    value={editingBook.isbn}
+                    onChange={(e) => setEditingBook({ ...editingBook, isbn: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Enter ISBN (optional)"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Cover Image
+                  </label>
+                  <div className="space-y-3">
+                    {/* File Upload */}
+                    <div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0]
+                          if (file) {
+                            const uploadedUrl = await handleCoverUpload(file)
+                            if (uploadedUrl) {
+                              // Immediately update the book in database with new cover
+                              const success = await updateBook(editingBook.id, {
+                                cover_url: uploadedUrl,
+                                thumbnail_url: uploadedUrl
+                              }, 'Book cover updated successfully!')
+                              
+                              if (success) {
+                                // Update the editing state to reflect the change
+                                setEditingBook({ 
+                                  ...editingBook, 
+                                  cover_url: uploadedUrl,
+                                  thumbnail_url: uploadedUrl
+                                })
+                                // Refresh the books list to show the new cover
+                                await fetchBooks()
+                                // Clear the file input
+                                e.target.value = ''
+                              }
+                            }
+                          }
+                        }}
+                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-900 dark:file:text-blue-300"
+                        disabled={uploadingCover}
+                      />
+                      {uploadingCover && (
+                        <p className="text-sm text-blue-600 dark:text-blue-400 mt-1">
+                          Uploading and saving new cover...
+                        </p>
+                      )}
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Note: Uploading a new image will immediately replace the current cover
+                      </p>
+                    </div>
+                    
+                    {/* Or URL Input */}
+                    <div className="text-center text-gray-500 dark:text-gray-400 text-sm">or</div>
+                    <input
+                      type="url"
+                      value={editingBook.cover_url}
+                      onChange={(e) => setEditingBook({ ...editingBook, cover_url: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      placeholder="Or enter cover image URL"
+                    />
+                  </div>
+                </div>
+
+                {editingBook.cover_url && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Preview
+                    </label>
+                    <div className="w-24 h-32 bg-gray-200 dark:bg-gray-600 rounded">
+                      <img
+                        key={editingBook.cover_url}
+                        src={editingBook.cover_url}
+                        alt="Cover preview"
+                        className="w-full h-full object-cover rounded"
+                        onError={(e) => {
+                          e.target.style.display = 'none'
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={saveBookEdit}
+                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                >
+                  Save Changes
+                </button>
+                <button
+                  onClick={() => setEditingBook(null)}
+                  className="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

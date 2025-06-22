@@ -23,7 +23,7 @@ const GOOGLE_FONTS = [
 ]
 
 export default function ProfilePage() {
-  const { user, supabase } = useAuth()
+  const { user, supabase, refreshProfile } = useAuth()
   const fileInputRef = useRef(null)
   
   const [profile, setProfile] = useState(null)
@@ -148,6 +148,10 @@ export default function ProfilePage() {
 
       // Update local profile state
       setProfile(prev => ({ ...prev, avatar_url: publicUrl }))
+      // Refresh the profile data in the auth context to update navigation
+      if (refreshProfile) {
+        await refreshProfile()
+      }
       alert('Avatar updated successfully!')
     } catch (error) {
       console.error('Error uploading avatar:', error)

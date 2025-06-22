@@ -62,6 +62,9 @@ CREATE POLICY "Books are viewable by everyone" ON public.books
 CREATE POLICY "Authenticated users can insert books" ON public.books
   FOR INSERT WITH CHECK (auth.role() = 'authenticated');
 
+CREATE POLICY "Authenticated users can update books" ON public.books
+  FOR UPDATE USING (auth.role() = 'authenticated');
+
 -- Quotes policies
 CREATE POLICY "Public quotes are viewable by everyone" ON public.quotes
   FOR SELECT USING (is_public = true OR auth.uid() = user_id);

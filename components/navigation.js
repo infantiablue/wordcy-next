@@ -8,7 +8,7 @@ import { usePathname } from 'next/navigation'
 import Image from 'next/image'
 
 export default function Navigation() {
-  const { user, supabase } = useAuth()
+  const { user, profile, supabase } = useAuth()
   const pathname = usePathname()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
@@ -142,9 +142,9 @@ export default function Navigation() {
                 className="flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200"
               >
                 <div className="w-8 h-8 rounded-lg overflow-hidden bg-gradient-to-r from-blue-600 to-purple-600 ring-2 ring-white shadow-lg">
-                  {user.user_metadata?.avatar_url ? (
+                  {profile?.avatar_url || user.user_metadata?.avatar_url ? (
                     <Image
-                      src={user.user_metadata.avatar_url}
+                      src={profile?.avatar_url || user.user_metadata?.avatar_url}
                       alt="Avatar"
                       width={32}
                       height={32}

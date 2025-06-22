@@ -7,6 +7,7 @@ const AuthContext = createContext({})
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
+  const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [supabase, setSupabase] = useState(null)
 
@@ -24,6 +25,27 @@ export function AuthProvider({ children }) {
     const client = createBrowserClient(supabaseUrl, supabaseKey)
     setSupabase(client)
 
+    // Fetch user profile data
+    const fetchProfile = async (userId) => {
+      try {
+        const { data, error } = await client
+          .from('profiles')
+          .select('*')
+          .eq('id', userId)
+          .single()
+
+        if (error && error.code !== 'PGRST116') {
+          console.error('Error fetching profile:', error)
+          return null
+        }
+
+        return data
+      } catch (error) {
+        console.error('Error fetching profile:', error)
+        return null
+      }
+    }
+
     // Check if user is logged in
     const checkUser = async () => {
       try {
@@ -33,18 +55,23 @@ export function AuthProvider({ children }) {
         if (sessionError) {
           console.error('Session error:', sessionError)
           setUser(null)
+          setProfile(null)
           setLoading(false)
           return
         }
 
         if (session?.user) {
           setUser(session.user)
+          // Fetch profile data for the user in background (don't block loading)
+          fetchProfile(session.user.id).then(setProfile)
         } else {
           setUser(null)
+          setProfile(null)
         }
       } catch (error) {
         console.error('Error checking user:', error)
         setUser(null)
+        setProfile(null)
       } finally {
         setLoading(false)
       }
@@ -53,12 +80,16 @@ export function AuthProvider({ children }) {
     checkUser()
 
     // Listen for auth changes
-    const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = client.auth.onAuthStateChange(async (event, session) => {
       console.log('Auth state change:', event, session?.user?.id)
-      setUser(session?.user || null)
       
-      if (event === 'SIGNED_OUT') {
+      if (session?.user) {
+        setUser(session.user)
+        // Fetch profile data for the user in background
+        fetchProfile(session.user.id).then(setProfile)
+      } else {
         setUser(null)
+        setProfile(null)
       }
     })
 
@@ -67,10 +98,34 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  // Function to refresh profile data (can be called by components)
+  const refreshProfile = async () => {
+    if (user?.id && supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .single()
+
+        if (error && error.code !== 'PGRST116') {
+          console.error('Error refreshing profile:', error)
+          return
+        }
+
+        setProfile(data)
+      } catch (error) {
+        console.error('Error refreshing profile:', error)
+      }
+    }
+  }
+
   const value = {
     user,
+    profile,
     loading,
     supabase,
+    refreshProfile,
   }
 
   if (loading) {
