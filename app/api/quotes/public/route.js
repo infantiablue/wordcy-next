@@ -1,0 +1,170 @@
+import { createServiceClient } from '@/lib/supabase/service'
+
+export async function GET(request) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const page = parseInt(searchParams.get('page') || '1')
+    const limit = parseInt(searchParams.get('limit') || '10')
+    const random = searchParams.get('random') === 'true'
+
+    const supabase = createServiceClient()
+    
+    // Build the query to get public quotes with book and user info
+    let query = supabase
+      .from('quotes')
+      .select(`
+        id,
+        content,
+        page_number,
+        created_at,
+        user_id,
+        books!inner (
+          id,
+          title,
+          author,
+          cover_url,
+          thumbnail_url
+        )
+      `)
+      .eq('is_public', true)
+      .order('created_at', { ascending: false })
+
+    // If random is requested, we'll fetch more and pick randomly
+    if (random) {
+      const { data: allQuotes, error } = await query.limit(50)
+      
+      if (error) {
+        console.error('Error fetching public quotes:', error)
+        return Response.json({ 
+          quotes: [],
+          totalCount: 0,
+          message: 'No public quotes available'
+        })
+      }
+
+      if (!allQuotes || allQuotes.length === 0) {
+        return Response.json({
+          quotes: [],
+          totalCount: 0,
+          page: 1,
+          totalPages: 1,
+          mode: 'random'
+        })
+      }
+
+      // Get user profiles for all quotes
+      const userIds = [...new Set(allQuotes.map(q => q.user_id))]
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, username, avatar_url')
+        .in('id', userIds)
+
+      const profilesMap = new Map(profiles?.map(p => [p.id, p]) || [])
+
+      // Randomly select quotes
+      const shuffled = [...allQuotes].sort(() => 0.5 - Math.random())
+      const selectedQuotes = shuffled.slice(0, limit)
+      
+      return Response.json({
+        quotes: selectedQuotes.map(quote => {
+          const profile = profilesMap.get(quote.user_id)
+          return {
+            id: quote.id,
+            content: quote.content,
+            page_number: quote.page_number,
+            created_at: quote.created_at,
+            book_title: quote.books.title,
+            book_author: quote.books.author,
+            book_cover_url: quote.books.cover_url || quote.books.thumbnail_url,
+            username: profile?.username || 'Unknown User',
+            user_avatar: profile?.avatar_url,
+            user_id: quote.user_id
+          }
+        }),
+        totalCount: allQuotes.length,
+        page: 1,
+        totalPages: 1,
+        mode: 'random'
+      })
+    }
+
+    // Regular pagination
+    const offset = (page - 1) * limit
+    
+    // Get total count
+    const { count, error: countError } = await supabase
+      .from('quotes')
+      .select('*', { count: 'exact', head: true })
+      .eq('is_public', true)
+
+    if (countError) {
+      console.error('Error counting public quotes:', countError)
+    }
+
+    // Get paginated results
+    const { data: quotes, error } = await query
+      .range(offset, offset + limit - 1)
+
+    if (error) {
+      console.error('Error fetching public quotes:', error)
+      return Response.json({ 
+        quotes: [],
+        totalCount: 0,
+        message: 'No public quotes available'
+      })
+    }
+
+    const totalPages = Math.ceil((count || 0) / limit)
+
+    if (!quotes || quotes.length === 0) {
+      return Response.json({
+        quotes: [],
+        totalCount: count || 0,
+        page,
+        totalPages,
+        hasMore: false,
+        mode: 'database'
+      })
+    }
+
+    // Get user profiles for all quotes
+    const userIds = [...new Set(quotes.map(q => q.user_id))]
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, username, avatar_url')
+      .in('id', userIds)
+
+    const profilesMap = new Map(profiles?.map(p => [p.id, p]) || [])
+
+    return Response.json({
+      quotes: quotes.map(quote => {
+        const profile = profilesMap.get(quote.user_id)
+        return {
+          id: quote.id,
+          content: quote.content,
+          page_number: quote.page_number,
+          created_at: quote.created_at,
+          book_title: quote.books.title,
+          book_author: quote.books.author,
+          book_cover_url: quote.books.cover_url || quote.books.thumbnail_url,
+          username: profile?.username || 'Unknown User',
+          user_avatar: profile?.avatar_url,
+          user_id: quote.user_id
+        }
+      }),
+      totalCount: count || 0,
+      page,
+      totalPages,
+      hasMore: page < totalPages,
+      mode: 'database'
+    })
+
+  } catch (error) {
+    console.error('Public quotes API error:', error)
+    return Response.json({ 
+      error: 'Internal server error',
+      quotes: [],
+      totalCount: 0
+    }, { status: 500 })
+  }
+}
