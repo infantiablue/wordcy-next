@@ -202,27 +202,52 @@ export default function PublicProfilePage() {
         </div>
       </div>
 
-      {/* Quotes Grid */}
+      {/* CSS Masonry Grid */}
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">
           {quotes.length > 0 ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6">
               {quotes.map((quote) => (
                 <div
                   key={quote.id}
-                  className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-all duration-300"
+                  className="break-inside-avoid mb-6 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-all duration-300 hover:scale-[1.02]"
                   style={{ fontFamily: profile.display_font || 'Inter' }}
                 >
                   {/* Book Cover Header */}
-                  {quote.books?.thumbnail_url && (
+                  {quote.books?.thumbnail_url ? (
                     <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600">
-                      <Image
-                        src={quote.books.thumbnail_url}
-                        alt={quote.books.title}
-                        width={80}
-                        height={120}
-                        className="absolute bottom-0 left-4 shadow-lg rounded"
-                      />
+                      <div className="absolute bottom-0 left-4">
+                        {quote.books.thumbnail_url.includes('supabase') ? (
+                          <Image
+                            src={quote.books.thumbnail_url}
+                            alt={quote.books.title}
+                            width={80}
+                            height={120}
+                            className="shadow-lg rounded object-cover"
+                          />
+                        ) : (
+                          <img
+                            src={quote.books.thumbnail_url}
+                            alt={quote.books.title}
+                            className="w-20 h-30 shadow-lg rounded object-cover"
+                            style={{ width: '80px', height: '120px' }}
+                            onError={(e) => {
+                              e.target.style.display = 'none'
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600">
+                      <div className="absolute bottom-0 left-4">
+                        <div className="w-20 h-30 bg-gradient-to-br from-gray-600 via-purple-600 to-indigo-700 text-white rounded-lg shadow-lg flex items-center justify-center text-xs font-bold">
+                          <div className="text-center">
+                            <div>BOOK</div>
+                            <div className="text-[10px] opacity-75">{quote.books?.title?.slice(0, 10) || 'Quote'}</div>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   )}
 
