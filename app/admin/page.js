@@ -27,6 +27,26 @@ export default function AdminPage() {
   const [editingBook, setEditingBook] = useState(null)
   const [bookSearchTerm, setBookSearchTerm] = useState('')
   const [uploadingCover, setUploadingCover] = useState(false)
+  
+  // Crawler state
+  const [crawlerForm, setCrawlerForm] = useState({
+    bookTitle: '',
+    author: '',
+    isbn: '',
+    goodreadsLink: '',
+    coverImage: null,
+    options: {
+      overrideData: true,
+      downloadCover: true,
+      includePageNumbers: false
+    }
+  })
+  const [crawlerLoading, setCrawlerLoading] = useState(false)
+  const [crawlingSessions, setCrawlingSessions] = useState([])
+  const [crawlerMessage, setCrawlerMessage] = useState('')
+  const [exploreQuotesCount, setExploreQuotesCount] = useState(0)
+  const [clearingExplore, setClearingExplore] = useState(false)
+  const [fetchingMetadata, setFetchingMetadata] = useState(false)
 
   useEffect(() => {
     if (!user) {
@@ -42,6 +62,9 @@ export default function AdminPage() {
     fetchAdminStats()
     if (activeTab === 'books') {
       fetchBooks()
+    } else if (activeTab === 'crawler') {
+      fetchCrawlingSessions()
+      fetchExploreQuotesCount()
     }
   }, [user, router, activeTab])
 
@@ -290,6 +313,231 @@ export default function AdminPage() {
     }
   }
 
+  // Crawler functions
+  const fetchCrawlingSessions = async () => {
+    try {
+      const response = await fetch('/api/crawler')
+      if (response.ok) {
+        const data = await response.json()
+        setCrawlingSessions(data.sessions || [])
+      }
+    } catch (error) {
+      console.error('Error fetching crawling sessions:', error)
+    }
+  }
+
+  const fetchExploreQuotesCount = async () => {
+    try {
+      const response = await fetch('/api/admin/clear-explore')
+      if (response.ok) {
+        const data = await response.json()
+        setExploreQuotesCount(data.totalQuotes || 0)
+      }
+    } catch (error) {
+      console.error('Error fetching explore quotes count:', error)
+    }
+  }
+
+  const handleClearExplore = async () => {
+    if (!confirm(`Are you sure you want to delete all ${exploreQuotesCount} quotes from the Explore section? This action cannot be undone.`)) {
+      return
+    }
+
+    setClearingExplore(true)
+    try {
+      const response = await fetch('/api/admin/clear-explore', {
+        method: 'DELETE'
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        setCrawlerMessage(`✅ Successfully deleted ${data.deletedCount} quotes from Explore section`)
+        setExploreQuotesCount(0)
+      } else {
+        const error = await response.json()
+        setCrawlerMessage(`❌ Error: ${error.error}`)
+      }
+    } catch (error) {
+      console.error('Error clearing explore quotes:', error)
+      setCrawlerMessage(`❌ Error: Failed to clear explore quotes`)
+    } finally {
+      setClearingExplore(false)
+    }
+  }
+
+  const handleCrawlerFormChange = (field, value) => {
+    setCrawlerForm(prev => ({
+      ...prev,
+      [field]: value
+    }))
+  }
+
+  const handleGoodreadsUrlChange = (url) => {
+    setCrawlerForm(prev => ({
+      ...prev,
+      goodreadsLink: url
+    }))
+    
+    // Auto-fetch metadata when URL changes and matches the exact required format
+    if (url && /^https:\/\/www\.goodreads\.com\/work\/quotes\/\d+/.test(url)) {
+      fetchBookMetadata(url)
+    }
+  }
+
+  const fetchBookMetadata = async (goodreadsLink) => {
+    if (fetchingMetadata) return // Prevent multiple simultaneous requests
+    
+    setFetchingMetadata(true)
+    setCrawlerMessage('Fetching book information from Goodreads...')
+
+    try {
+      const response = await fetch('/api/crawler/metadata', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ goodreadsLink }),
+      })
+
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || 'Failed to fetch book metadata')
+      }
+
+      const data = await response.json()
+      
+      if (data.success && data.metadata) {
+        // Auto-populate the form with scraped data
+        setCrawlerForm(prev => ({
+          ...prev,
+          bookTitle: data.metadata.bookTitle || prev.bookTitle,
+          author: data.metadata.author || prev.author,
+          isbn: data.metadata.isbn || prev.isbn,
+        }))
+        
+        setCrawlerMessage(`✅ Book found: "${data.metadata.bookTitle}" by ${data.metadata.author}`)
+      } else {
+        throw new Error('No metadata found')
+      }
+
+    } catch (error) {
+      console.error('Metadata fetch error:', error)
+      setCrawlerMessage(`⚠️ Could not fetch book info: ${error.message}. Please enter manually.`)
+    } finally {
+      setFetchingMetadata(false)
+    }
+  }
+
+  const handleCrawlerOptionChange = (option, checked) => {
+    setCrawlerForm(prev => ({
+      ...prev,
+      options: {
+        ...prev.options,
+        [option]: checked
+      }
+    }))
+  }
+
+  const handleCrawlerSubmit = async (e) => {
+    e.preventDefault()
+    setCrawlerLoading(true)
+    setCrawlerMessage('')
+
+    try {
+      // Step 1: Upload cover image if provided
+      let uploadedCoverUrl = null
+      if (crawlerForm.coverImage) {
+        setCrawlerMessage('Uploading cover image...')
+        uploadedCoverUrl = await handleCoverUpload(crawlerForm.coverImage)
+        if (!uploadedCoverUrl) {
+          throw new Error('Failed to upload cover image')
+        }
+      }
+
+      // Step 2: Create crawling session
+      const response = await fetch('/api/crawler', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          bookTitle: crawlerForm.bookTitle,
+          author: crawlerForm.author,
+          isbn: crawlerForm.isbn,
+          goodreadsLink: crawlerForm.goodreadsLink,
+          coverImageUrl: uploadedCoverUrl,
+          options: crawlerForm.options
+        }),
+      })
+
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || 'Failed to create crawling session')
+      }
+
+      const sessionData = await response.json()
+      setCrawlerMessage('Crawling session created successfully!')
+
+      // Step 3: Start the actual scraping
+      const scrapeResponse = await fetch('/api/crawler/scrape', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sessionId: sessionData.sessionId,
+          goodreadsLink: crawlerForm.goodreadsLink,
+          bookData: {
+            bookTitle: crawlerForm.bookTitle,
+            author: crawlerForm.author,
+            isbn: crawlerForm.isbn,
+            coverImageUrl: uploadedCoverUrl,
+            options: crawlerForm.options
+          }
+        }),
+      })
+
+      if (!scrapeResponse.ok) {
+        const error = await scrapeResponse.json()
+        throw new Error(error.error || 'Failed to scrape quotes')
+      }
+
+      const scrapeData = await scrapeResponse.json()
+      setCrawlerMessage(
+        `Scraping completed! Found ${scrapeData.results.quotesFound} quotes, saved ${scrapeData.results.quotesSaved}.`
+      )
+
+      // Reset form
+      setCrawlerForm({
+        bookTitle: '',
+        author: '',
+        isbn: '',
+        goodreadsLink: '',
+        coverImage: null,
+        options: {
+          overrideData: true,
+          downloadCover: true,
+          includePageNumbers: false
+        }
+      })
+
+      // Clear file input
+      const fileInput = document.getElementById('coverImage')
+      if (fileInput) {
+        fileInput.value = ''
+      }
+
+      // Refresh sessions
+      await fetchCrawlingSessions()
+
+    } catch (error) {
+      console.error('Crawler error:', error)
+      setCrawlerMessage(`Error: ${error.message}`)
+    } finally {
+      setCrawlerLoading(false)
+    }
+  }
+
   if (!user || user.email !== ADMIN_EMAIL) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
@@ -342,6 +590,9 @@ export default function AdminPage() {
                       fetchAdminStats()
                     } else if (activeTab === 'books') {
                       fetchBooks()
+                    } else if (activeTab === 'crawler') {
+                      fetchCrawlingSessions()
+                      fetchExploreQuotesCount()
                     }
                   }}
                   className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -376,6 +627,16 @@ export default function AdminPage() {
                   }`}
                 >
                   Book Management
+                </button>
+                <button
+                  onClick={() => setActiveTab('crawler')}
+                  className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                    activeTab === 'crawler'
+                      ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
+                  }`}
+                >
+                  Quote Crawler
                 </button>
               </nav>
             </div>
@@ -654,6 +915,374 @@ export default function AdminPage() {
                   </p>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Quote Crawler Tab */}
+          {activeTab === 'crawler' && (
+            <div className="space-y-6">
+              {/* Crawler Form */}
+              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6">
+                  Goodreads Quote Crawler
+                </h2>
+                <p className="text-gray-600 dark:text-gray-400 mb-6">
+                  Semi-automatically crawl quotes from Goodreads books. Fill in the book details and provide a Goodreads link to extract quotes.
+                </p>
+                
+                {crawlerMessage && (
+                  <div className={`p-4 rounded-lg mb-6 ${
+                    crawlerMessage.startsWith('Error') 
+                      ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800' 
+                      : 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800'
+                  }`}>
+                    {crawlerMessage}
+                  </div>
+                )}
+
+                <form onSubmit={handleCrawlerSubmit} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Book Title */}
+                    <div>
+                      <label htmlFor="bookTitle" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Book Title * (Auto-filled from Goodreads)
+                      </label>
+                      <input
+                        type="text"
+                        id="bookTitle"
+                        required
+                        value={crawlerForm.bookTitle}
+                        onChange={(e) => handleCrawlerFormChange('bookTitle', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="Will be auto-filled from Goodreads URL"
+                        disabled={crawlerLoading || fetchingMetadata}
+                        readOnly={fetchingMetadata}
+                      />
+                      {fetchingMetadata && (
+                        <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                          🔄 Fetching from Goodreads...
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Author */}
+                    <div>
+                      <label htmlFor="author" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Author * (Auto-filled from Goodreads)
+                      </label>
+                      <input
+                        type="text"
+                        id="author"
+                        required
+                        value={crawlerForm.author}
+                        onChange={(e) => handleCrawlerFormChange('author', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="Will be auto-filled from Goodreads URL"
+                        disabled={crawlerLoading || fetchingMetadata}
+                        readOnly={fetchingMetadata}
+                      />
+                      {fetchingMetadata && (
+                        <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                          🔄 Fetching from Goodreads...
+                        </p>
+                      )}
+                    </div>
+
+                    {/* ISBN */}
+                    <div className="md:col-span-2">
+                      <label htmlFor="isbn" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        ISBN
+                      </label>
+                      <input
+                        type="text"
+                        id="isbn"
+                        value={crawlerForm.isbn}
+                        onChange={(e) => handleCrawlerFormChange('isbn', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="Enter ISBN (optional)"
+                        disabled={crawlerLoading}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Cover Image Upload */}
+                  <div>
+                    <label htmlFor="coverImage" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Book Cover Image
+                    </label>
+                    <input
+                      type="file"
+                      id="coverImage"
+                      accept="image/*"
+                      onChange={(e) => handleCrawlerFormChange('coverImage', e.target.files[0])}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      disabled={crawlerLoading}
+                    />
+                    {crawlerForm.coverImage ? (
+                      <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+                        Selected: {crawlerForm.coverImage.name} ({Math.round(crawlerForm.coverImage.size / 1024)}KB)
+                      </p>
+                    ) : (
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Upload a book cover image (optional). Will be used if Goodreads cover is not available.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Goodreads Link */}
+                  <div>
+                    <label htmlFor="goodreadsLink" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Goodreads Work Quotes URL * (Auto-fetches book info)
+                    </label>
+                    <input
+                      type="url"
+                      id="goodreadsLink"
+                      required
+                      value={crawlerForm.goodreadsLink}
+                      onChange={(e) => handleGoodreadsUrlChange(e.target.value)}
+                      className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:border-blue-500 text-gray-900 dark:text-white ${
+                        crawlerForm.goodreadsLink && !/^https:\/\/www\.goodreads\.com\/work\/quotes\/\d+/.test(crawlerForm.goodreadsLink)
+                          ? 'border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20 focus:ring-red-500'
+                          : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-blue-500'
+                      }`}
+                      placeholder="https://www.goodreads.com/work/quotes/123456/book-title"
+                      disabled={crawlerLoading || fetchingMetadata}
+                    />
+                    {crawlerForm.goodreadsLink && !/^https:\/\/www\.goodreads\.com\/work\/quotes\/\d+/.test(crawlerForm.goodreadsLink) ? (
+                      <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+                        ❌ Invalid format. Must start with: https://www.goodreads.com/work/quotes/
+                      </p>
+                    ) : (
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        ⚠️ Only work/quotes URLs are accepted. Format: https://www.goodreads.com/work/quotes/[id]/[title]
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Crawler Options */}
+                  <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                    <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-3">Crawler Options</h3>
+                    <div className="space-y-3">
+                      <label className="flex items-center">
+                        <input
+                          type="checkbox"
+                          checked={crawlerForm.options.overrideData}
+                          onChange={(e) => handleCrawlerOptionChange('overrideData', e.target.checked)}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          disabled={crawlerLoading}
+                        />
+                        <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                          Override existing data with crawled information
+                        </span>
+                      </label>
+                      <label className="flex items-center">
+                        <input
+                          type="checkbox"
+                          checked={crawlerForm.options.downloadCover}
+                          onChange={(e) => handleCrawlerOptionChange('downloadCover', e.target.checked)}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          disabled={crawlerLoading}
+                        />
+                        <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                          Download and save book cover from Goodreads
+                        </span>
+                      </label>
+                      <label className="flex items-center">
+                        <input
+                          type="checkbox"
+                          checked={crawlerForm.options.includePageNumbers}
+                          onChange={(e) => handleCrawlerOptionChange('includePageNumbers', e.target.checked)}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          disabled={crawlerLoading}
+                        />
+                        <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                          Include page numbers if available
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Workflow Status */}
+                  <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
+                    <h3 className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-2">Crawling Workflow</h3>
+                    <div className="flex items-center space-x-4 text-xs">
+                      <div className={`flex items-center space-x-1 ${crawlerForm.goodreadsLink ? 'text-green-600 dark:text-green-400' : 'text-gray-400'}`}>
+                        <span>{crawlerForm.goodreadsLink ? '✅' : '⭕'}</span>
+                        <span>URL Entered</span>
+                      </div>
+                      <span className="text-gray-300">→</span>
+                      <div className={`flex items-center space-x-1 ${(crawlerForm.bookTitle && crawlerForm.author) ? 'text-green-600 dark:text-green-400' : (fetchingMetadata ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400')}`}>
+                        <span>{(crawlerForm.bookTitle && crawlerForm.author) ? '✅' : (fetchingMetadata ? '🔄' : '⭕')}</span>
+                        <span>Book Info Fetched</span>
+                      </div>
+                      <span className="text-gray-300">→</span>
+                      <div className={`flex items-center space-x-1 ${crawlerLoading ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400'}`}>
+                        <span>{crawlerLoading ? '🔄' : '⭕'}</span>
+                        <span>Quotes Crawled</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-3 pt-4">
+                    <button
+                      type="submit"
+                      disabled={crawlerLoading || fetchingMetadata || !crawlerForm.bookTitle || !crawlerForm.author}
+                      className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {crawlerLoading ? (
+                        <div className="flex items-center justify-center space-x-2">
+                          <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>
+                          <span>Crawling...</span>
+                        </div>
+                      ) : (
+                        'Start Crawling'
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={crawlerLoading || fetchingMetadata}
+                      className="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Preview
+                    </button>
+                  </div>
+
+                  {/* Instructions */}
+                  <div className="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-3 mt-4">
+                    <div className="flex items-start space-x-2">
+                      <span className="text-amber-600 dark:text-amber-400 text-sm">💡</span>
+                      <div className="text-xs text-amber-800 dark:text-amber-200">
+                        <p className="font-medium mb-1">How it works:</p>
+                        <ol className="list-decimal list-inside space-y-1 text-amber-700 dark:text-amber-300">
+                          <li>Paste a Goodreads work/quotes URL: <code className="bg-amber-100 dark:bg-amber-800 px-1 rounded">https://www.goodreads.com/work/quotes/[id]/[title]</code></li>
+                          <li>Book title and author will be automatically extracted</li>
+                          <li>Optionally upload a book cover image</li>
+                          <li>Click "Start Crawling" to extract quotes from the page</li>
+                        </ol>
+                        <p className="mt-2 text-amber-600 dark:text-amber-400 font-medium">
+                          ⚠️ Only work/quotes URLs are supported. Book/show URLs are not accepted.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+              </div>
+
+              {/* Explore Section Management */}
+              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                  Explore Section Management
+                </h3>
+                <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                  <div>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">
+                      Total Quotes in Explore Section
+                    </p>
+                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                      {exploreQuotesCount}
+                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Quotes from crawled_quotes table
+                    </p>
+                  </div>
+                  <div className="flex gap-3">
+                    <button
+                      onClick={fetchExploreQuotesCount}
+                      disabled={clearingExplore}
+                      className="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Refresh Count
+                    </button>
+                    <button
+                      onClick={handleClearExplore}
+                      disabled={clearingExplore || exploreQuotesCount === 0}
+                      className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                    >
+                      {clearingExplore ? (
+                        <div className="flex items-center space-x-2">
+                          <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>
+                          <span>Clearing...</span>
+                        </div>
+                      ) : (
+                        `Clear All ${exploreQuotesCount > 0 ? `(${exploreQuotesCount})` : ''}`
+                      )}
+                    </button>
+                  </div>
+                </div>
+                {exploreQuotesCount === 0 && (
+                  <div className="mt-4 p-3 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-lg text-sm">
+                    ✅ Explore section is empty - no quotes to display
+                  </div>
+                )}
+              </div>
+
+              {/* Crawling Sessions */}
+              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                  Recent Crawling Sessions
+                </h3>
+                {crawlingSessions.length === 0 ? (
+                  <div className="text-gray-600 dark:text-gray-400 text-center py-8">
+                    No crawling sessions yet. Start your first crawl above.
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {crawlingSessions.map((session) => (
+                      <div key={session.id} className="border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center space-x-3">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                              session.status === 'completed' 
+                                ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
+                                : session.status === 'failed'
+                                ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
+                                : session.status === 'running'
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
+                                : 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400'
+                            }`}>
+                              {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
+                            </span>
+                            <span className="text-sm font-medium text-gray-900 dark:text-white">
+                              {session.category}
+                            </span>
+                          </div>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">
+                            {new Date(session.created_at).toLocaleDateString()}
+                          </span>
+                        </div>
+                        
+                        <div className="grid grid-cols-3 gap-4 text-sm">
+                          <div>
+                            <span className="text-gray-600 dark:text-gray-400">Books:</span>
+                            <span className="ml-1 font-medium text-gray-900 dark:text-white">
+                              {session.total_books || 0}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-600 dark:text-gray-400">Found:</span>
+                            <span className="ml-1 font-medium text-gray-900 dark:text-white">
+                              {session.total_quotes_found || 0}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-600 dark:text-gray-400">Saved:</span>
+                            <span className="ml-1 font-medium text-gray-900 dark:text-white">
+                              {session.total_quotes_saved || 0}
+                            </span>
+                          </div>
+                        </div>
+                        
+                        {session.error_message && (
+                          <div className="mt-2 text-sm text-red-600 dark:text-red-400">
+                            Error: {session.error_message}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

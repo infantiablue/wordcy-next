@@ -1,0 +1,158 @@
+import { NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
+import GoodreadsScraper from '@/lib/goodreads-scraper'
+
+const ADMIN_EMAIL = 'dangtruong@gmail.com'
+
+export async function POST(request) {
+  try {
+    const supabase = await createClient()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+
+    if (authError || !user || user.email !== ADMIN_EMAIL) {
+      return NextResponse.json(
+        { error: 'Unauthorized access' },
+        { status: 401 }
+      )
+    }
+
+    const body = await request.json()
+    const { sessionId, goodreadsLink, bookData } = body
+
+    if (!sessionId || !goodreadsLink || !bookData) {
+      return NextResponse.json(
+        { error: 'Missing required fields: sessionId, goodreadsLink, and bookData are required' },
+        { status: 400 }
+      )
+    }
+
+    const serviceSupabase = createServiceClient()
+
+    // Update session status to running
+    await serviceSupabase
+      .from('crawling_sessions')
+      .update({ 
+        status: 'running',
+        started_at: new Date().toISOString()
+      })
+      .eq('id', sessionId)
+
+    try {
+      // Initialize the Goodreads scraper
+      const scraper = new GoodreadsScraper()
+
+      // Validate the Goodreads URL
+      if (!scraper.isValidGoodreadsUrl(goodreadsLink)) {
+        throw new Error('Invalid Goodreads URL format')
+      }
+
+      const goodreadsBookId = scraper.extractBookId(goodreadsLink)
+
+      // Scrape quotes from Goodreads
+      // All URLs are now work/quotes format, so we can get more quotes
+      const maxQuotes = 20
+      
+      const scrapingResult = await scraper.scrapeQuotes(goodreadsLink, {
+        maxQuotes,
+        includePageNumbers: bookData.options?.includePageNumbers || false
+      })
+
+      if (!scrapingResult.success) {
+        throw new Error('Failed to scrape quotes from Goodreads')
+      }
+
+      const quotes = scrapingResult.quotes
+      let savedQuotesCount = 0
+      const errors = []
+
+      // Optionally scrape additional book metadata
+      let bookMetadata = null
+      if (bookData.options?.downloadCover) {
+        try {
+          bookMetadata = await scraper.scrapeBookMetadata(goodreadsLink)
+        } catch (metadataError) {
+          console.warn('Failed to scrape book metadata:', metadataError.message)
+        }
+      }
+
+      // Save each quote to the database
+      for (const quote of quotes) {
+        try {
+          const { error: insertError } = await serviceSupabase
+            .from('crawled_quotes')
+            .insert({
+              content: quote.content,
+              author: bookData.author,
+              book_title: bookData.bookTitle,
+              book_cover_url: bookData.coverImageUrl || bookMetadata?.coverImageUrl || null,
+              category: 'general', // Default category since it's still required by DB
+              goodreads_book_id: goodreadsBookId,
+              isbn: bookData.isbn || bookMetadata?.isbn || null,
+              page_number: quote.page_number || null,
+              rating: quote.rating || null,
+              publication_year: bookMetadata?.publicationYear || null
+            })
+
+          if (insertError) {
+            console.error('Error inserting quote:', insertError)
+            errors.push(`Failed to save quote: "${quote.content.substring(0, 50)}..."`)
+          } else {
+            savedQuotesCount++
+          }
+        } catch (quoteError) {
+          console.error('Error processing quote:', quoteError)
+          errors.push(`Failed to process quote: "${quote.content.substring(0, 50)}..."`)
+        }
+      }
+
+      // Update session with results
+      await serviceSupabase
+        .from('crawling_sessions')
+        .update({
+          status: 'completed',
+          total_quotes_found: quotes.length,
+          total_quotes_saved: savedQuotesCount,
+          completed_at: new Date().toISOString(),
+          error_message: errors.length > 0 ? errors.join('; ') : null
+        })
+        .eq('id', sessionId)
+
+      return NextResponse.json({
+        success: true,
+        message: 'Scraping completed successfully',
+        results: {
+          quotesFound: quotes.length,
+          quotesSaved: savedQuotesCount,
+          errors: errors,
+          bookMetadata: bookMetadata
+        }
+      })
+
+    } catch (scrapingError) {
+      console.error('Scraping error:', scrapingError)
+
+      // Update session status to failed
+      await serviceSupabase
+        .from('crawling_sessions')
+        .update({
+          status: 'failed',
+          error_message: scrapingError.message,
+          completed_at: new Date().toISOString()
+        })
+        .eq('id', sessionId)
+
+      return NextResponse.json(
+        { error: `Scraping failed: ${scrapingError.message}` },
+        { status: 500 }
+      )
+    }
+
+  } catch (error) {
+    console.error('Scraper API error:', error)
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
