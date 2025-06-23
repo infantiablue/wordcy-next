@@ -40,17 +40,14 @@ export default function ExplorePage() {
   const [quotes, setQuotes] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('all')
   const [selectedAuthor, setSelectedAuthor] = useState('all')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [savingQuoteId, setSavingQuoteId] = useState(null)
-  const [categories, setCategories] = useState([])
   const [authors, setAuthors] = useState([])
   const [searchTimeout, setSearchTimeout] = useState(null)
 
   useEffect(() => {
-    loadCategories()
     loadAuthors()
   }, [])
 
@@ -68,27 +65,12 @@ export default function ExplorePage() {
     setSearchTimeout(timeout)
     
     return () => clearTimeout(timeout)
-  }, [searchQuery, selectedCategory, selectedAuthor])
+  }, [searchQuery, selectedAuthor])
 
   useEffect(() => {
     loadQuotes()
   }, [page])
 
-  const loadCategories = async () => {
-    try {
-      const response = await fetch('/api/crawled-quotes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'get_categories' })
-      })
-      const data = await response.json()
-      if (response.ok) {
-        setCategories(data.categories || [])
-      }
-    } catch (error) {
-      console.error('Error loading categories:', error)
-    }
-  }
 
   const loadAuthors = async () => {
     try {
@@ -111,12 +93,9 @@ export default function ExplorePage() {
     try {
       const params = new URLSearchParams({
         page: page.toString(),
-        limit: '12'
+        limit: '12',
+        random: 'true'
       })
-      
-      if (selectedCategory !== 'all') {
-        params.append('category', selectedCategory)
-      }
       
       if (selectedAuthor !== 'all') {
         params.append('author', selectedAuthor)
@@ -214,7 +193,6 @@ export default function ExplorePage() {
 
   const clearFilters = () => {
     setSearchQuery('')
-    setSelectedCategory('all')
     setSelectedAuthor('all')
     setPage(1)
   }
@@ -235,7 +213,7 @@ export default function ExplorePage() {
 
           {/* Filters */}
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               {/* Search */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -250,27 +228,6 @@ export default function ExplorePage() {
                            bg-white dark:bg-gray-700 text-gray-900 dark:text-white
                            focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
-              </div>
-
-              {/* Category Filter */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Category
-                </label>
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
-                           bg-white dark:bg-gray-700 text-gray-900 dark:text-white
-                           focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="all">All Categories</option>
-                  {categories.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
               </div>
 
               {/* Author Filter */}
@@ -298,10 +255,10 @@ export default function ExplorePage() {
             {/* Filter Actions */}
             <div className="flex justify-between items-center">
               <div className="text-sm text-gray-600 dark:text-gray-400">
-                {loading ? 'Loading...' : `${quotes.length} quotes found`}
+                {loading ? 'Loading...' : `${quotes.length} quotes found (randomly sorted)`}
               </div>
               
-              {(searchQuery || selectedCategory !== 'all' || selectedAuthor !== 'all') && (
+              {(searchQuery || selectedAuthor !== 'all') && (
                 <button
                   onClick={clearFilters}
                   className="px-4 py-2 text-sm bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 
@@ -327,98 +284,111 @@ export default function ExplorePage() {
                 {quotes.map((quote) => (
                   <div
                     key={quote.id}
-                    className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow"
+                    className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-md transition-shadow"
                   >
-                    <div className="flex items-start space-x-4 mb-4">
-                      {/* Book Cover */}
-                      <div className="flex-shrink-0">
-                        {quote.book_cover_url ? (
-                          <div className="relative">
+                    {/* Book Cover Header */}
+                    {quote.book_cover_url ? (
+                      <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600">
+                        <div className="absolute bottom-0 left-4">
+                          {quote.book_cover_url.includes('supabase') ? (
                             <Image
                               src={quote.book_cover_url}
                               alt={quote.book_title}
-                              width={60}
-                              height={90}
-                              className="rounded-lg shadow-sm object-cover"
+                              width={80}
+                              height={120}
+                              className="shadow-lg rounded object-cover"
+                            />
+                          ) : (
+                            <img
+                              src={quote.book_cover_url}
+                              alt={quote.book_title}
+                              className="w-20 h-30 shadow-lg rounded object-cover"
+                              style={{ width: '80px', height: '120px' }}
                               onError={(e) => {
-                                // Hide broken image and show fallback
                                 e.target.style.display = 'none'
-                                if (e.target.nextSibling) {
-                                  e.target.nextSibling.style.display = 'block'
-                                }
+                                e.target.nextSibling.style.display = 'block'
                               }}
                             />
-                            <div style={{ display: 'none' }}>
-                              <DefaultBookCover 
-                                title={quote.book_title} 
-                                author={quote.author} 
-                                width={60} 
-                                height={90} 
-                              />
-                            </div>
+                          )}
+                          <div style={{ display: 'none' }}>
+                            <DefaultBookCover 
+                              title={quote.book_title} 
+                              author={quote.author} 
+                              width={80} 
+                              height={120} 
+                            />
                           </div>
-                        ) : (
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600">
+                        <div className="absolute bottom-0 left-4">
                           <DefaultBookCover 
                             title={quote.book_title} 
                             author={quote.author} 
-                            width={60} 
-                            height={90} 
+                            width={80} 
+                            height={120} 
                           />
-                        )}
+                        </div>
                       </div>
+                    )}
 
-                      {/* Book Info */}
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-gray-900 dark:text-white text-sm line-clamp-2 mb-1">
-                          {quote.book_title}
-                        </h3>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
-                          by {quote.author}
-                        </p>
-                        <span className="inline-block px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 text-xs rounded-full">
-                          {quote.category}
-                        </span>
+                    <div className="p-6">
+                      {/* Quote Content */}
+                      <blockquote className="text-gray-900 dark:text-white mb-4 text-lg leading-relaxed italic">
+                        "{quote.content}"
+                      </blockquote>
+                      
+                      <div className="border-t border-gray-200 dark:border-gray-600 pt-4">
+                        <div className="mb-3">
+                          <p className="font-semibold text-gray-900 dark:text-white">
+                            {quote.author}
+                          </p>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            {quote.book_title}
+                          </p>
+                          {quote.page_number && (
+                            <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                              Page {quote.page_number}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Save Button */}
+                        {user ? (
+                          <button
+                            onClick={() => saveQuote(quote)}
+                            disabled={savingQuoteId === quote.id}
+                            className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 
+                                     disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium
+                                     flex items-center justify-center space-x-2"
+                          >
+                            {savingQuoteId === quote.id ? (
+                              <>
+                                <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>
+                                <span>Saving...</span>
+                              </>
+                            ) : (
+                              <>
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                </svg>
+                                <span>Save to Collection</span>
+                              </>
+                            )}
+                          </button>
+                        ) : (
+                          <Link
+                            href="/auth/login"
+                            className="w-full px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 
+                                     rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors text-sm font-medium
+                                     text-center block"
+                          >
+                            Sign in to Save
+                          </Link>
+                        )}
                       </div>
                     </div>
-
-                    {/* Quote Content */}
-                    <blockquote className="text-gray-700 dark:text-gray-300 italic mb-4 line-clamp-4">
-                      "{quote.content}"
-                    </blockquote>
-
-                    {/* Save Button */}
-                    {user ? (
-                      <button
-                        onClick={() => saveQuote(quote)}
-                        disabled={savingQuoteId === quote.id}
-                        className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 
-                                 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium
-                                 flex items-center justify-center space-x-2"
-                      >
-                        {savingQuoteId === quote.id ? (
-                          <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>
-                            <span>Saving...</span>
-                          </>
-                        ) : (
-                          <>
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                            </svg>
-                            <span>Save to Collection</span>
-                          </>
-                        )}
-                      </button>
-                    ) : (
-                      <Link
-                        href="/auth/login"
-                        className="w-full px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 
-                                 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors text-sm font-medium
-                                 text-center block"
-                      >
-                        Sign in to Save
-                      </Link>
-                    )}
                   </div>
                 ))}
               </div>
@@ -464,11 +434,11 @@ export default function ExplorePage() {
                 No quotes found
               </h3>
               <p className="text-gray-600 dark:text-gray-400 mb-4">
-                {searchQuery || selectedCategory !== 'all' || selectedAuthor !== 'all'
+                {searchQuery || selectedAuthor !== 'all'
                   ? 'Try adjusting your search filters or search terms.'
                   : 'No quotes have been crawled yet. Check back later or contact the admin.'}
               </p>
-              {(searchQuery || selectedCategory !== 'all' || selectedAuthor !== 'all') && (
+              {(searchQuery || selectedAuthor !== 'all') && (
                 <button
                   onClick={clearFilters}
                   className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"

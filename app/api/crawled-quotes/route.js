@@ -108,6 +108,7 @@ export async function GET(request) {
     const category = searchParams.get('category')
     const search = searchParams.get('search')
     const author = searchParams.get('author')
+    const random = searchParams.get('random') === 'true'
 
     // Special flag to force sample data for demo (when tables don't exist)
     const forceDemo = searchParams.get('demo') === 'true'
@@ -134,6 +135,11 @@ export async function GET(request) {
         )
       }
 
+      // Apply random sorting if requested
+      if (random) {
+        filteredQuotes = filteredQuotes.sort(() => Math.random() - 0.5)
+      }
+
       // Apply pagination
       const offset = (page - 1) * limit
       const paginatedQuotes = filteredQuotes.slice(offset, offset + limit)
@@ -157,7 +163,13 @@ export async function GET(request) {
       let query = supabase
         .from('crawled_quotes')
         .select('*')
-        .order('created_at', { ascending: false })
+
+      // Apply random ordering if requested, otherwise order by created_at
+      if (random) {
+        query = query.order('id', { ascending: false }) // Use a more predictable order then randomize in code
+      } else {
+        query = query.order('created_at', { ascending: false })
+      }
 
       // Apply filters
       if (category && category !== 'all') {
@@ -194,14 +206,21 @@ export async function GET(request) {
         throw queryError
       }
 
+      let finalQuotes = quotes || []
+
+      // Apply random sorting to the fetched quotes if requested
+      if (random && finalQuotes.length > 0) {
+        finalQuotes = finalQuotes.sort(() => Math.random() - 0.5)
+      }
+
       const totalPages = Math.ceil((count || 0) / limit)
 
-      console.log(`Successfully fetched ${quotes?.length || 0} quotes from database (total: ${count})`)
+      console.log(`Successfully fetched ${finalQuotes?.length || 0} quotes from database (total: ${count})`)
       
       // Return actual database results
       
       return Response.json({
-        quotes: quotes || [],
+        quotes: finalQuotes,
         totalCount: count || 0,
         page,
         totalPages,
