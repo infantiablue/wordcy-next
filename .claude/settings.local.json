@@ -19,7 +19,8 @@
       "Bash(npm run lint)",
       "Bash(npm install:*)",
       "Bash(grep:*)",
-      "Bash(rg:*)"
+      "Bash(rg:*)",
+      "Bash(git add:*)"
     ],
     "deny": []
   },
