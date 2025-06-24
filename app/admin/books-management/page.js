@@ -18,6 +18,8 @@ export default function BooksManagementPage() {
   const [editingBook, setEditingBook] = useState(null)
   const [bookSearchTerm, setBookSearchTerm] = useState('')
   const [uploadingCover, setUploadingCover] = useState(false)
+  const [sortBy, setSortBy] = useState('created_at') // 'created_at', 'quotes_asc', 'quotes_desc'
+  const [deletingBook, setDeletingBook] = useState(null)
 
   useEffect(() => {
     if (!user) {
@@ -178,6 +180,30 @@ export default function BooksManagementPage() {
     }
   }
 
+  const handleDeleteBook = async (bookId) => {
+    if (!supabase) return
+
+    try {
+      const { error } = await supabase
+        .from('books')
+        .delete()
+        .eq('id', bookId)
+
+      if (error) {
+        console.error('Error deleting book:', error)
+        showError('Failed to delete book')
+        return
+      }
+
+      await fetchBooks()
+      setDeletingBook(null)
+      showSuccess('Book deleted successfully!')
+    } catch (error) {
+      console.error('Error deleting book:', error)
+      showError('Failed to delete book')
+    }
+  }
+
   if (!user || user.email !== ADMIN_EMAIL) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
@@ -205,10 +231,22 @@ export default function BooksManagementPage() {
     )
   }
 
-  const filteredBooks = books.filter(book =>
-    book.title.toLowerCase().includes(bookSearchTerm.toLowerCase()) ||
-    book.author.toLowerCase().includes(bookSearchTerm.toLowerCase())
-  )
+  const filteredBooks = books
+    .filter(book =>
+      book.title.toLowerCase().includes(bookSearchTerm.toLowerCase()) ||
+      book.author.toLowerCase().includes(bookSearchTerm.toLowerCase())
+    )
+    .sort((a, b) => {
+      switch (sortBy) {
+        case 'quotes_asc':
+          return a.quoteCount - b.quoteCount
+        case 'quotes_desc':
+          return b.quoteCount - a.quoteCount
+        case 'created_at':
+        default:
+          return new Date(b.created_at) - new Date(a.created_at)
+      }
+    })
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -248,14 +286,27 @@ export default function BooksManagementPage() {
                   Manage book information, covers, and metadata
                 </p>
               </div>
-              <div className="w-64">
-                <input
-                  type="text"
-                  placeholder="Search books..."
-                  value={bookSearchTerm}
-                  onChange={(e) => setBookSearchTerm(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
+              <div className="flex space-x-4">
+                <div className="w-48">
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="created_at">Sort by Date Added</option>
+                    <option value="quotes_desc">Most Quotes First</option>
+                    <option value="quotes_asc">Fewest Quotes First</option>
+                  </select>
+                </div>
+                <div className="w-64">
+                  <input
+                    type="text"
+                    placeholder="Search books..."
+                    value={bookSearchTerm}
+                    onChange={(e) => setBookSearchTerm(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
               </div>
             </div>
 
@@ -316,17 +367,33 @@ export default function BooksManagementPage() {
                       <td className="py-3 px-2 text-gray-900 dark:text-white">{book.author}</td>
                       <td className="py-3 px-2 text-gray-900 dark:text-white">{book.isbn || 'N/A'}</td>
                       <td className="py-3 px-2">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-                          {book.quoteCount} quotes
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          book.quoteCount === 0 
+                            ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' 
+                            : book.quoteCount >= 10 
+                            ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                            : 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
+                        }`}>
+                          {book.quoteCount} quote{book.quoteCount !== 1 ? 's' : ''}
                         </span>
                       </td>
                       <td className="py-3 px-2">
-                        <button
-                          onClick={() => handleBookEdit(book)}
-                          className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 text-sm font-medium"
-                        >
-                          Edit
-                        </button>
+                        <div className="flex space-x-2">
+                          <button
+                            onClick={() => handleBookEdit(book)}
+                            className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 text-sm font-medium"
+                          >
+                            Edit
+                          </button>
+                          {book.quoteCount === 0 && (
+                            <button
+                              onClick={() => setDeletingBook(book)}
+                              className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200 text-sm font-medium"
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -490,6 +557,75 @@ export default function BooksManagementPage() {
                       className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
                     >
                       Save Changes
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Delete Book Confirmation Modal */}
+          {deletingBook && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+              <div className="bg-white dark:bg-gray-800 rounded-lg max-w-md w-full">
+                <div className="p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                    Delete Book
+                  </h3>
+                  
+                  <div className="mb-6">
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">
+                      Are you sure you want to delete this book? This action cannot be undone.
+                    </p>
+                    
+                    <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+                      <div className="flex items-center space-x-3">
+                        {deletingBook.cover_url ? (
+                          deletingBook.cover_url.includes('supabase') ? (
+                            <div className="relative w-12 h-16">
+                              <Image 
+                                src={deletingBook.cover_url} 
+                                alt={deletingBook.title}
+                                fill
+                                className="object-cover rounded shadow-sm"
+                                sizes="48px"
+                              />
+                            </div>
+                          ) : (
+                            <img 
+                              src={deletingBook.cover_url} 
+                              alt={deletingBook.title}
+                              className="w-12 h-16 object-cover rounded shadow-sm"
+                            />
+                          )
+                        ) : (
+                          <div className="w-12 h-16 bg-gray-200 dark:bg-gray-600 rounded flex items-center justify-center">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">No Cover</span>
+                          </div>
+                        )}
+                        <div>
+                          <div className="font-medium text-gray-900 dark:text-white">{deletingBook.title}</div>
+                          <div className="text-sm text-gray-600 dark:text-gray-400">by {deletingBook.author}</div>
+                          <div className="text-xs text-green-600 dark:text-green-400 mt-1">
+                            {deletingBook.quoteCount} quotes (safe to delete)
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end space-x-3">
+                    <button
+                      onClick={() => setDeletingBook(null)}
+                      className="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => handleDeleteBook(deletingBook.id)}
+                      className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
+                    >
+                      Delete Book
                     </button>
                   </div>
                 </div>
