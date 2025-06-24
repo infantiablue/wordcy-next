@@ -1,24 +1,48 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
 
 export default function AuthCallback() {
   const router = useRouter()
+  const searchParams = useSearchParams()
 
   useEffect(() => {
-    // The Supabase Auth client handles the callback automatically
-    // when it detects the code in the URL
-    const checkAuth = async () => {
-      // Wait a moment for the auth to process
-      await new Promise(resolve => setTimeout(resolve, 1000))
+    const handleCallback = async () => {
+      const code = searchParams.get('code')
       
-      // Redirect to dashboard
-      router.push('/dashboard')
+      if (code) {
+        const supabase = createClient()
+        
+        try {
+          // Exchange the code for a session
+          const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+          
+          if (error) {
+            console.error('Auth callback error:', error)
+            router.push('/auth/login?error=auth_failed')
+            return
+          }
+
+          if (data.session) {
+            // Session established successfully
+            router.push('/dashboard')
+          } else {
+            router.push('/auth/login?error=no_session')
+          }
+        } catch (error) {
+          console.error('Auth callback error:', error)
+          router.push('/auth/login?error=auth_failed')
+        }
+      } else {
+        // No code parameter, redirect to login
+        router.push('/auth/login?error=no_code')
+      }
     }
 
-    checkAuth()
-  }, [router])
+    handleCallback()
+  }, [router, searchParams])
 
   return (
     <div className="min-h-screen flex items-center justify-center">
