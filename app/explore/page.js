@@ -3,38 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
+import { OptimizedMasonry } from '@/components/optimized-masonry'
 import Link from 'next/link'
-import Image from 'next/image'
-
-const DefaultBookCover = ({ title, author, width = 60, height = 90 }) => (
-  <div 
-    className="flex flex-col justify-between p-2 bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 text-white rounded-lg shadow-lg relative overflow-hidden"
-    style={{ width, height, minWidth: width, minHeight: height }}
-  >
-    {/* Decorative pattern overlay */}
-    <div className="absolute inset-0 opacity-10">
-      <div className="absolute top-1 left-1 w-1.5 h-1.5 border border-white rounded-full"></div>
-      <div className="absolute top-2 right-1 w-1 h-1 border border-white rotate-45"></div>
-      <div className="absolute bottom-3 left-1 w-1 h-1 border border-white"></div>
-      <div className="absolute bottom-1 right-1 w-0.5 h-0.5 bg-white rounded-full"></div>
-    </div>
-    
-    {/* Content */}
-    <div className="relative z-10">
-      <div className="text-[6px] font-medium opacity-75 mb-0.5">BOOK</div>
-      <h3 className="text-[7px] font-bold leading-tight line-clamp-3">
-        {title || 'Book Title'}
-      </h3>
-    </div>
-    
-    <div className="relative z-10">
-      <div className="text-[5px] opacity-75 mb-0.5">by</div>
-      <div className="text-[6px] font-medium line-clamp-2">
-        {author || 'Author Name'}
-      </div>
-    </div>
-  </div>
-)
 
 export default function ExplorePage() {
   const { user, supabase } = useAuth()
@@ -268,150 +238,48 @@ export default function ExplorePage() {
             </div>
           </div>
 
-          {/* Loading State */}
-          {loading && (
-            <div className="flex justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
+          {/* Optimized Masonry Grid with LCP optimization for explore quotes */}
+          <OptimizedMasonry
+            quotes={quotes}
+            loading={loading}
+            onEdit={null} // No edit functionality in explore
+            onDelete={null} // No delete functionality in explore
+            editingQuote={null}
+            editFormData={null}
+            onEditSubmit={null}
+            onEditCancel={null}
+            onEditFormChange={null}
+            getQuoteFontSizeClass={() => 'text-lg'} // Fixed size for explore
+            isPublicView={true}
+            // Custom props for explore page
+            onSave={saveQuote}
+            savingQuoteId={savingQuoteId}
+            user={user}
+          />
+
+          {/* Pagination */}
+          {!loading && quotes.length > 0 && totalPages > 1 && (
+            <div className="flex justify-center items-center space-x-4 mt-8">
+              <button
+                onClick={() => setPage(Math.max(1, page - 1))}
+                disabled={page === 1}
+                className="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Previous
+              </button>
+              
+              <span className="text-gray-600 dark:text-gray-400">
+                Page {page} of {totalPages}
+              </span>
+              
+              <button
+                onClick={() => setPage(Math.min(totalPages, page + 1))}
+                disabled={page === totalPages}
+                className="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Next
+              </button>
             </div>
-          )}
-
-          {/* CSS Masonry Grid */}
-          {!loading && quotes.length > 0 && (
-            <>
-              <div className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6 mb-8">
-                {quotes.map((quote) => (
-                  <div
-                    key={quote.id}
-                    className="break-inside-avoid mb-6 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-all duration-300 hover:scale-[1.02]"
-                  >
-                    {/* Book Cover Header */}
-                    {quote.book_cover_url ? (
-                      <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600">
-                        <div className="absolute bottom-0 left-4">
-                          {quote.book_cover_url.includes('supabase') ? (
-                            <Image
-                              src={quote.book_cover_url}
-                              alt={quote.book_title}
-                              width={80}
-                              height={120}
-                              className="shadow-lg rounded object-cover"
-                            />
-                          ) : (
-                            <img
-                              src={quote.book_cover_url}
-                              alt={quote.book_title}
-                              className="w-20 h-30 shadow-lg rounded object-cover"
-                              style={{ width: '80px', height: '120px' }}
-                              onError={(e) => {
-                                e.target.style.display = 'none'
-                                e.target.nextSibling.style.display = 'block'
-                              }}
-                            />
-                          )}
-                          <div style={{ display: 'none' }}>
-                            <DefaultBookCover 
-                              title={quote.book_title} 
-                              author={quote.author} 
-                              width={80} 
-                              height={120} 
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600">
-                        <div className="absolute bottom-0 left-4">
-                          <DefaultBookCover 
-                            title={quote.book_title} 
-                            author={quote.author} 
-                            width={80} 
-                            height={120} 
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="p-6">
-                      {/* Quote Content */}
-                      <blockquote className="text-gray-900 dark:text-white mb-4 text-lg leading-relaxed italic">
-                        "{quote.content}"
-                      </blockquote>
-                      
-                      <div className="border-t border-gray-200 dark:border-gray-600 pt-4">
-                        <div className="mb-3">
-                          <p className="font-semibold text-gray-900 dark:text-white">
-                            {quote.author}
-                          </p>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">
-                            {quote.book_title}
-                          </p>
-                          {quote.page_number && (
-                            <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
-                              Page {quote.page_number}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Save Button */}
-                        {user ? (
-                          <button
-                            onClick={() => saveQuote(quote)}
-                            disabled={savingQuoteId === quote.id}
-                            className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center justify-center space-x-2"
-                          >
-                            {savingQuoteId === quote.id ? (
-                              <>
-                                <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>
-                                <span>Saving...</span>
-                              </>
-                            ) : (
-                              <>
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                                </svg>
-                                <span>Save to Collection</span>
-                              </>
-                            )}
-                          </button>
-                        ) : (
-                          <Link
-                            href="/auth/login"
-                            className="w-full px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors text-sm font-medium text-center block"
-                          >
-                            Sign in to Save
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="flex justify-center items-center space-x-4">
-                  <button
-                    onClick={() => setPage(Math.max(1, page - 1))}
-                    disabled={page === 1}
-                    className="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    Previous
-                  </button>
-                  
-                  <span className="text-gray-600 dark:text-gray-400">
-                    Page {page} of {totalPages}
-                  </span>
-                  
-                  <button
-                    onClick={() => setPage(Math.min(totalPages, page + 1))}
-                    disabled={page === totalPages}
-                    className="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
-            </>
           )}
 
           {/* Empty State */}
