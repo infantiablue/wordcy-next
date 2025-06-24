@@ -31,10 +31,13 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [message, setMessage] = useState({ type: '', text: '' })
   
   const [formData, setFormData] = useState({
     username: '',
-    displayFont: 'Inter'
+    displayFont: 'Inter',
+    quotesPerPage: 10,
+    quoteFontSize: 'medium'
   })
 
   useEffect(() => {
@@ -43,6 +46,11 @@ export default function ProfilePage() {
       fetchStats()
     }
   }, [user, supabase])
+
+  const showMessage = (type, text) => {
+    setMessage({ type, text })
+    setTimeout(() => setMessage({ type: '', text: '' }), 5000) // Auto-hide after 5 seconds
+  }
 
   const fetchProfile = async () => {
     try {
@@ -61,7 +69,9 @@ export default function ProfilePage() {
         setProfile(data)
         setFormData({
           username: data.username || '',
-          displayFont: data.display_font || 'Inter'
+          displayFont: data.display_font || 'Inter',
+          quotesPerPage: data.quotes_per_page || 10,
+          quoteFontSize: data.quote_font_size || 'medium'
         })
       }
     } catch (error) {
@@ -104,13 +114,13 @@ export default function ProfilePage() {
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert('File size must be less than 5MB')
+      showMessage('error', 'File size must be less than 5MB')
       return
     }
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file')
+      showMessage('error', 'Please select an image file')
       return
     }
 
@@ -126,7 +136,7 @@ export default function ProfilePage() {
 
       if (uploadError) {
         console.error('Error uploading avatar:', uploadError)
-        alert('Failed to upload avatar')
+        showMessage('error', 'Failed to upload avatar')
         return
       }
 
@@ -142,7 +152,7 @@ export default function ProfilePage() {
 
       if (updateError) {
         console.error('Error updating profile:', updateError)
-        alert('Failed to update profile')
+        showMessage('error', 'Failed to update profile')
         return
       }
 
@@ -152,10 +162,10 @@ export default function ProfilePage() {
       if (refreshProfile) {
         await refreshProfile()
       }
-      alert('Avatar updated successfully!')
+      showMessage('success', 'Avatar updated successfully!')
     } catch (error) {
       console.error('Error uploading avatar:', error)
-      alert('Failed to upload avatar')
+      showMessage('error', 'Failed to upload avatar')
     } finally {
       setUploadingAvatar(false)
     }
@@ -164,47 +174,55 @@ export default function ProfilePage() {
   const handleSaveProfile = async (e) => {
     e.preventDefault()
     
-    if (!formData.username.trim()) {
-      alert('Username is required')
-      return
-    }
+    // Only validate username if it's being changed or set for the first time
+    if (!profile?.username || formData.username !== profile.username) {
+      if (!formData.username.trim()) {
+        showMessage('error', 'Username is required')
+        return
+      }
 
-    // Validate username (alphanumeric and underscores only)
-    if (!/^[a-zA-Z0-9_]+$/.test(formData.username)) {
-      alert('Username can only contain letters, numbers, and underscores')
-      return
+      // Validate username (alphanumeric and underscores only)
+      if (!/^[a-zA-Z0-9_]+$/.test(formData.username)) {
+        showMessage('error', 'Username can only contain letters, numbers, and underscores')
+        return
+      }
     }
 
     setSaving(true)
     try {
       const updateData = {
-        username: formData.username.trim(),
-        display_font: formData.displayFont
+        display_font: formData.displayFont,
+        quotes_per_page: formData.quotesPerPage,
+        quote_font_size: formData.quoteFontSize
       }
 
+      // Only include username if it's being changed or set for the first time
+      if (!profile?.username || formData.username !== profile.username) {
+        updateData.username = formData.username.trim()
+      }
+
+      // Try to update existing profile
       const { error } = await supabase
         .from('profiles')
-        .upsert({
-          id: user.id,
-          ...updateData
-        })
+        .update(updateData)
+        .eq('id', user.id)
 
       if (error) {
         if (error.code === '23505') {
-          alert('Username is already taken')
+          showMessage('error', 'Username is already taken')
         } else {
           console.error('Error updating profile:', error)
-          alert('Failed to update profile')
+          showMessage('error', `Failed to update profile: ${error.message || 'Unknown error'}`)
         }
         return
       }
 
       // Update local profile state
       setProfile(prev => ({ ...prev, ...updateData }))
-      alert('Profile updated successfully!')
+      showMessage('success', 'Profile updated successfully!')
     } catch (error) {
       console.error('Error updating profile:', error)
-      alert('Failed to update profile')
+      showMessage('error', `Failed to update profile: ${error.message || 'Unknown error'}`)
     } finally {
       setSaving(false)
     }
@@ -219,7 +237,7 @@ export default function ProfilePage() {
     const url = getPublicProfileUrl()
     if (url) {
       navigator.clipboard.writeText(url)
-      alert('Public profile URL copied to clipboard!')
+      showMessage('success', 'Public profile URL copied to clipboard!')
     }
   }
 
@@ -261,6 +279,36 @@ export default function ProfilePage() {
               Manage your account settings and public profile
             </p>
           </div>
+
+          {/* Message Display */}
+          {message.text && (
+            <div className={`mb-6 p-4 rounded-lg border ${
+              message.type === 'success' 
+                ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-800 dark:text-green-200'
+                : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-800 dark:text-red-200'
+            }`}>
+              <div className="flex items-center">
+                {message.type === 'success' ? (
+                  <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                ) : (
+                  <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                  </svg>
+                )}
+                <span className="font-medium">{message.text}</span>
+                <button
+                  onClick={() => setMessage({ type: '', text: '' })}
+                  className="ml-auto text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                >
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-8 lg:grid-cols-3">
             {/* Profile Settings */}
@@ -378,6 +426,47 @@ export default function ProfilePage() {
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Quotes Per Page
+                    </label>
+                    <select
+                      value={formData.quotesPerPage}
+                      onChange={(e) => setFormData({ ...formData, quotesPerPage: parseInt(e.target.value) })}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
+                               bg-white dark:bg-gray-700 text-gray-900 dark:text-white
+                               focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option value={10}>10 quotes</option>
+                      <option value={20}>20 quotes</option>
+                      <option value={30}>30 quotes</option>
+                      <option value={50}>50 quotes</option>
+                    </select>
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                      Number of quotes displayed in your "My Quotes" page
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Quote Font Size
+                    </label>
+                    <select
+                      value={formData.quoteFontSize}
+                      onChange={(e) => setFormData({ ...formData, quoteFontSize: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
+                               bg-white dark:bg-gray-700 text-gray-900 dark:text-white
+                               focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option value="medium">Medium</option>
+                      <option value="large">Large</option>
+                      <option value="extra-large">Extra Large</option>
+                    </select>
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                      Font size for quote text display
+                    </p>
                   </div>
                 </div>
 

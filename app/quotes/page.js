@@ -8,6 +8,7 @@ import Image from 'next/image'
 export default function QuotesPage() {
   const { user, supabase } = useAuth()
   const [quotes, setQuotes] = useState([])
+  const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editingQuote, setEditingQuote] = useState(null)
   const [editFormData, setEditFormData] = useState({
@@ -19,12 +20,50 @@ export default function QuotesPage() {
 
   useEffect(() => {
     if (user && supabase) {
-      fetchQuotes()
+      fetchProfile()
     }
   }, [user, supabase])
 
+  useEffect(() => {
+    if (user && supabase && profile) {
+      fetchQuotes()
+    }
+  }, [user, supabase, profile])
+
+  const getQuoteFontSizeClass = () => {
+    const fontSize = profile?.quote_font_size || 'medium'
+    switch (fontSize) {
+      case 'large':
+        return 'text-lg'
+      case 'extra-large':
+        return 'text-xl'
+      default:
+        return 'text-md'
+    }
+  }
+
+  const fetchProfile = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single()
+
+      if (error && error.code !== 'PGRST116') {
+        console.error('Error fetching profile:', error)
+        return
+      }
+
+      setProfile(data)
+    } catch (error) {
+      console.error('Error fetching profile:', error)
+    }
+  }
+
   const fetchQuotes = async () => {
     try {
+      const quotesPerPage = profile?.quotes_per_page || 10
       const { data, error } = await supabase
         .from('quotes')
         .select(`
@@ -39,6 +78,7 @@ export default function QuotesPage() {
         `)
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
+        .limit(quotesPerPage)
 
       if (error) {
         console.error('Error fetching quotes:', error)
@@ -143,7 +183,7 @@ export default function QuotesPage() {
                 My Quotes
               </h1>
               <p className="text-gray-600 dark:text-gray-400">
-                Your personal collection of favorite quotes
+                Your personal collection of favorite quotes {profile && `(showing ${profile.quotes_per_page || 10} quotes)`}
               </p>
             </div>
             <Link
@@ -255,7 +295,7 @@ export default function QuotesPage() {
                       </div>
                     ) : (
                       <>
-                        <blockquote className="text-gray-900 dark:text-white mb-4 text-lg leading-relaxed italic">
+                        <blockquote className={`text-gray-900 dark:text-white mb-4 ${getQuoteFontSizeClass()} leading-relaxed italic`}>
                           "{quote.content}"
                         </blockquote>
                         
