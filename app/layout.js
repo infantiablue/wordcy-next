@@ -76,6 +76,7 @@ export default function RootLayout({ children }) {
 				<link rel='preconnect' href='https://fonts.gstatic.com' crossOrigin='anonymous' />
 				<link rel='dns-prefetch' href='https://zmzktpseroqnyogliobw.supabase.co' />
 				<link rel='dns-prefetch' href='https://books.googleapis.com' />
+				<link rel='preload' href='/api/quotes/public?limit=4' as='fetch' crossOrigin='anonymous' />
 				<meta name='theme-color' content='#3b82f6' />
 				<link rel='icon' href='/favicon.ico' sizes='any' />
 				<link rel='icon' href='/icon.svg' type='image/svg+xml' />

@@ -399,4 +399,5 @@ export const OptimizedMasonry = ({
   )
 }
 
+export { OptimizedBookCover }
 export default OptimizedMasonry
