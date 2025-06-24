@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
 import { GoogleBooksAPI, searchBooksAutocomplete } from '@/lib/google-books'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -12,7 +12,9 @@ export default function NewQuotePage() {
   const { user, supabase } = useAuth()
   const { showSuccess, showError, ToastContainer } = useToast()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const searchContainerRef = useRef(null)
+  const autoFillShownRef = useRef(false)
   const [formData, setFormData] = useState({
     content: '',
     pageNumber: '',
@@ -36,6 +38,55 @@ export default function NewQuotePage() {
   const [uploadedCover, setUploadedCover] = useState(null)
   const [uploadingCover, setUploadingCover] = useState(false)
   const [lastSearchQuery, setLastSearchQuery] = useState('') // Track last search to prevent duplicate searches
+
+  // Auto-fill book data from URL parameter
+  useEffect(() => {
+    const bookId = searchParams.get('bookId')
+    if (bookId && user && supabase && !autoFillShownRef.current) {
+      const fetchBookData = async (bookId) => {
+        try {
+          const { data: book, error } = await supabase
+            .from('books')
+            .select('*')
+            .eq('id', bookId)
+            .single()
+
+          if (error) {
+            console.error('Error fetching book:', error)
+            showError('Failed to load book information')
+            return
+          }
+
+          if (book) {
+            // Auto-fill book data
+            setBookData({
+              title: book.title,
+              author: book.author,
+              coverUrl: book.cover_url || '',
+              thumbnailUrl: book.thumbnail_url || '',
+              googleBooksId: book.google_books_id || '',
+              isbn: book.isbn || ''
+            })
+            
+            // Switch to search mode (not manual entry) to show the book as selected
+            setManualEntry(false)
+            setBookSearchQuery(`${book.title} by ${book.author}`)
+            setLastSearchQuery(`${book.title} by ${book.author}`)
+            
+            // Show success message only once
+            showSuccess(`Book "${book.title}" selected automatically`)
+            autoFillShownRef.current = true
+          }
+        } catch (error) {
+          console.error('Error fetching book data:', error)
+          showError('Failed to load book information')
+        }
+      }
+      
+      fetchBookData(bookId)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, user, supabase])
 
   useEffect(() => {
     // Only search if the query has actually changed and is different from last search
@@ -142,22 +193,28 @@ export default function NewQuotePage() {
   const handleManualEntryToggle = (checked) => {
     setManualEntry(checked)
     if (checked) {
-      // Switch to manual entry mode
-      handleManualBookEntry()
+      // Switch to manual entry mode - preserve auto-filled data if present
+      const hasAutoFilledData = bookData.title && bookData.author
+      if (!hasAutoFilledData) {
+        handleManualBookEntry()
+      }
     } else {
-      // Switch back to search mode
-      setBookData({
-        title: '',
-        author: '',
-        coverUrl: '',
-        thumbnailUrl: '',
-        googleBooksId: '',
-        isbn: ''
-      })
-      setBookSearchQuery('')
-      setLastSearchQuery('') // Reset last search query
-      setUploadedCover(null)
-      setShowSuggestions(false)
+      // Switch back to search mode - only clear if not auto-filled
+      const bookId = searchParams.get('bookId')
+      if (!bookId) {
+        setBookData({
+          title: '',
+          author: '',
+          coverUrl: '',
+          thumbnailUrl: '',
+          googleBooksId: '',
+          isbn: ''
+        })
+        setBookSearchQuery('')
+        setLastSearchQuery('') // Reset last search query
+        setUploadedCover(null)
+        setShowSuggestions(false)
+      }
     }
   }
 
@@ -381,10 +438,16 @@ export default function NewQuotePage() {
         <div className="max-w-2xl mx-auto">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-              Add New Quote
+              {searchParams.get('bookId') && bookData.title 
+                ? `Add Quote from "${bookData.title}"`
+                : 'Add New Quote'
+              }
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              Save your favorite quotes from books to your personal collection
+              {searchParams.get('bookId') && bookData.title
+                ? `Add a new quote from "${bookData.title}" by ${bookData.author}`
+                : 'Save your favorite quotes from books to your personal collection'
+              }
             </p>
           </div>
 
@@ -392,24 +455,33 @@ export default function NewQuotePage() {
             {/* Book Information */}
             <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  Book Information
-                </h2>
+                <div className="flex items-center space-x-2">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    Book Information
+                  </h2>
+                  {searchParams.get('bookId') && bookData.title && (
+                    <span className="px-2 py-1 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 text-xs rounded-full">
+                      Auto-filled
+                    </span>
+                  )}
+                </div>
                 
-                {/* Manual Entry Toggle */}
-                <label className="flex items-center space-x-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={manualEntry}
-                    onChange={(e) => handleManualEntryToggle(e.target.checked)}
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                  />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Enter book details manually</span>
-                </label>
+                {/* Manual Entry Toggle - Hide when auto-filled from bookId */}
+                {!searchParams.get('bookId') && (
+                  <label className="flex items-center space-x-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={manualEntry}
+                      onChange={(e) => handleManualEntryToggle(e.target.checked)}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Enter book details manually</span>
+                  </label>
+                )}
               </div>
               
-              {/* Book Search Section */}
-              {!manualEntry && (
+              {/* Book Search Section - Hide when auto-filled from bookId */}
+              {!manualEntry && !searchParams.get('bookId') && (
                 <div className="relative mb-4" ref={searchContainerRef}>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Search for Book
@@ -542,8 +614,8 @@ export default function NewQuotePage() {
                 </div>
               )}
 
-              {/* Manual Entry Section */}
-              {manualEntry && (
+              {/* Manual Entry Section - Hide when auto-filled from bookId */}
+              {manualEntry && !searchParams.get('bookId') && (
                 <div className="space-y-6">
                   {/* Book Cover Upload */}
                   <div>
@@ -653,8 +725,8 @@ export default function NewQuotePage() {
                 </div>
               )}
 
-              {/* Read-only fields for search mode */}
-              {!manualEntry && (
+              {/* Read-only fields for search mode - Hide when auto-filled from bookId */}
+              {!manualEntry && !searchParams.get('bookId') && (
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -690,19 +762,28 @@ export default function NewQuotePage() {
                 </div>
               )}
 
-              {/* Book Preview for Search Mode */}
-              {!manualEntry && bookData.thumbnailUrl && (
+              {/* Book Preview - Show when book data is available */}
+              {bookData.title && bookData.author && (
                 <div className="mt-4 flex items-center space-x-4">
-                  <Image
-                    src={bookData.thumbnailUrl}
-                    alt={bookData.title}
-                    width={60}
-                    height={90}
-                    className="rounded shadow-sm"
-                    onError={(e) => {
-                      e.target.style.display = 'none'
-                    }}
-                  />
+                  {bookData.thumbnailUrl || bookData.coverUrl ? (
+                    <Image
+                      src={bookData.thumbnailUrl || bookData.coverUrl}
+                      alt={bookData.title}
+                      width={60}
+                      height={90}
+                      className="rounded shadow-sm object-cover"
+                      onError={(e) => {
+                        e.target.style.display = 'none'
+                      }}
+                    />
+                  ) : (
+                    <DefaultBookCover 
+                      title={bookData.title} 
+                      author={bookData.author} 
+                      width={60} 
+                      height={90} 
+                    />
+                  )}
                   <div>
                     <p className="font-medium text-gray-900 dark:text-white">
                       {bookData.title}
@@ -710,6 +791,11 @@ export default function NewQuotePage() {
                     <p className="text-sm text-gray-600 dark:text-gray-400">
                       by {bookData.author}
                     </p>
+                    {searchParams.get('bookId') && (
+                      <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+                        ✓ From your collection
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
