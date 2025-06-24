@@ -40,6 +40,8 @@ export default function BooksManagementPage() {
     if (!supabase) return
 
     try {
+      console.log('fetchBooks: Starting to fetch books...')
+      
       const { data, error } = await supabase
         .from('books')
         .select(`
@@ -53,19 +55,12 @@ export default function BooksManagementPage() {
         return
       }
 
+      console.log('fetchBooks: Raw data received:', data?.length, 'books')
+
       const booksWithQuoteCount = data.map(book => ({
         ...book,
         quoteCount: book.quotes?.length || 0
       }))
-
-      // Debug: Log first few books to see what cover URL fields are available
-      console.log('Sample books data:', booksWithQuoteCount.slice(0, 3).map(book => ({
-        title: book.title,
-        cover_url: book.cover_url,
-        thumbnail_url: book.thumbnail_url,
-        book_cover_url: book.book_cover_url,
-        allFields: Object.keys(book)
-      })))
 
       // Try to normalize cover URL field - check multiple possible field names
       const normalizedBooks = booksWithQuoteCount.map(book => ({
@@ -73,7 +68,9 @@ export default function BooksManagementPage() {
         cover_url: book.cover_url || book.book_cover_url || book.thumbnail_url || null
       }))
       
+      console.log('fetchBooks: Setting books state with', normalizedBooks.length, 'books')
       setBooks(normalizedBooks)
+      console.log('fetchBooks: Books state updated')
     } catch (error) {
       console.error('Error fetching books:', error)
     }
@@ -220,24 +217,37 @@ export default function BooksManagementPage() {
         return
       }
 
-      // Proceed with deletion
-      const { error: deleteError, data: deleteData } = await supabase
-        .from('books')
-        .delete()
-        .eq('id', bookId)
-        .select() // Return deleted data for confirmation
+      // Use API endpoint for admin delete operation to bypass RLS
+      console.log('Calling admin delete API...')
+      const response = await fetch('/api/admin/delete-book', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          bookId: bookId,
+          adminEmail: user.email 
+        }),
+      })
 
-      if (deleteError) {
-        console.error('Error deleting book:', deleteError)
-        showError(`Failed to delete book: ${deleteError.message}`)
+      const result = await response.json()
+
+      if (!response.ok) {
+        console.error('Admin delete API error:', result)
+        showError(`Failed to delete book: ${result.error || 'Unknown error'}`)
         return
       }
 
-      console.log('Book deleted successfully:', deleteData)
+      console.log('Book deleted successfully via admin API:', result)
       
-      // Refresh the books list
-      await fetchBooks()
+      // Close the modal first
       setDeletingBook(null)
+      
+      // Force refresh the books list
+      console.log('Refreshing books list...')
+      await fetchBooks()
+      console.log('Books list refreshed')
+      
       showSuccess(`Book "${bookCheck.title}" deleted successfully!`)
     } catch (error) {
       console.error('Unexpected error deleting book:', error)
