@@ -181,26 +181,67 @@ export default function BooksManagementPage() {
   }
 
   const handleDeleteBook = async (bookId) => {
-    if (!supabase) return
+    if (!supabase) {
+      showError('Database connection not available')
+      return
+    }
 
     try {
-      const { error } = await supabase
+      console.log('Attempting to delete book with ID:', bookId)
+      
+      // First, check if the book exists and get its quote count
+      const { data: bookCheck, error: checkError } = await supabase
         .from('books')
-        .delete()
+        .select(`
+          *,
+          quotes (id)
+        `)
         .eq('id', bookId)
+        .single()
 
-      if (error) {
-        console.error('Error deleting book:', error)
-        showError('Failed to delete book')
+      if (checkError) {
+        console.error('Error checking book before delete:', checkError)
+        showError('Failed to verify book before deletion')
         return
       }
 
+      if (!bookCheck) {
+        console.error('Book not found for deletion')
+        showError('Book not found')
+        return
+      }
+
+      const quoteCount = bookCheck.quotes?.length || 0
+      console.log('Book found for deletion:', bookCheck.title, 'with', quoteCount, 'quotes')
+
+      if (quoteCount > 0) {
+        showError(`Cannot delete book "${bookCheck.title}" - it has ${quoteCount} associated quotes`)
+        setDeletingBook(null)
+        return
+      }
+
+      // Proceed with deletion
+      const { error: deleteError, data: deleteData } = await supabase
+        .from('books')
+        .delete()
+        .eq('id', bookId)
+        .select() // Return deleted data for confirmation
+
+      if (deleteError) {
+        console.error('Error deleting book:', deleteError)
+        showError(`Failed to delete book: ${deleteError.message}`)
+        return
+      }
+
+      console.log('Book deleted successfully:', deleteData)
+      
+      // Refresh the books list
       await fetchBooks()
       setDeletingBook(null)
-      showSuccess('Book deleted successfully!')
+      showSuccess(`Book "${bookCheck.title}" deleted successfully!`)
     } catch (error) {
-      console.error('Error deleting book:', error)
-      showError('Failed to delete book')
+      console.error('Unexpected error deleting book:', error)
+      showError(`Failed to delete book: ${error.message}`)
     }
   }
 
