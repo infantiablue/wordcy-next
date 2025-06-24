@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/components/auth-provider'
+import { useToast } from '@/hooks/useToast'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
@@ -9,6 +10,7 @@ const ADMIN_EMAIL = 'dangtruong@gmail.com'
 
 export default function CrawlerPage() {
   const { user, supabase } = useAuth()
+  const { showSuccess, showError, ToastContainer } = useToast()
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   
@@ -89,15 +91,15 @@ export default function CrawlerPage() {
 
       if (response.ok) {
         const data = await response.json()
-        alert(`Successfully cleared ${data.deletedCount} quotes from the Explore section.`)
+        showSuccess(`Successfully cleared ${data.deletedCount} quotes from the Explore section.`)
         await fetchExploreQuotesCount()
       } else {
         const error = await response.json()
-        alert(`Failed to clear explore section: ${error.error}`)
+        showError(`Failed to clear explore section: ${error.error}`)
       }
     } catch (error) {
       console.error('Error clearing explore section:', error)
-      alert('Failed to clear explore section')
+      showError('Failed to clear explore section')
     } finally {
       setClearingExplore(false)
     }
@@ -181,12 +183,12 @@ export default function CrawlerPage() {
 
     // Validate file
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file')
+      showError('Please select an image file')
       return null
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      alert('File size must be less than 5MB')
+      showError('File size must be less than 5MB')
       return null
     }
 
@@ -202,7 +204,7 @@ export default function CrawlerPage() {
 
       if (uploadError) {
         console.error('Error uploading cover:', uploadError)
-        alert('Failed to upload cover image')
+        showError('Failed to upload cover image')
         return null
       }
 
@@ -213,7 +215,7 @@ export default function CrawlerPage() {
       return publicUrl
     } catch (error) {
       console.error('Error uploading cover:', error)
-      alert('Failed to upload cover image')
+      showError('Failed to upload cover image')
       return null
     } finally {
       setUploadingCover(false)
@@ -349,6 +351,7 @@ export default function CrawlerPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <ToastContainer />
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
           {/* Header */}

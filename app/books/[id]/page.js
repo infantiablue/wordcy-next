@@ -2,12 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/components/auth-provider'
+import { useToast } from '@/hooks/useToast'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 
 export default function BookDetailPage() {
   const { user, supabase } = useAuth()
+  const { showSuccess, showError, ToastContainer } = useToast()
   const params = useParams()
   const bookId = params.id
   
@@ -88,15 +90,16 @@ export default function BookDetailPage() {
 
       if (error) {
         console.error('Error updating quote:', error)
-        alert('Failed to update quote')
+        showError('Failed to update quote')
         return
       }
 
       setEditingQuote(null)
+      showSuccess('Quote updated successfully!')
       fetchBookAndQuotes()
     } catch (error) {
       console.error('Error updating quote:', error)
-      alert('Failed to update quote')
+      showError('Failed to update quote')
     }
   }
 
@@ -115,15 +118,16 @@ export default function BookDetailPage() {
 
       if (error) {
         console.error('Error deleting quote:', error)
-        alert('Failed to delete quote')
+        showError('Failed to delete quote')
         return
       }
 
       setDeleteConfirm(null)
+      showSuccess('Quote deleted successfully!')
       fetchBookAndQuotes()
     } catch (error) {
       console.error('Error deleting quote:', error)
-      alert('Failed to delete quote')
+      showError('Failed to delete quote')
     }
   }
 
@@ -173,6 +177,7 @@ export default function BookDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <ToastContainer />
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
           {/* Back Button */}

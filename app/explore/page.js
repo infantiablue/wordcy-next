@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/components/auth-provider'
+import { useToast } from '@/hooks/useToast'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -37,6 +38,7 @@ const DefaultBookCover = ({ title, author, width = 60, height = 90 }) => (
 
 export default function ExplorePage() {
   const { user, supabase } = useAuth()
+  const { showSuccess, showError, ToastContainer } = useToast()
   const [quotes, setQuotes] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -125,7 +127,7 @@ export default function ExplorePage() {
 
   const saveQuote = async (crawledQuote) => {
     if (!user || !supabase) {
-      alert('Please sign in to save quotes')
+      showError('Please sign in to save quotes')
       return
     }
 
@@ -159,7 +161,7 @@ export default function ExplorePage() {
 
         if (bookInsertError) {
           console.error('Error creating book:', bookInsertError)
-          alert('Failed to save book information')
+          showError('Failed to save book information')
           return
         }
         bookId = newBook.id
@@ -178,14 +180,14 @@ export default function ExplorePage() {
 
       if (quoteError) {
         console.error('Error saving quote:', quoteError)
-        alert('Failed to save quote')
+        showError('Failed to save quote')
         return
       }
 
-      alert('Quote saved to your collection!')
+      showSuccess('Quote saved to your collection!')
     } catch (error) {
       console.error('Error saving quote:', error)
-      alert('Failed to save quote')
+      showError('Failed to save quote')
     } finally {
       setSavingQuoteId(null)
     }
@@ -198,7 +200,8 @@ export default function ExplorePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">      
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <ToastContainer />      
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
           {/* Header */}

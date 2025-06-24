@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '@/components/auth-provider'
+import { useToast } from '@/hooks/useToast'
 import { GoogleBooksAPI, searchBooksAutocomplete } from '@/lib/google-books'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -9,6 +10,7 @@ import Image from 'next/image'
 
 export default function NewQuotePage() {
   const { user, supabase } = useAuth()
+  const { showSuccess, showError, ToastContainer } = useToast()
   const router = useRouter()
   const searchContainerRef = useRef(null)
   const [formData, setFormData] = useState({
@@ -165,13 +167,13 @@ export default function NewQuotePage() {
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file')
+      showError('Please select an image file')
       return
     }
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert('File size must be less than 5MB')
+      showError('File size must be less than 5MB')
       return
     }
 
@@ -179,7 +181,7 @@ export default function NewQuotePage() {
     const img = new Image()
     img.onload = async () => {
       if (img.width < 200 || img.height < 300) {
-        alert('Image must be at least 200x300 pixels')
+        showError('Image must be at least 200x300 pixels')
         return
       }
 
@@ -196,7 +198,7 @@ export default function NewQuotePage() {
 
           if (uploadError) {
             console.error('Error uploading cover:', uploadError)
-            alert('Failed to upload book cover')
+            showError('Failed to upload book cover')
             return
           }
 
@@ -209,14 +211,14 @@ export default function NewQuotePage() {
         }
       } catch (error) {
         console.error('Error uploading cover:', error)
-        alert('Failed to upload book cover')
+        showError('Failed to upload book cover')
       } finally {
         setUploadingCover(false)
       }
     }
     
     img.onerror = () => {
-      alert('Invalid image file')
+      showError('Invalid image file')
     }
     
     img.src = URL.createObjectURL(file)
@@ -281,14 +283,14 @@ export default function NewQuotePage() {
     e.preventDefault()
     
     if (!user || !supabase) {
-      alert('Please sign in to create quotes')
+      showError('Please sign in to create quotes')
       return
     }
 
     const trimmedContent = trimQuoteContent(formData.content)
     
     if (!trimmedContent || !bookData.title.trim() || !bookData.author.trim()) {
-      alert('Please fill in all required fields')
+      showError('Please fill in all required fields')
       return
     }
 
@@ -321,7 +323,7 @@ export default function NewQuotePage() {
 
         if (bookInsertError) {
           console.error('Error inserting book:', bookInsertError)
-          alert('Failed to save book information')
+          showError('Failed to save book information')
           return
         }
         bookId = newBook.id
@@ -340,15 +342,15 @@ export default function NewQuotePage() {
 
       if (quoteError) {
         console.error('Error inserting quote:', quoteError)
-        alert('Failed to save quote')
+        showError('Failed to save quote')
         return
       }
 
-      alert('Quote saved successfully!')
+      showSuccess('Quote saved successfully!')
       router.push('/quotes')
     } catch (error) {
       console.error('Error saving quote:', error)
-      alert('Failed to save quote')
+      showError('Failed to save quote')
     } finally {
       setSaving(false)
     }
@@ -374,6 +376,7 @@ export default function NewQuotePage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <ToastContainer />
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-2xl mx-auto">
           <div className="mb-8">

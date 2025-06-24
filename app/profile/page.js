@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '@/components/auth-provider'
+import { useToast } from '@/hooks/useToast'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -24,6 +25,7 @@ const GOOGLE_FONTS = [
 
 export default function ProfilePage() {
   const { user, supabase, refreshProfile } = useAuth()
+  const { showSuccess, showError, ToastContainer } = useToast()
   const fileInputRef = useRef(null)
   
   const [profile, setProfile] = useState(null)
@@ -31,7 +33,6 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
-  const [message, setMessage] = useState({ type: '', text: '' })
   
   const [formData, setFormData] = useState({
     username: '',
@@ -47,10 +48,6 @@ export default function ProfilePage() {
     }
   }, [user, supabase])
 
-  const showMessage = (type, text) => {
-    setMessage({ type, text })
-    setTimeout(() => setMessage({ type: '', text: '' }), 5000) // Auto-hide after 5 seconds
-  }
 
   const fetchProfile = async () => {
     try {
@@ -114,13 +111,13 @@ export default function ProfilePage() {
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      showMessage('error', 'File size must be less than 5MB')
+      showError('File size must be less than 5MB')
       return
     }
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      showMessage('error', 'Please select an image file')
+      showError('Please select an image file')
       return
     }
 
@@ -136,7 +133,7 @@ export default function ProfilePage() {
 
       if (uploadError) {
         console.error('Error uploading avatar:', uploadError)
-        showMessage('error', 'Failed to upload avatar')
+        showError('Failed to upload avatar')
         return
       }
 
@@ -152,7 +149,7 @@ export default function ProfilePage() {
 
       if (updateError) {
         console.error('Error updating profile:', updateError)
-        showMessage('error', 'Failed to update profile')
+        showError('Failed to update profile')
         return
       }
 
@@ -162,10 +159,10 @@ export default function ProfilePage() {
       if (refreshProfile) {
         await refreshProfile()
       }
-      showMessage('success', 'Avatar updated successfully!')
+      showSuccess('Avatar updated successfully!')
     } catch (error) {
       console.error('Error uploading avatar:', error)
-      showMessage('error', 'Failed to upload avatar')
+      showError('Failed to upload avatar')
     } finally {
       setUploadingAvatar(false)
     }
@@ -177,13 +174,13 @@ export default function ProfilePage() {
     // Only validate username if it's being changed or set for the first time
     if (!profile?.username || formData.username !== profile.username) {
       if (!formData.username.trim()) {
-        showMessage('error', 'Username is required')
+        showError('Username is required')
         return
       }
 
       // Validate username (alphanumeric and underscores only)
       if (!/^[a-zA-Z0-9_]+$/.test(formData.username)) {
-        showMessage('error', 'Username can only contain letters, numbers, and underscores')
+        showError('Username can only contain letters, numbers, and underscores')
         return
       }
     }
@@ -209,20 +206,20 @@ export default function ProfilePage() {
 
       if (error) {
         if (error.code === '23505') {
-          showMessage('error', 'Username is already taken')
+          showError('Username is already taken')
         } else {
           console.error('Error updating profile:', error)
-          showMessage('error', `Failed to update profile: ${error.message || 'Unknown error'}`)
+          showError(`Failed to update profile: ${error.message || 'Unknown error'}`)
         }
         return
       }
 
       // Update local profile state
       setProfile(prev => ({ ...prev, ...updateData }))
-      showMessage('success', 'Profile updated successfully!')
+      showSuccess('Profile updated successfully!')
     } catch (error) {
       console.error('Error updating profile:', error)
-      showMessage('error', `Failed to update profile: ${error.message || 'Unknown error'}`)
+      showError(`Failed to update profile: ${error.message || 'Unknown error'}`)
     } finally {
       setSaving(false)
     }
@@ -237,7 +234,7 @@ export default function ProfilePage() {
     const url = getPublicProfileUrl()
     if (url) {
       navigator.clipboard.writeText(url)
-      showMessage('success', 'Public profile URL copied to clipboard!')
+      showSuccess('Public profile URL copied to clipboard!')
     }
   }
 
@@ -280,35 +277,7 @@ export default function ProfilePage() {
             </p>
           </div>
 
-          {/* Message Display */}
-          {message.text && (
-            <div className={`mb-6 p-4 rounded-lg border ${
-              message.type === 'success' 
-                ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-800 dark:text-green-200'
-                : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-800 dark:text-red-200'
-            }`}>
-              <div className="flex items-center">
-                {message.type === 'success' ? (
-                  <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                  </svg>
-                ) : (
-                  <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                  </svg>
-                )}
-                <span className="font-medium">{message.text}</span>
-                <button
-                  onClick={() => setMessage({ type: '', text: '' })}
-                  className="ml-auto text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                >
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          )}
+          <ToastContainer />
 
           <div className="grid gap-8 lg:grid-cols-3">
             {/* Profile Settings */}
