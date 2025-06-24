@@ -31,6 +31,11 @@ const nextConfig = {
         pathname: '/books/**',
       },
       {
+        protocol: 'http',
+        hostname: 'books.google.com',
+        pathname: '/books/**',
+      },
+      {
         protocol: 'https',
         hostname: '*.googleusercontent.com',
         pathname: '/**',

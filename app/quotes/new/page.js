@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
 import { GoogleBooksAPI, searchBooksAutocomplete } from '@/lib/google-books'
+import axios from 'axios'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -127,32 +128,49 @@ export default function NewQuotePage() {
     setShowSuggestions(false) // Hide suggestions while loading
     
     try {
-      const suggestions = await searchBooksAutocomplete(bookSearchQuery)
+      // Use enhanced search that prioritizes user books, crawled books, then Google Books
+      const response = await axios.get('/api/books/search-enhanced', {
+        params: {
+          q: bookSearchQuery,
+          maxResults: 5,
+          userId: user?.id
+        }
+      })
+
+      const suggestions = response.data.results || []
       setBookSuggestions(suggestions)
       setShowSuggestions(true)
       setLastSearchQuery(bookSearchQuery) // Update last search query
       
-      // Check if we got mock data (indicates API failure)
-      if (suggestions.length > 0 && suggestions[0].book.googleBooksId?.startsWith('mock-')) {
+      // Check if we got fallback data (indicates no real results)
+      if (suggestions.length > 0 && suggestions[0].book.source === 'fallback') {
         setApiError(true)
       }
     } catch (error) {
       console.error('Error searching books:', error)
       setApiError(true)
-      // Still show mock data
-      setBookSuggestions([
-        {
-          value: 'mock-1',
-          label: 'The Great Gatsby by F. Scott Fitzgerald',
-          book: {
-            googleBooksId: 'mock-1',
-            title: 'The Great Gatsby',
-            author: 'F. Scott Fitzgerald',
-            thumbnailUrl: null
+      // Fallback to original Google Books search
+      try {
+        const fallbackSuggestions = await searchBooksAutocomplete(bookSearchQuery)
+        setBookSuggestions(fallbackSuggestions)
+        setShowSuggestions(true)
+      } catch (fallbackError) {
+        // Show basic mock data as last resort
+        setBookSuggestions([
+          {
+            value: 'mock-1',
+            label: 'The Great Gatsby by F. Scott Fitzgerald',
+            book: {
+              googleBooksId: 'mock-1',
+              title: 'The Great Gatsby',
+              author: 'F. Scott Fitzgerald',
+              thumbnailUrl: null,
+              source: 'fallback'
+            }
           }
-        }
-      ])
-      setShowSuggestions(true)
+        ])
+        setShowSuggestions(true)
+      }
       setLastSearchQuery(bookSearchQuery) // Update last search query even on error
     } finally {
       setLoading(false)
@@ -560,42 +578,66 @@ export default function NewQuotePage() {
                     <div className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-600">
                       {bookSuggestions.length} result{bookSuggestions.length !== 1 ? 's' : ''} found
                     </div>
-                    {bookSuggestions.map((suggestion, index) => (
-                      <div
-                        key={index}
-                        onClick={() => selectBook(suggestion)}
-                        className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-100 dark:border-gray-600 last:border-b-0"
-                      >
-                        <div className="flex items-center space-x-3">
-                          {suggestion.book.thumbnailUrl ? (
-                            <Image
-                              src={suggestion.book.thumbnailUrl}
-                              alt={suggestion.book.title}
-                              width={40}
-                              height={60}
-                              className="rounded"
-                              onError={(e) => {
-                                e.target.style.display = 'none'
-                              }}
-                            />
-                          ) : (
-                            <div className="w-[40px] h-[60px] bg-gray-100 dark:bg-gray-700 rounded flex items-center justify-center">
-                              <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                              </svg>
+                    {bookSuggestions.map((suggestion, index) => {
+                      const getSourceBadge = (source) => {
+                        switch(source) {
+                          case 'user_collection':
+                            return { text: 'Your Collection', color: 'bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-300' }
+                          case 'explore_collection':
+                            return { text: 'Explore', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300' }
+                          case 'google_books':
+                            return { text: 'Google Books', color: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300' }
+                          default:
+                            return null
+                        }
+                      }
+                      
+                      const sourceBadge = getSourceBadge(suggestion.book.source)
+                      
+                      return (
+                        <div
+                          key={index}
+                          onClick={() => selectBook(suggestion)}
+                          className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-100 dark:border-gray-600 last:border-b-0"
+                        >
+                          <div className="flex items-center space-x-3">
+                            {suggestion.book.thumbnailUrl ? (
+                              <Image
+                                src={suggestion.book.thumbnailUrl}
+                                alt={suggestion.book.title}
+                                width={40}
+                                height={60}
+                                className="rounded"
+                                onError={(e) => {
+                                  e.target.style.display = 'none'
+                                }}
+                              />
+                            ) : (
+                              <div className="w-[40px] h-[60px] bg-gray-100 dark:bg-gray-700 rounded flex items-center justify-center">
+                                <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                                  <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                              </div>
+                            )}
+                            <div className="flex-1">
+                              <div className="flex items-center space-x-2">
+                                <p className="font-medium text-gray-900 dark:text-white">
+                                  {suggestion.book.title}
+                                </p>
+                                {sourceBadge && (
+                                  <span className={`px-2 py-0.5 text-xs rounded-full ${sourceBadge.color}`}>
+                                    {sourceBadge.text}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-sm text-gray-600 dark:text-gray-400">
+                                by {suggestion.book.author}
+                              </p>
                             </div>
-                          )}
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-white">
-                              {suggestion.book.title}
-                            </p>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">
-                              by {suggestion.book.author}
-                            </p>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
                 
