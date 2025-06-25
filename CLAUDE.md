@@ -9,8 +9,11 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 ## Project Guideline
 
 - Keep the UI clean and simple, support dark/light mode.
-- Prioritize fast loading and processing
+- Prioritize fast loading and processing.
 - Ensure mobile responsiveness for users on-the-go.
+- Focus on typography to deliver the best reading experience for users.
+- Try at best to avoid duplications of books, quotes to deliver a clean and tidy content for users.
+- The system should save book covers from Google API (avoid duplication by using ISBN to save costs) to Supabase storage.
 
 ## Development Commands
 
@@ -22,21 +25,29 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 ## Architecture
 
 - Use Next.JS with pure javascript.
-- Use supabase for database and authentication
-- User can use their own Google/X/Instagram account to sign-up/sign-in
-- The system should save book covers from Google API (avoid duplication by using ISBN to save costs) to Supabase storage.
+- Use supabase for database and authentication.
+- Use supabase storage for images uploading.
+- User can use their own Google/X/Instagram account to sign-up/sign-in with unique email.
 
 ## Project Structure
 
 - `/app` - Next.js 13+ app directory containing pages and layouts
+  - `/admin` - Administrator section
   - `/auth` - Authentication pages (login, signup, callback)
   - `/dashboard` - Main user dashboard
+  - `/books` - Display quotes for each individual book
+  - `/explore` - Display quotes from crawled data (from Goodreads) for users to explore and save to their personal collection
+  - `/profile` - User's profile and personal settings
+  - `/quotes` - Display user's quotes
+  - `/u` - User's public profile
 - `/components` - Reusable React components
   - `auth-provider.js` - Authentication context provider
   - `theme-provider.js` - Dark/light mode theme provider
+- `/hooks` - React hooks
 - `/lib` - Utility functions and API clients
   - `/supabase` - Supabase client configurations
   - `google-books.js` - Google Books API integration
+  - `goodreads-scraper.js` - Goodreads crawler to fetch quotes from books
 - `/utils` - Helper functions and constants
 - `/public` - Static assets
 - `/supabase` - Database schema and migrations
