@@ -17,9 +17,11 @@
    - Authorized JavaScript origins:
      - `http://localhost:3000`
      - `https://zmzktpseroqnyogliobw.supabase.co`
+     - `https://your-vercel-app-url.vercel.app` (replace with your actual Vercel URL)
    - Authorized redirect URIs:
      - `https://zmzktpseroqnyogliobw.supabase.co/auth/v1/callback`
      - `http://localhost:3000/api/auth/callback`
+     - `https://your-vercel-app-url.vercel.app/api/auth/callback` (replace with your actual Vercel URL)
    - Copy the Client ID and Client Secret
 
 ### 2. Supabase Configuration
@@ -43,8 +45,9 @@
 
 1. Go to [Twitter Developer Portal](https://developer.twitter.com/)
 2. Create a new app
-3. In app settings, add callback URL:
+3. In app settings, add callback URLs:
    - `https://zmzktpseroqnyogliobw.supabase.co/auth/v1/callback`
+   - `https://your-vercel-app-url.vercel.app/api/auth/callback` (for Vercel deployment)
 4. Copy API Key and API Secret
 5. Add to Supabase Dashboard → Authentication → Providers → Twitter
 
@@ -55,9 +58,25 @@ Note: Instagram OAuth requires Facebook Developer account and app review.
 1. Go to [Facebook Developers](https://developers.facebook.com/)
 2. Create a new app
 3. Add Instagram Basic Display product
-4. Configure OAuth Redirect URI:
+4. Configure OAuth Redirect URIs:
    - `https://zmzktpseroqnyogliobw.supabase.co/auth/v1/callback`
+   - `https://your-vercel-app-url.vercel.app/api/auth/callback` (for Vercel deployment)
 5. Submit for app review (required for production)
+
+## Vercel Deployment Setup
+
+When deploying to Vercel, you need to update all OAuth providers with your Vercel app URL:
+
+1. **Find your Vercel app URL**: After deploying, your app will be available at `https://your-app-name.vercel.app`
+2. **Update Google OAuth**:
+   - Go to Google Cloud Console → Credentials
+   - Edit your OAuth 2.0 Client ID
+   - Add your Vercel URL to both "Authorized JavaScript origins" and "Authorized redirect URIs"
+3. **Update Twitter OAuth**: Add your Vercel callback URL to Twitter Developer Portal
+4. **Update Instagram OAuth**: Add your Vercel callback URL to Facebook Developers
+5. **Environment Variables**: Ensure all environment variables are properly set in Vercel dashboard
+
+**Important**: OAuth changes can take 5-10 minutes to propagate. Clear browser cache after making changes.
 
 ## Troubleshooting
 
@@ -66,7 +85,15 @@ Note: Instagram OAuth requires Facebook Developer account and app review.
 - Wait 5-10 minutes after making changes for them to propagate
 - Clear browser cache and cookies
 
-### 401 Unauthorized
+### 401 Unauthorized (especially on Vercel)
+- **Most common cause**: Missing Vercel URL in OAuth provider settings
 - Check that Client ID and Secret are correctly copied
 - Ensure the Google+ API is enabled in Google Cloud Console
 - Verify Supabase environment variables are set correctly
+- **For Vercel deployments**: Add your Vercel app URL to all OAuth providers' authorized redirect URIs
+- Check browser console for specific error messages (POST requests to `/auth/v1/token?grant_type=pkce`)
+
+### PKCE Flow Issues on Vercel
+- Ensure your app is using the correct callback URL format: `https://your-app.vercel.app/api/auth/callback`
+- Verify that the auth callback page properly handles the authorization code exchange
+- Check that environment variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set in Vercel
