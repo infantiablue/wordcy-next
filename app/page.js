@@ -30,19 +30,6 @@ const QuoteSkeleton = () => (
   </div>
 )
 
-const ProfileSkeleton = () => (
-  <div className="bg-white/90 backdrop-blur-sm rounded-lg p-3 md:p-4 animate-pulse">
-    <div className="flex items-center space-x-3 md:space-x-4">
-      <div className="w-10 h-10 md:w-12 md:h-12 bg-gray-300 rounded-full flex-shrink-0"></div>
-      <div className="min-w-0 flex-1">
-        <div className="h-4 bg-gray-300 rounded w-24 mb-1"></div>
-        <div className="h-3 bg-gray-200 rounded w-16 mb-1"></div>
-        <div className="h-3 bg-gray-200 rounded w-20 mb-1"></div>
-        <div className="h-2 bg-gray-200 rounded w-32"></div>
-      </div>
-    </div>
-  </div>
-)
 
 // Fast-loading static content component
 const StaticHeroContent = () => (
@@ -61,14 +48,14 @@ const StaticHeroContent = () => (
 )
 
 // Lazy loaded quotes component
-const DynamicQuotesSection = ({ onQuotesLoad }) => {
+const DynamicQuotesSection = () => {
   const [sampleQuotes, setSampleQuotes] = useState([])
   const [quotesLoading, setQuotesLoading] = useState(true)
 
   useEffect(() => {
     const loadSampleQuotes = async () => {
       try {
-        const response = await fetch('/api/quotes/public?limit=4')
+        const response = await fetch('/api/quotes/public?limit=5&random=true')
         const data = await response.json()
         if (data.quotes && data.quotes.length > 0) {
           const quotes = data.quotes.map(quote => ({
@@ -82,7 +69,6 @@ const DynamicQuotesSection = ({ onQuotesLoad }) => {
             category: 'Book Quote'
           }))
           setSampleQuotes(quotes)
-          if (onQuotesLoad) onQuotesLoad(quotes)
         }
       } catch (error) {
         console.error('Error loading sample quotes:', error)
@@ -94,12 +80,12 @@ const DynamicQuotesSection = ({ onQuotesLoad }) => {
     // Delay loading to prioritize critical content
     const timer = setTimeout(loadSampleQuotes, 100)
     return () => clearTimeout(timer)
-  }, [onQuotesLoad])
+  }, [])
 
   if (quotesLoading) {
     return (
       <div className="space-y-3 md:space-y-4">
-        {Array.from({ length: 3 }).map((_, i) => (
+        {Array.from({ length: 5 }).map((_, i) => (
           <QuoteSkeleton key={i} />
         ))}
       </div>
@@ -185,54 +171,10 @@ const DynamicQuotesSection = ({ onQuotesLoad }) => {
   )
 }
 
-// Lazy loaded profile section
-const DynamicProfileSection = ({ quotes }) => {
-  if (!quotes || quotes.length === 0) {
-    return <ProfileSkeleton />
-  }
-
-  const firstQuote = quotes[0]
-  return (
-    <Link 
-      href={`/u/${firstQuote.username || 'user'}`}
-      className="block bg-white/90 backdrop-blur-sm rounded-lg p-3 md:p-4 hover:bg-white hover:shadow-md transition-all duration-200 group"
-    >
-      <div className="flex items-center space-x-3 md:space-x-4">
-        <div className="w-10 h-10 md:w-12 md:h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 group-hover:scale-105 transition-transform duration-200">
-          {firstQuote.user_avatar ? (
-            <img
-              src={firstQuote.user_avatar}
-              alt={firstQuote.username}
-              className="w-full h-full object-cover"
-              loading="lazy"
-            />
-          ) : (
-            <span className="text-white font-bold text-sm md:text-lg">
-              {firstQuote.username?.charAt(0).toUpperCase() || 'U'}
-            </span>
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-gray-900 text-sm md:text-base group-hover:text-blue-600 transition-colors duration-200">
-            {firstQuote.username || 'User'}
-          </h3>
-          <p className="text-xs md:text-sm text-gray-600">{quotes.length} quotes</p>
-          <p className="text-xs md:text-sm text-gray-600">
-            {new Set(quotes.map(q => q.author)).size} authors
-          </p>
-          <p className="text-xs text-blue-600 truncate group-hover:text-blue-700 transition-colors duration-200">
-            wordcy.com/u/{firstQuote.username || 'user'}
-          </p>
-        </div>
-      </div>
-    </Link>
-  )
-}
 
 export default function OptimizedHome() {
   const { user, loading } = useAuth()
   const router = useRouter()
-  const [loadedQuotes, setLoadedQuotes] = useState([])
 
   useEffect(() => {
     if (!loading && user) {
@@ -270,28 +212,26 @@ export default function OptimizedHome() {
       <div className="relative z-10 min-h-screen flex flex-col lg:flex-row">
         {/* Left Side - Sample Quotes Collection */}
         <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col">
-          {/* Header with Profile */}
+          {/* Header */}
           <div className="mb-6 lg:mb-8">
             <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-white mb-4">
-              Your favorite quotes collection
+              Discover inspiring quotes
             </h1>
-            
-            {/* Dynamic Profile Section */}
-            <Suspense fallback={<ProfileSkeleton />}>
-              <DynamicProfileSection quotes={loadedQuotes} />
-            </Suspense>
+            <p className="text-white/80 text-sm md:text-base">
+              Explore random quotes from our community's favorite books
+            </p>
           </div>
 
           {/* Sample Quotes Grid - Lazy loaded */}
           <div className="flex-1 max-h-96 lg:max-h-none overflow-y-auto lg:overflow-visible">
             <Suspense fallback={
               <div className="space-y-3 md:space-y-4">
-                {Array.from({ length: 3 }).map((_, i) => (
+                {Array.from({ length: 5 }).map((_, i) => (
                   <QuoteSkeleton key={i} />
                 ))}
               </div>
             }>
-              <DynamicQuotesSection onQuotesLoad={setLoadedQuotes} />
+              <DynamicQuotesSection />
             </Suspense>
           </div>
         </div>

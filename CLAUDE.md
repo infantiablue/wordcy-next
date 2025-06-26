@@ -13,7 +13,7 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 - Ensure mobile responsiveness for users on-the-go.
 - Focus on typography to deliver the best reading experience for users.
 - Try at best to avoid duplications of books, quotes to deliver a clean and tidy content for users.
-- The system should save book covers from Google API (avoid duplication by using ISBN to save costs) to Supabase storage.
+- The system should save book covers from Google API (avoid duplication) to Supabase storage.
 
 ## Development Commands
 
