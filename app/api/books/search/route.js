@@ -27,15 +27,20 @@ export async function GET(request) {
         }
       } catch (error) {
         // Fallback to no API key
-        response = await fetch(`${GOOGLE_BOOKS_API_BASE}/volumes?q=${encodeURIComponent(query)}&maxResults=${Math.min(maxResults, 10)}`)
+        try {
+          response = await fetch(`${GOOGLE_BOOKS_API_BASE}/volumes?q=${encodeURIComponent(query)}&maxResults=${Math.min(maxResults, 10)}`)
+        } catch (fallbackError) {
+          // If even fallback fails, throw to trigger catch block
+          throw fallbackError
+        }
       }
     } else {
       // No API key
       response = await fetch(`${GOOGLE_BOOKS_API_BASE}/volumes?q=${encodeURIComponent(query)}&maxResults=${Math.min(maxResults, 10)}`)
     }
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
+    if (!response || !response.ok) {
+      throw new Error(`HTTP error! status: ${response?.status || 'No response'}`)
     }
 
     const data = await response.json()
