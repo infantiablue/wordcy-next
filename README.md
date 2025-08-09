@@ -39,7 +39,10 @@ A web application for saving and sharing your favorite quotes from books.
      NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
      NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
      NEXT_PUBLIC_GOOGLE_BOOKS_API_KEY=your_google_books_api_key
+     # Server-only (never ship to client)
+     SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
      ```
+   - Important: `SUPABASE_SERVICE_ROLE_KEY` must only be used on the server (API routes, server components, edge functions). Never expose it to the browser.
 
 4. **Run the development server:**
    ```bash

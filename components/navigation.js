@@ -5,12 +5,33 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function Navigation() {
 	const { user, profile, supabase } = useAuth();
 	const pathname = usePathname();
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
+	const userMenuButtonRef = useRef(null);
+	const userMenuRef = useRef(null);
+
+	// Close menu on Escape and when focus leaves menu area
+	useEffect(() => {
+		function onKeyDown(e) {
+			if (e.key === 'Escape') setIsMenuOpen(false);
+		}
+		if (isMenuOpen) {
+			document.addEventListener('keydown', onKeyDown);
+		} else {
+			document.removeEventListener('keydown', onKeyDown);
+		}
+		return () => document.removeEventListener('keydown', onKeyDown);
+	}, [isMenuOpen]);
+
+	useEffect(() => {
+		if (!isMenuOpen) return;
+		const firstItem = userMenuRef.current?.querySelector('[role="menuitem"]');
+		firstItem?.focus?.();
+	}, [isMenuOpen]);
 
 	const handleSignOut = async () => {
 		if (supabase) {
@@ -183,10 +204,15 @@ export default function Navigation() {
 
 						{/* User Menu */}
 						<div className='relative'>
-							<button
-								onClick={() => setIsMenuOpen(!isMenuOpen)}
-								className='flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200'
-							>
+					<button
+						id='user-menu-button'
+						ref={userMenuButtonRef}
+						onClick={() => setIsMenuOpen(!isMenuOpen)}
+						aria-haspopup='menu'
+						aria-expanded={isMenuOpen}
+						aria-controls='user-menu'
+						className='flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200'
+					>
 								<div className='w-8 h-8 rounded-lg overflow-hidden bg-gradient-to-r from-blue-600 to-purple-600 ring-2 ring-white shadow-lg'>
 									{profile?.avatar_url || user.user_metadata?.avatar_url ? (
 										<Image
@@ -210,8 +236,15 @@ export default function Navigation() {
 							</button>
 
 							{/* Dropdown Menu */}
-							{isMenuOpen && (
-								<div className='absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-slate-200 dark:border-gray-700 py-2 z-50 backdrop-blur-xl transition-theme'>
+						{isMenuOpen && (
+							<div
+								id='user-menu'
+								ref={userMenuRef}
+								role='menu'
+								aria-labelledby='user-menu-button'
+								tabIndex={-1}
+								className='absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-slate-200 dark:border-gray-700 py-2 z-50 backdrop-blur-xl transition-theme'
+							>
 									<div className='px-4 py-3 border-b border-slate-200 dark:border-gray-700'>
 										<p className='text-sm font-medium text-slate-900 dark:text-slate-100 truncate'>{user.email}</p>
 										<p className='text-xs text-slate-500 dark:text-slate-400'>Signed in</p>
@@ -219,6 +252,8 @@ export default function Navigation() {
 
 									<Link
 										href='/profile'
+										role='menuitem'
+										tabIndex={0}
 										className='flex items-center px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-gray-700 transition-colors'
 										onClick={() => setIsMenuOpen(false)}
 									>
@@ -238,6 +273,8 @@ export default function Navigation() {
 											handleSignOut();
 											setIsMenuOpen(false);
 										}}
+										role='menuitem'
+										tabIndex={0}
 										className='w-full flex items-center px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors'
 									>
 										<svg className='w-4 h-4 mr-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -255,10 +292,12 @@ export default function Navigation() {
 						</div>
 
 						{/* Mobile Menu Button */}
-						<button
-							onClick={() => setIsMenuOpen(!isMenuOpen)}
-							className='lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200'
-						>
+					<button
+						aria-controls='mobile-menu'
+						aria-expanded={isMenuOpen}
+						onClick={() => setIsMenuOpen(!isMenuOpen)}
+						className='lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200'
+					>
 							<svg className='w-6 h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 								<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 6h16M4 12h16M4 18h16' />
 							</svg>
@@ -268,7 +307,7 @@ export default function Navigation() {
 
 				{/* Mobile Navigation */}
 				{isMenuOpen && (
-					<div className='lg:hidden border-t border-slate-200 dark:border-gray-700 py-4'>
+					<div id='mobile-menu' className='lg:hidden border-t border-slate-200 dark:border-gray-700 py-4'>
 						<div className='space-y-2'>
 							{navItems.map((item) => (
 								<Link

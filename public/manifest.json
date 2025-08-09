@@ -1,0 +1,17 @@
+{
+  "name": "Wordcy",
+  "short_name": "Wordcy",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3b82f6",
+  "description": "Discover, collect, and share your favorite quotes from books.",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
+

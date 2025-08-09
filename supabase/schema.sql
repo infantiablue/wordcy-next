@@ -39,6 +39,16 @@ CREATE TABLE public.quotes (
 CREATE INDEX idx_quotes_user_id ON public.quotes(user_id);
 CREATE INDEX idx_quotes_book_id ON public.quotes(book_id);
 CREATE INDEX idx_books_isbn ON public.books(isbn);
+-- Performance indexes
+CREATE INDEX IF NOT EXISTS idx_quotes_user_created_at ON public.quotes(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_quotes_is_public_created_at ON public.quotes(is_public, created_at DESC);
+-- Prevent duplicate books by case-insensitive title + author
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_books_title_author_ci
+  ON public.books (LOWER(title), LOWER(author));
+
+-- Prevent duplicate quotes per user/book by normalized content
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_quotes_user_book_content_ci
+  ON public.quotes (user_id, book_id, md5(TRIM(LOWER(content))));
 
 -- Enable Row Level Security
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;

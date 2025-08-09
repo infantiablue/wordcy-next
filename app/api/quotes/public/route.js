@@ -1,4 +1,13 @@
+import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
+
+export const revalidate = 60
+
+function cacheHeaders(seconds = 60, smax = 300) {
+  return {
+    'Cache-Control': `public, max-age=${seconds}, s-maxage=${smax}, stale-while-revalidate=600`,
+  }
+}
 
 export async function GET(request) {
   try {
@@ -35,11 +44,11 @@ export async function GET(request) {
       
       if (error) {
         console.error('Error fetching public quotes:', error)
-        return Response.json({ 
+        return NextResponse.json({ 
           quotes: [],
           totalCount: 0,
           message: 'No public quotes available'
-        })
+        }, { headers: cacheHeaders() })
       }
 
       if (!allQuotes || allQuotes.length === 0) {
@@ -65,7 +74,7 @@ export async function GET(request) {
       const shuffled = [...allQuotes].sort(() => 0.5 - Math.random())
       const selectedQuotes = shuffled.slice(0, limit)
       
-      return Response.json({
+      return NextResponse.json({
         quotes: selectedQuotes.map(quote => {
           const profile = profilesMap.get(quote.user_id)
           return {
@@ -85,7 +94,7 @@ export async function GET(request) {
         page: 1,
         totalPages: 1,
         mode: 'random'
-      })
+      }, { headers: cacheHeaders() })
     }
 
     // Regular pagination
@@ -107,24 +116,24 @@ export async function GET(request) {
 
     if (error) {
       console.error('Error fetching public quotes:', error)
-      return Response.json({ 
+      return NextResponse.json({ 
         quotes: [],
         totalCount: 0,
         message: 'No public quotes available'
-      })
+      }, { headers: cacheHeaders() })
     }
 
     const totalPages = Math.ceil((count || 0) / limit)
 
     if (!quotes || quotes.length === 0) {
-      return Response.json({
+      return NextResponse.json({
         quotes: [],
         totalCount: count || 0,
         page,
         totalPages,
         hasMore: false,
         mode: 'database'
-      })
+      }, { headers: cacheHeaders() })
     }
 
     // Get user profiles for all quotes
@@ -136,7 +145,7 @@ export async function GET(request) {
 
     const profilesMap = new Map(profiles?.map(p => [p.id, p]) || [])
 
-    return Response.json({
+    return NextResponse.json({
       quotes: quotes.map(quote => {
         const profile = profilesMap.get(quote.user_id)
         return {
@@ -157,14 +166,14 @@ export async function GET(request) {
       totalPages,
       hasMore: page < totalPages,
       mode: 'database'
-    })
+    }, { headers: cacheHeaders() })
 
   } catch (error) {
     console.error('Public quotes API error:', error)
-    return Response.json({ 
+    return NextResponse.json({ 
       error: 'Internal server error',
       quotes: [],
       totalCount: 0
-    }, { status: 500 })
+    }, { status: 500, headers: cacheHeaders(0, 0) })
   }
 }

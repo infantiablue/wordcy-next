@@ -1,4 +1,16 @@
+import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
+
+export const revalidate = 30
+
+function cacheHeaders({ random }) {
+  // Random mode should be short-lived to allow rotation
+  const seconds = random ? 15 : 60
+  const smax = random ? 30 : 300
+  return {
+    'Cache-Control': `public, max-age=${seconds}, s-maxage=${smax}, stale-while-revalidate=300`,
+  }
+}
 
 // Initialize Supabase client that can read crawled quotes
 function getSupabaseClient() {
@@ -145,14 +157,14 @@ export async function GET(request) {
       const paginatedQuotes = filteredQuotes.slice(offset, offset + limit)
       const totalPages = Math.ceil(filteredQuotes.length / limit)
 
-      return Response.json({
+      return NextResponse.json({
         quotes: paginatedQuotes,
         totalCount: filteredQuotes.length,
         page,
         totalPages,
         hasMore: page < totalPages,
         mode: 'demo'
-      })
+      }, { headers: cacheHeaders({ random }) })
     }
 
     // Try to get data from database, but handle the case where tables might not exist
@@ -219,32 +231,32 @@ export async function GET(request) {
       
       // Return actual database results
       
-      return Response.json({
+      return NextResponse.json({
         quotes: finalQuotes,
         totalCount: count || 0,
         page,
         totalPages,
         hasMore: page < totalPages,
         mode: 'database'
-      })
+      }, { headers: cacheHeaders({ random }) })
 
     } catch (dbError) {
       console.error('Database error in crawled-quotes:', dbError)
       
       // If tables don't exist, return empty result (not sample data)
       console.log('Database not available, returning empty result')
-      return Response.json({
+      return NextResponse.json({
         quotes: [],
         totalCount: 0,
         page,
         totalPages: 0,
         hasMore: false,
         message: 'No quotes available. Database tables may not be set up.'
-      })
+      }, { headers: cacheHeaders({ random }) })
     }
   } catch (error) {
     console.error('Crawled quotes API error:', error)
-    return Response.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500, headers: cacheHeaders({ random: true }) })
   }
 }
 
@@ -270,7 +282,7 @@ export async function POST(request) {
         
         // Return actual database categories
         
-        return Response.json({ categories: uniqueCategories.sort() })
+        return NextResponse.json({ categories: uniqueCategories.sort() }, { headers: cacheHeaders({ random: false }) })
 
       } catch (dbError) {
         console.error('Database error for categories:', dbError)
@@ -295,7 +307,7 @@ export async function POST(request) {
         
         // Return actual database authors
         
-        return Response.json({ authors: uniqueAuthors.sort() })
+        return NextResponse.json({ authors: uniqueAuthors.sort() }, { headers: cacheHeaders({ random: false }) })
 
       } catch (dbError) {
         console.error('Database error for authors:', dbError)
@@ -303,9 +315,9 @@ export async function POST(request) {
       }
     }
 
-    return Response.json({ error: 'Invalid action' }, { status: 400 })
+    return NextResponse.json({ error: 'Invalid action' }, { status: 400, headers: cacheHeaders({ random: false }) })
   } catch (error) {
     console.error('Crawled quotes POST API error:', error)
-    return Response.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500, headers: cacheHeaders({ random: true }) })
   }
 }

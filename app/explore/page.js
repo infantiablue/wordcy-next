@@ -4,6 +4,7 @@ import { useAuth } from "@/components/auth-provider";
 import { OptimizedMasonry } from "@/components/optimized-masonry";
 import { useToast } from "@/hooks/useToast";
 import { useEffect, useState } from "react";
+import ensureCoverInStorage from "@/lib/storage/covers";
 
 export default function ExplorePage() {
 	const { user, supabase } = useAuth();
@@ -104,60 +105,139 @@ export default function ExplorePage() {
 
 		setSavingQuoteId(crawledQuote.id);
 		try {
-			// First, check if book exists or create it
-			const { data: existingBook } = await supabase
-				.from("books")
-				.select("*")
-				.eq("title", crawledQuote.book_title)
-				.eq("author", crawledQuote.author)
-				.single();
+			// Prefer identifiers for dedup
+			const isbn = (crawledQuote.isbn || "").trim() || null;
+			const goodreadsId = (crawledQuote.goodreads_book_id || "").trim() || null;
+			const title = (crawledQuote.book_title || "").trim();
+			const author = (crawledQuote.author || "").trim();
+			const toHttps = (url) => (url ? url.replace(/^http:\/\//i, "https://") : null);
 
+			// 1) Find existing book by strongest identifier first
 			let bookId;
-			if (existingBook) {
-				bookId = existingBook.id;
-			} else {
-				// Create new book
-				const { data: newBook, error: bookInsertError } = await supabase
+			let bookLookup = null;
+			if (isbn) {
+				bookLookup = await supabase.from("books").select("*").eq("isbn", isbn).single();
+				if (bookLookup?.data) bookId = bookLookup.data.id;
+			}
+			if (!bookId && goodreadsId) {
+				bookLookup = await supabase.from("books").select("*").eq("google_books_id", goodreadsId).single();
+				if (bookLookup?.data) bookId = bookLookup.data.id;
+			}
+			if (!bookId && title && author) {
+				// Case-insensitive exact match
+				bookLookup = await supabase
+					.from("books")
+					.select("*")
+					.ilike("title", title)
+					.ilike("author", author)
+					.limit(1)
+					.single();
+				if (bookLookup?.data) bookId = bookLookup.data.id;
+			}
+
+			// 2) Insert if not found, handling unique conflicts gracefully
+			if (!bookId) {
+				// Upload cover to storage (best effort)
+				let storedCoverUrl = null;
+				if (crawledQuote.book_cover_url) {
+					const stored = await ensureCoverInStorage(supabase, {
+						isbn,
+						googleBooksId: goodreadsId,
+						title,
+						author,
+						sourceUrl: crawledQuote.book_cover_url,
+					});
+					storedCoverUrl = stored.publicUrl;
+				}
+				const { data: newBook, error: bookInsertError, status } = await supabase
 					.from("books")
 					.insert([
 						{
-							title: crawledQuote.book_title,
-							author: crawledQuote.author,
-							cover_url: crawledQuote.book_cover_url,
-							thumbnail_url: crawledQuote.book_cover_url,
-							google_books_id: crawledQuote.goodreads_book_id,
-							isbn: crawledQuote.isbn,
+							title,
+							author,
+							cover_url: storedCoverUrl || toHttps(crawledQuote.book_cover_url),
+							thumbnail_url: storedCoverUrl || toHttps(crawledQuote.book_cover_url),
+							google_books_id: goodreadsId,
+							isbn,
 						},
 					])
 					.select()
 					.single();
 
-				if (bookInsertError) {
+				if (bookInsertError && status !== 409) {
 					console.error("Error creating book:", bookInsertError);
 					showError("Failed to save book information");
 					return;
 				}
-				bookId = newBook.id;
+
+				if (newBook) {
+					bookId = newBook.id;
+				} else {
+					// Conflict (duplicate) – fetch again using identifiers
+					const { data: dedupBook } = isbn
+						? await supabase.from("books").select("*").eq("isbn", isbn).single()
+						: goodreadsId
+						? await supabase.from("books").select("*").eq("google_books_id", goodreadsId).single()
+						: await supabase
+								.from("books")
+								.select("*")
+								.ilike("title", title)
+								.ilike("author", author)
+								.limit(1)
+								.single();
+					bookId = dedupBook?.id;
+				}
+			} else {
+				// Existing book: if missing cover_url or not Supabase URL, try to store and update
+				const mustStore = !bookLookup?.data?.cover_url || !String(bookLookup?.data?.cover_url).includes('.supabase.co/storage/v1/object/public/')
+				if (mustStore && crawledQuote.book_cover_url) {
+					try {
+						const stored = await ensureCoverInStorage(supabase, {
+							isbn,
+							googleBooksId: goodreadsId,
+							title,
+							author,
+							sourceUrl: crawledQuote.book_cover_url,
+						});
+						if (stored.publicUrl) {
+							await supabase
+								.from('books')
+								.update({ cover_url: stored.publicUrl, thumbnail_url: stored.publicUrl })
+								.eq('id', bookId);
+						}
+					} catch {}
+				}
 			}
 
-			// Save the quote
-			const { error: quoteError } = await supabase.from("quotes").insert([
-				{
-					user_id: user.id,
-					book_id: bookId,
-					content: crawledQuote.content,
-					page_number: crawledQuote.page_number,
-					is_public: true, // Default to public for discovered quotes
-				},
-			]);
+			if (!bookId) {
+				showError("Could not find or create the book");
+				return;
+			}
 
-			if (quoteError) {
+			// 3) Save the quote (dedup enforced in DB)
+			const { error: quoteError, status: quoteStatus } = await supabase
+				.from("quotes")
+				.insert([
+					{
+						user_id: user.id,
+						book_id: bookId,
+						content: crawledQuote.content?.trim(),
+						page_number: crawledQuote.page_number,
+						is_public: true,
+					},
+				]);
+
+			if (quoteError && quoteStatus !== 409) {
 				console.error("Error saving quote:", quoteError);
 				showError("Failed to save quote");
 				return;
 			}
 
-			showSuccess("Quote saved to your collection!");
+			if (quoteStatus === 409) {
+				showSuccess("This quote is already in your collection.");
+			} else {
+				showSuccess("Quote saved to your collection!");
+			}
 		} catch (error) {
 			console.error("Error saving quote:", error);
 			showError("Failed to save quote");

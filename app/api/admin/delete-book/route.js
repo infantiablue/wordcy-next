@@ -1,20 +1,25 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createServiceClient } from '@/lib/supabase/service'
+import { createClient as createServerSupabase } from '@/lib/supabase/server'
 
 const ADMIN_EMAIL = 'dangtruong@gmail.com'
 
 export async function DELETE(request) {
   try {
-    const body = await request.json()
-    const { bookId, adminEmail } = body
+    // 1) Authenticate the requester using server-side Supabase client (cookies)
+    const supabase = await createServerSupabase()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
 
-    // Verify admin permissions
-    if (!adminEmail || adminEmail !== ADMIN_EMAIL) {
+    if (authError || !user || user.email !== ADMIN_EMAIL) {
       return NextResponse.json(
         { error: 'Unauthorized: Admin access required' },
-        { status: 403 }
+        { status: 401 }
       )
     }
+
+    // 2) Parse request body
+    const body = await request.json().catch(() => ({}))
+    const { bookId } = body
 
     if (!bookId) {
       return NextResponse.json(
@@ -23,14 +28,11 @@ export async function DELETE(request) {
       )
     }
 
-    // Create admin client with service role key (bypasses RLS)
-    const supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY
-    )
+    // 3) Use service client for privileged operations (bypass RLS safely on server)
+    const service = createServiceClient()
 
     // Double-check the book exists and has no quotes
-    const { data: bookCheck, error: checkError } = await supabaseAdmin
+    const { data: bookCheck, error: checkError } = await service
       .from('books')
       .select(`
         id,
@@ -41,7 +43,7 @@ export async function DELETE(request) {
       .eq('id', bookId)
       .single()
 
-    if (checkError) {
+    if (checkError || !bookCheck) {
       console.error('Error checking book before admin delete:', checkError)
       return NextResponse.json(
         { error: 'Book not found or inaccessible' },
@@ -58,11 +60,10 @@ export async function DELETE(request) {
     }
 
     // Perform the admin delete with service role privileges
-    const { error: deleteError, data: deleteData } = await supabaseAdmin
+    const { error: deleteError } = await service
       .from('books')
       .delete()
       .eq('id', bookId)
-      .select()
 
     if (deleteError) {
       console.error('Admin delete error:', deleteError)
@@ -72,8 +73,6 @@ export async function DELETE(request) {
       )
     }
 
-    console.log('Admin delete successful for book:', bookCheck.title)
-    
     return NextResponse.json({
       success: true,
       message: `Book "${bookCheck.title}" deleted successfully`,
@@ -92,3 +91,4 @@ export async function DELETE(request) {
     )
   }
 }
+

@@ -1,37 +1,53 @@
-'use client'
-
-import { useState, useEffect, Suspense } from 'react'
-import { useRouter } from 'next/navigation'
-import { useAuth } from '@/components/auth-provider'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { OptimizedBookCover } from '@/components/optimized-masonry'
+import { createClient as createServerSupabase } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 
-// Skeleton components for fast initial render
-const QuoteSkeleton = () => (
-  <div className="bg-white/90 backdrop-blur-sm rounded-lg p-3 md:p-4 shadow-sm animate-pulse">
-    <div className="flex items-start space-x-2 md:space-x-3">
-      <div className="w-15 h-22 md:w-20 md:h-30 bg-gray-300 rounded-lg flex-shrink-0"></div>
-      <div className="flex-1 min-w-0">
-        <div className="space-y-2">
-          <div className="h-3 bg-gray-300 rounded w-full"></div>
-          <div className="h-3 bg-gray-300 rounded w-4/5"></div>
-          <div className="h-3 bg-gray-300 rounded w-3/5"></div>
-        </div>
-        <div className="mt-3 space-y-1">
-          <div className="h-2 bg-gray-200 rounded w-1/3"></div>
-          <div className="h-2 bg-gray-200 rounded w-2/5"></div>
-        </div>
-        <div className="flex items-center justify-between mt-2">
-          <div className="h-5 bg-gray-200 rounded-full w-16"></div>
-          <div className="h-3 w-3 bg-gray-200 rounded-full"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-)
+async function getPublicQuotes() {
+  const supabase = createServiceClient()
+  const limit = 5
 
+  let { data: quotes } = await supabase
+    .from('quotes')
+    .select(`
+      id,
+      content,
+      page_number,
+      created_at,
+      user_id,
+      books!inner (
+        id,
+        title,
+        author,
+        cover_url,
+        thumbnail_url
+      )
+    `)
+    .eq('is_public', true)
+    .order('created_at', { ascending: false })
+    .limit(limit)
 
-// Fast-loading static content component
+  quotes = quotes || []
+  if (quotes.length === 0) return []
+
+  const userIds = [...new Set(quotes.map(q => q.user_id))]
+  const { data: profiles } = await supabase
+    .from('profiles')
+    .select('id, username, avatar_url')
+    .in('id', userIds)
+  const profilesMap = new Map((profiles || []).map(p => [p.id, p]))
+
+  return quotes.map(q => ({
+    id: q.id,
+    content: q.content,
+    author: q.books.author,
+    book_title: q.books.title,
+    book_cover_url: q.books.cover_url || q.books.thumbnail_url,
+    username: profilesMap.get(q.user_id)?.username || null,
+  }))
+}
+
 const StaticHeroContent = () => (
   <div className="mb-8 lg:mb-12 text-center px-2">
     <blockquote className="text-lg md:text-xl lg:text-2xl xl:text-3xl font-light text-white mb-4 lg:mb-6 leading-relaxed">
@@ -40,235 +56,106 @@ const StaticHeroContent = () => (
     <div className="text-white/80">
       <div className="font-semibold text-sm md:text-base">Marcus Tullius Cicero</div>
       <div className="text-xs md:text-sm">Featured Quote</div>
-      <div className="text-xs text-white/60 mt-1">
-        Discover thousands of inspiring quotes
-      </div>
+      <div className="text-xs text-white/60 mt-1">Discover thousands of inspiring quotes</div>
     </div>
   </div>
 )
 
-// Lazy loaded quotes component
-const DynamicQuotesSection = () => {
-  const [sampleQuotes, setSampleQuotes] = useState([])
-  const [quotesLoading, setQuotesLoading] = useState(true)
-
-  useEffect(() => {
-    const loadSampleQuotes = async () => {
-      try {
-        const response = await fetch('/api/quotes/public?limit=5&random=true')
-        const data = await response.json()
-        if (data.quotes && data.quotes.length > 0) {
-          const quotes = data.quotes.map(quote => ({
-            id: quote.id,
-            content: quote.content,
-            author: quote.book_author,
-            book_title: quote.book_title,
-            book_cover_url: quote.book_cover_url,
-            username: quote.username,
-            user_avatar: quote.user_avatar,
-            category: 'Book Quote'
-          }))
-          setSampleQuotes(quotes)
-        }
-      } catch (error) {
-        console.error('Error loading sample quotes:', error)
-      } finally {
-        setQuotesLoading(false)
-      }
-    }
-
-    // Delay loading to prioritize critical content
-    const timer = setTimeout(loadSampleQuotes, 100)
-    return () => clearTimeout(timer)
-  }, [])
-
-  if (quotesLoading) {
-    return (
-      <div className="space-y-3 md:space-y-4">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <QuoteSkeleton key={i} />
-        ))}
-      </div>
-    )
+export default async function Home() {
+  // Server-side auth check and redirect
+  const supabase = await createServerSupabase()
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+  if (session?.user) {
+    redirect('/dashboard')
   }
 
-  if (sampleQuotes.length === 0) {
-    return (
-      <div className="text-center py-8 md:py-12">
-        <div className="bg-white/90 backdrop-blur-sm rounded-lg p-4 md:p-8">
-          <svg className="w-12 h-12 md:w-16 md:h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10m0 0V6a2 2 0 00-2-2H9a2 2 0 00-2 2v2m10 0v10a2 2 0 01-2 2H9a2 2 0 01-2-2V8m0 0V6a2 2 0 012-2h10a2 2 0 012 2v2" />
-          </svg>
-          <h3 className="text-base md:text-lg font-semibold text-gray-900 mb-2">
-            No public quotes yet
-          </h3>
-          <p className="text-sm md:text-base text-gray-600 mb-4">
-            Be the first to share your favorite book quotes!
-          </p>
-          <Link
-            href="/auth/login"
-            className="inline-block px-4 md:px-6 py-2 bg-blue-600 text-white text-sm md:text-base rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Start sharing quotes
-          </Link>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="space-y-3 md:space-y-4">
-      {sampleQuotes.map((quote) => (
-        <div
-          key={quote.id}
-          className="bg-white/90 backdrop-blur-sm rounded-lg p-3 md:p-4 shadow-sm hover:bg-white/95 transition-all duration-200"
-        >
-          <div className="flex items-start space-x-2 md:space-x-3">
-            <div className="flex-shrink-0">
-              <OptimizedBookCover
-                src={quote.book_cover_url}
-                alt={quote.book_title}
-                title={quote.book_title}
-                author={quote.author}
-                width={60}
-                height={90}
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <blockquote className="text-gray-800 text-xs md:text-sm italic mb-2 line-clamp-3">
-                &ldquo;{quote.content}&rdquo;
-              </blockquote>
-              <div className="text-xs text-gray-600">
-                <div className="font-medium">{quote.author}</div>
-                <div className="truncate">{quote.book_title}</div>
-                {quote.username && (
-                  <Link 
-                    href={`/u/${quote.username}`}
-                    className="text-blue-600 hover:text-blue-700 hover:underline transition-colors duration-200"
-                  >
-                    by @{quote.username}
-                  </Link>
-                )}
-              </div>
-              <div className="flex items-center justify-between mt-2">
-                <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">
-                  {quote.category}
-                </span>
-                <button 
-                  className="text-gray-400 hover:text-gray-600 p-1 transition-colors"
-                  aria-label="More options"
-                >
-                  <svg className="w-3 h-3 md:w-4 md:h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-
-export default function OptimizedHome() {
-  const { user, loading } = useAuth()
-  const router = useRouter()
-
-  useEffect(() => {
-    if (!loading && user) {
-      router.push('/dashboard')
-    }
-  }, [user, loading, router])
-
-  // Show minimal loading state
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-white"></div>
-      </div>
-    )
-  }
+  const sampleQuotes = await getPublicQuotes()
 
   return (
     <div className="min-h-screen relative overflow-hidden">
-      {/* Optimized CSS-only background - no external images */}
       <div className="absolute inset-0 bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900">
-        {/* Subtle pattern overlay */}
         <div className="absolute inset-0 opacity-10">
-          <div 
+          <div
             className="w-full h-full"
             style={{
-              backgroundImage: `radial-gradient(circle at 25% 25%, white 2px, transparent 2px),
-                               radial-gradient(circle at 75% 75%, white 1px, transparent 1px)`,
-              backgroundSize: '50px 50px, 30px 30px'
+              backgroundImage:
+                'radial-gradient(circle at 25% 25%, white 2px, transparent 2px), radial-gradient(circle at 75% 75%, white 1px, transparent 1px)',
+              backgroundSize: '50px 50px, 30px 30px',
             }}
           />
         </div>
       </div>
 
-      {/* Main Content */}
       <div className="relative z-10 min-h-screen flex flex-col lg:flex-row">
-        {/* Left Side - Sample Quotes Collection */}
         <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col">
-          {/* Header */}
           <div className="mb-6 lg:mb-8">
-            <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-white mb-4">
-              Discover inspiring quotes
-            </h1>
-            <p className="text-white/80 text-sm md:text-base">
-              Explore random quotes from our community's favorite books
-            </p>
+            <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-white mb-4">Discover inspiring quotes</h1>
+            <p className="text-white/80 text-sm md:text-base">Explore random quotes from our community's favorite books</p>
           </div>
 
-          {/* Sample Quotes Grid - Lazy loaded */}
           <div className="flex-1 max-h-96 lg:max-h-none overflow-y-auto lg:overflow-visible">
-            <Suspense fallback={
+            {sampleQuotes.length === 0 ? (
+              <div className="text-center py-8 md:py-12">
+                <div className="bg-white/90 backdrop-blur-sm rounded-lg p-4 md:p-8">
+                  <svg className="w-12 h-12 md:w-16 md:h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10m0 0V6a2 2 0 00-2-2H9a2 2 0 00-2 2v2m10 0v10a2 2 0 01-2 2H9a2 2 0 01-2-2V8m0 0V6a2 2 0 012-2h10a2 2 0 012 2v2" />
+                  </svg>
+                  <h3 className="text-base md:text-lg font-semibold text-gray-900 mb-2">No public quotes yet</h3>
+                  <p className="text-sm md:text-base text-gray-600 mb-4">Be the first to share your favorite book quotes!</p>
+                  <Link href="/auth/login" className="inline-block px-4 md:px-6 py-2 bg-blue-600 text-white text-sm md:text-base rounded-lg hover:bg-blue-700 transition-colors">
+                    Start sharing quotes
+                  </Link>
+                </div>
+              </div>
+            ) : (
               <div className="space-y-3 md:space-y-4">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <QuoteSkeleton key={i} />
+                {sampleQuotes.map((quote) => (
+                  <div key={quote.id} className="bg-white/90 backdrop-blur-sm rounded-lg p-3 md:p-4 shadow-sm hover:bg-white/95 transition-all duration-200">
+                    <div className="flex items-start space-x-2 md:space-x-3">
+                      <div className="flex-shrink-0">
+                        <OptimizedBookCover src={quote.book_cover_url} alt={quote.book_title} title={quote.book_title} author={quote.author} width={60} height={90} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <blockquote className="text-gray-800 text-xs md:text-sm italic mb-2 line-clamp-3">&ldquo;{quote.content}&rdquo;</blockquote>
+                        <div className="text-xs text-gray-600">
+                          <div className="font-medium">{quote.author}</div>
+                          <div className="truncate">{quote.book_title}</div>
+                          {quote.username && (
+                            <Link href={`/u/${quote.username}`} className="text-blue-600 hover:text-blue-700 hover:underline transition-colors duration-200">
+                              by @{quote.username}
+                            </Link>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between mt-2">
+                          <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">Book Quote</span>
+                          <span className="text-gray-300">•</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 ))}
               </div>
-            }>
-              <DynamicQuotesSection />
-            </Suspense>
+            )}
           </div>
         </div>
 
-        {/* Right Side - Hero Quote and Sign-in */}
         <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col justify-center min-h-96 lg:min-h-screen">
-          {/* Static Hero Content - renders immediately */}
           <StaticHeroContent />
-
-          {/* Call to Action */}
           <div className="text-center px-4">
-            <h2 className="text-xl md:text-2xl font-bold text-white mb-3 md:mb-4">
-              Save memorable quotes
-            </h2>
-            <p className="text-white/90 mb-6 md:mb-8 text-sm md:text-base">
-              and discover inspiring ones from your favorite books
-            </p>
-            
-            {/* Sign-in Button */}
+            <h2 className="text-xl md:text-2xl font-bold text-white mb-3 md:mb-4">Save memorable quotes</h2>
+            <p className="text-white/90 mb-6 md:mb-8 text-sm md:text-base">and discover inspiring ones from your favorite books</p>
             <div className="max-w-xs md:max-w-sm mx-auto">
-              <Link
-                href="/auth/login"
-                className="w-full bg-white text-gray-900 py-3 md:py-4 px-6 md:px-8 rounded-lg font-semibold hover:bg-gray-100 transition-colors flex items-center justify-center space-x-2 text-base md:text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
-              >
+              <Link href="/auth/login" className="w-full bg-white text-gray-900 py-3 md:py-4 px-6 md:px-8 rounded-lg font-semibold hover:bg-gray-100 transition-colors flex items-center justify-center space-x-2 text-base md:text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
                 <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                 </svg>
                 <span>Sign In</span>
               </Link>
             </div>
-
-            {/* Additional CTA */}
             <div className="mt-6 pt-6 border-t border-white/20">
-              <Link
-                href="/explore"
-                className="text-white/80 hover:text-white text-sm transition-colors duration-200 underline"
-              >
+              <Link href="/explore" className="text-white/80 hover:text-white text-sm transition-colors duration-200 underline">
                 Explore public quotes without signing in →
               </Link>
             </div>

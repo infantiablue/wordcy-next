@@ -1,5 +1,13 @@
 import { NextResponse } from 'next/server'
 
+export const revalidate = 60
+
+function cacheHeaders(seconds = 60, smax = 300) {
+  return {
+    'Cache-Control': `public, max-age=${seconds}, s-maxage=${smax}, stale-while-revalidate=600`,
+  }
+}
+
 const GOOGLE_BOOKS_API_BASE = 'https://www.googleapis.com/books/v1'
 
 export async function GET(request) {
@@ -44,7 +52,7 @@ export async function GET(request) {
     }
 
     const data = await response.json()
-    return NextResponse.json(data)
+    return NextResponse.json(data, { headers: cacheHeaders(60, 300) })
 
   } catch (error) {
     console.error('Error fetching from Google Books API:', error)
@@ -123,6 +131,6 @@ export async function GET(request) {
       ]
     }
 
-    return NextResponse.json(mockData)
+    return NextResponse.json(mockData, { headers: cacheHeaders(30, 60) })
   }
 }
