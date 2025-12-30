@@ -92,7 +92,7 @@ export default async function Home() {
         <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col">
           <div className="mb-6 lg:mb-8">
             <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-white mb-4">Discover inspiring quotes</h1>
-            <p className="text-white/80 text-sm md:text-base">Explore random quotes from our community's favorite books</p>
+            <p className="text-white/80 text-sm md:text-base">Explore random quotes from our community&apos;s favorite books</p>
           </div>
 
           <div className="flex-1 max-h-96 lg:max-h-none overflow-y-auto lg:overflow-visible">

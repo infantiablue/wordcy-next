@@ -42,10 +42,12 @@ export default function ExplorePage() {
 				clearTimeout(searchTimeoutRef.current);
 			}
 		};
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [searchQuery, selectedAuthor]);
 
 	useEffect(() => {
 		loadQuotes();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [page]);
 
 	const loadAuthors = async () => {

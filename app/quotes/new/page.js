@@ -106,6 +106,7 @@ export default function NewQuotePage() {
 
       return () => clearTimeout(timeoutId)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookSearchQuery, lastSearchQuery])
 
   // Handle click outside to close suggestions
@@ -647,7 +648,7 @@ export default function NewQuotePage() {
                       <svg className="w-8 h-8 mx-auto mb-2 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                       </svg>
-                      <p className="text-sm">No books found for "{bookSearchQuery}"</p>
+                      <p className="text-sm">No books found for &ldquo;{bookSearchQuery}&rdquo;</p>
                       <p className="text-xs mt-1">Try a different search term or add the book manually below</p>
                     </div>
                   </div>
@@ -878,7 +879,7 @@ export default function NewQuotePage() {
                       <strong>Preview after trimming:</strong>
                     </div>
                     <div className="text-sm text-blue-600 dark:text-blue-400 mt-1 italic">
-                      "{trimQuoteContent(formData.content)}"
+                      &ldquo;{trimQuoteContent(formData.content)}&rdquo;
                     </div>
                   </div>
                 )}

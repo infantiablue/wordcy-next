@@ -33,6 +33,7 @@ export default function BooksManagementPage() {
 
     setLoading(false)
     fetchBooks()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, router])
 
   const fetchBooks = async () => {
@@ -242,7 +243,7 @@ export default function BooksManagementPage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
-            You don't have permission to access this page.
+            You don&apos;t have permission to access this page.
           </p>
           <Link
             href="/dashboard"

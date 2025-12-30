@@ -28,6 +28,7 @@ export default function BookDetailPage() {
     if (user && supabase && bookId) {
       fetchBookAndQuotes()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, supabase, bookId])
 
   const fetchBookAndQuotes = async () => {
@@ -315,7 +316,7 @@ export default function BookDetailPage() {
                     ) : (
                       <>
                         <blockquote className="text-lg text-gray-900 dark:text-white mb-4 leading-relaxed italic">
-                          "{quote.content}"
+                          &ldquo;{quote.content}&rdquo;
                         </blockquote>
                         
                         <div className="flex items-center justify-between border-t border-gray-200 dark:border-gray-600 pt-4">
@@ -383,7 +384,7 @@ export default function BookDetailPage() {
                   No quotes from this book yet
                 </h3>
                 <p className="text-gray-600 dark:text-gray-400 mb-6">
-                  Add your first quote from "{book.title}"
+                  Add your first quote from &ldquo;{book.title}&rdquo;
                 </p>
                 <Link
                   href={`/quotes/new?bookId=${book.id}`}

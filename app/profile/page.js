@@ -46,6 +46,7 @@ export default function ProfilePage() {
       fetchProfile()
       fetchStats()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, supabase])
 
 
@@ -412,7 +413,7 @@ export default function ProfilePage() {
                       <option value={50}>50 quotes</option>
                     </select>
                     <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                      Number of quotes displayed in your "My Quotes" page
+                      Number of quotes displayed in your &ldquo;My Quotes&rdquo; page
                     </p>
                   </div>
 

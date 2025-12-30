@@ -17,6 +17,7 @@ export default function DashboardPage() {
     if (user && supabase) {
       fetchDashboardData()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, supabase])
 
   const fetchDashboardData = async () => {
@@ -127,7 +128,7 @@ export default function DashboardPage() {
                 Welcome back!
               </h1>
               <p className="text-slate-600 dark:text-slate-400 text-lg">
-                Here's what's happening with your quote collection
+                Here&apos;s what&apos;s happening with your quote collection
               </p>
             </div>
           </div>
@@ -259,7 +260,7 @@ export default function DashboardPage() {
                 {recentQuotes.map((quote) => (
                   <div key={quote.id} className="relative pl-6 border-l-4 border-blue-200 dark:border-blue-800">
                     <blockquote className="text-slate-700 dark:text-slate-300 italic text-lg leading-relaxed mb-3">
-                      "{quote.content.substring(0, 120)}{quote.content.length > 120 ? '...' : ''}"
+                      &ldquo;{quote.content.substring(0, 120)}{quote.content.length > 120 ? '...' : ''}&rdquo;
                     </blockquote>
                     <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">
                       — {quote.books?.author} • {quote.books?.title}

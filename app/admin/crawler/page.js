@@ -327,7 +327,7 @@ export default function CrawlerPage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
-            You don't have permission to access this page.
+            You don&apos;t have permission to access this page.
           </p>
           <Link
             href="/dashboard"
@@ -615,7 +615,7 @@ export default function CrawlerPage() {
                       <li>Paste a Goodreads work/quotes URL: <code className="bg-amber-100 dark:bg-amber-800 px-1 rounded">https://www.goodreads.com/work/quotes/[id]/[title]</code></li>
                       <li>Book title and author will be automatically extracted</li>
                       <li>Optionally upload a book cover image</li>
-                      <li>Click "Start Crawling" to extract quotes from the page</li>
+                      <li>Click &ldquo;Start Crawling&rdquo; to extract quotes from the page</li>
                     </ol>
                     <p className="mt-2 text-amber-600 dark:text-amber-400 font-medium">
                       ⚠️ Only work/quotes URLs are supported. Book/show URLs are not accepted.

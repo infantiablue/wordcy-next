@@ -81,7 +81,7 @@ export default function SignupPage() {
           <div className="bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 p-4 rounded-lg">
             <h3 className="font-semibold mb-2">Check your email!</h3>
             <p className="text-sm">
-              We've sent you a confirmation email. Please check your inbox and click the link to verify your account.
+              We&apos;ve sent you a confirmation email. Please check your inbox and click the link to verify your account.
             </p>
           </div>
           <Link href="/auth/login" className="mt-4 inline-block text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-sm">

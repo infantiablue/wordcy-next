@@ -24,6 +24,7 @@ export default function QuotesPage() {
     if (user && supabase) {
       fetchQuotes()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, supabase, profile])
 
   const getQuoteFontSizeClass = () => {

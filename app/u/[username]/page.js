@@ -27,6 +27,7 @@ export default function PublicProfilePage() {
     if (username && supabase) {
       fetchPublicProfile()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [username, supabase])
 
   const fetchPublicProfile = async () => {
@@ -253,10 +254,10 @@ export default function PublicProfilePage() {
 
                   <div className="p-6">
                     {/* Quote Content */}
-                    <blockquote 
+                    <blockquote
                       className={`text-gray-900 dark:text-white mb-4 text-lg leading-relaxed italic ${getFontClass(profile.display_font)}`}
                     >
-                      "{quote.content}"
+                      &ldquo;{quote.content}&rdquo;
                     </blockquote>
                     
                     <div className="border-t border-gray-200 dark:border-gray-600 pt-4">
@@ -307,7 +308,7 @@ export default function PublicProfilePage() {
                 No public quotes yet
               </h3>
               <p className="text-gray-600 dark:text-gray-400">
-                @{profile.username} hasn't shared any public quotes yet.
+                @{profile.username} hasn&apos;t shared any public quotes yet.
               </p>
             </div>
           )}

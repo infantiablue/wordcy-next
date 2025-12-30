@@ -35,6 +35,7 @@ export default function CrawledContentPage() {
 
     setLoading(false)
     fetchCrawledContent()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, router])
 
   const fetchCrawledContent = useCallback(async () => {
@@ -222,7 +223,7 @@ export default function CrawledContentPage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
-            You don't have permission to access this page.
+            You don&apos;t have permission to access this page.
           </p>
           <Link
             href="/dashboard"
@@ -416,7 +417,7 @@ export default function CrawledContentPage() {
                             <div className="flex justify-between items-start">
                               <div className="flex-1 pr-4">
                                 <p className="text-gray-900 dark:text-white text-sm leading-relaxed">
-                                  "{quote.content}"
+                                  &ldquo;{quote.content}&rdquo;
                                 </p>
                                 <div className="mt-2 flex items-center space-x-4 text-xs text-gray-500 dark:text-gray-400">
                                   {quote.page_number && <span>Page {quote.page_number}</span>}
@@ -553,7 +554,7 @@ export default function CrawledContentPage() {
                 Edit Book Metadata
               </h3>
               <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                Updates will apply to all quotes from "{editingBookMeta.book_title}"
+                Updates will apply to all quotes from &ldquo;{editingBookMeta.book_title}&rdquo;
               </p>
 
               <div className="space-y-4">
@@ -628,7 +629,7 @@ export default function CrawledContentPage() {
               </p>
               <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-6">
                 <p className="text-sm text-gray-900 dark:text-white italic">
-                  "{deletingQuote.content.substring(0, 100)}..."
+                  &ldquo;{deletingQuote.content.substring(0, 100)}...&rdquo;
                 </p>
               </div>
 

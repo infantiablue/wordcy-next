@@ -16,6 +16,7 @@ export default function BooksPage() {
     if (user && supabase) {
       fetchBooksWithQuotes()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, supabase])
 
   useEffect(() => {
@@ -274,7 +275,7 @@ export default function BooksPage() {
           {!loading && filteredBooks.length === 0 && searchQuery && (
             <div className="text-center py-12">
               <p className="text-gray-600 dark:text-gray-400 text-lg">
-                No books found for "{searchQuery}"
+                No books found for &ldquo;{searchQuery}&rdquo;
               </p>
             </div>
           )}
