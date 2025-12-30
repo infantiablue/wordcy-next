@@ -4,6 +4,18 @@ import Navigation from '@/components/navigation'
 import { useAuth } from '@/components/auth-provider'
 import { ThemeToggle } from '@/components/theme-toggle'
 
+// Set up environment variables for tests
+const originalEnv = process.env
+beforeAll(() => {
+  process.env = {
+    ...originalEnv,
+    NEXT_PUBLIC_ADMIN_EMAIL: 'dangtruong@gmail.com'
+  }
+})
+afterAll(() => {
+  process.env = originalEnv
+})
+
 // Mock the dependencies
 jest.mock('@/components/auth-provider')
 jest.mock('@/components/theme-toggle', () => ({

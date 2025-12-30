@@ -33,6 +33,9 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 
 - `/app` - Next.js 13+ app directory containing pages and layouts
   - `/admin` - Administrator section
+    - `/admin/books-management` - Manage user-saved books
+    - `/admin/crawled-content` - Manage crawled quotes from Goodreads
+    - `/admin/crawler` - Goodreads quote crawler interface
   - `/auth` - Authentication pages (login, signup, callback)
   - `/dashboard` - Main user dashboard
   - `/books` - Display quotes for each individual book
@@ -40,12 +43,17 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
   - `/profile` - User's profile and personal settings
   - `/quotes` - Display user's quotes
   - `/u` - User's public profile
+- `/app/api/admin` - Admin API routes (protected with verifyAdminAccess)
+  - `crawled-quotes` - CRUD for crawled quotes
+  - `delete-book` - Delete books (bypasses RLS)
+  - `clear-explore` - Clear all crawled quotes
 - `/components` - Reusable React components
   - `auth-provider.js` - Authentication context provider
   - `theme-provider.js` - Dark/light mode theme provider
 - `/hooks` - React hooks
 - `/lib` - Utility functions and API clients
   - `/supabase` - Supabase client configurations
+  - `admin.js` - Centralized admin authentication utilities
   - `google-books.js` - Google Books API integration
   - `goodreads-scraper.js` - Goodreads crawler to fetch quotes from books
 - `/utils` - Helper functions and constants
@@ -58,3 +66,29 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 - `next.config.js` - Next.js configuration with image domains
 - `tailwind.config.js` - Tailwind CSS configuration with dark mode
 - `.env.local` - Environment variables (Supabase, Google Books API)
+
+## Admin Authentication Pattern
+
+All admin functionality uses centralized utilities from `lib/admin.js`:
+
+```javascript
+// Client-side admin check (in pages)
+import { isAdmin } from '@/lib/admin'
+if (!isAdmin(user.email)) { /* redirect */ }
+
+// Server-side admin verification (in API routes)
+import { verifyAdminAccess } from '@/lib/admin'
+import { createClient } from '@/lib/supabase/server'
+
+const { authorized, user } = await verifyAdminAccess(createClient)
+if (!authorized) { /* return 401 */ }
+```
+
+Admin routes should use `createServiceClient()` from `@/lib/supabase/service` for privileged operations that bypass RLS.
+
+## Security Guidelines
+
+- Sanitize user input in database queries (escape `%`, `_`, `\` for ilike patterns)
+- Use `verifyAdminAccess()` for all admin API routes
+- Never expose `SUPABASE_SERVICE_ROLE_KEY` to client-side code
+- Admin pages should check `isAdmin()` before rendering

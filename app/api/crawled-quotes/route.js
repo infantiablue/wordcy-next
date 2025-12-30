@@ -17,100 +17,15 @@ function getSupabaseClient() {
   return createServiceClient()
 }
 
-// Sample quotes for demo (replace with database once tables are created)
-// Mix of null URLs (CSS covers) and placeholder.com images (always work)
-const SAMPLE_CRAWLED_QUOTES = [
-  {
-    id: '1',
-    content: "The only way to do great work is to love what you do.",
-    author: "Steve Jobs",
-    book_title: "Steve Jobs",
-    category: "Biography",
-    book_cover_url: "https://picsum.photos/200/300?random=1", // Working placeholder
-    created_at: new Date().toISOString()
-  },
-  {
-    id: '2',
-    content: "Be proactive. Take responsibility for your life.",
-    author: "Stephen R. Covey",
-    book_title: "The 7 Habits of Highly Effective People",
-    category: "Business",
-    book_cover_url: null, // Will use CSS-generated cover
-    created_at: new Date().toISOString()
-  },
-  {
-    id: '3',
-    content: "Whatever the mind can conceive and believe, it can achieve.",
-    author: "Napoleon Hill",
-    book_title: "Think and Grow Rich",
-    category: "Business",
-    book_cover_url: "https://picsum.photos/200/300?random=3", // Working placeholder
-    created_at: new Date().toISOString()
-  },
-  {
-    id: '4',
-    content: "Good is the enemy of great.",
-    author: "Jim Collins",
-    book_title: "Good to Great",
-    category: "Business",
-    book_cover_url: null, // Will use CSS-generated cover
-    created_at: new Date().toISOString()
-  },
-  {
-    id: '5',
-    content: "The only way to win is to learn faster than anyone else.",
-    author: "Eric Ries",
-    book_title: "The Lean Startup",
-    category: "Business",
-    book_cover_url: "https://picsum.photos/200/300?random=5", // Working placeholder
-    created_at: new Date().toISOString()
-  },
-  {
-    id: '6',
-    content: "Focus on being productive instead of busy.",
-    author: "Tim Ferriss",
-    book_title: "The 4-Hour Workweek",
-    category: "Business",
-    book_cover_url: null, // Will use CSS-generated cover
-    created_at: new Date().toISOString()
-  },
-  {
-    id: '7',
-    content: "It is not the strongest of the species that survives, nor the most intelligent, but the one most responsive to change.",
-    author: "Charles Darwin",
-    book_title: "On the Origin of Species",
-    category: "Science",
-    book_cover_url: "https://picsum.photos/200/300?random=7", // Working placeholder
-    created_at: new Date().toISOString()
-  },
-  {
-    id: '8',
-    content: "Two things are infinite: the universe and human stupidity; and I'm not sure about the universe.",
-    author: "Albert Einstein",
-    book_title: "The Ultimate Quotable Einstein",
-    category: "Science",
-    book_cover_url: null, // Will use CSS-generated cover
-    created_at: new Date().toISOString()
-  },
-  {
-    id: '9',
-    content: "We are what we repeatedly do. Excellence, then, is not an act, but a habit.",
-    author: "Aristotle",
-    book_title: "Nicomachean Ethics",
-    category: "Philosophy",
-    book_cover_url: "https://picsum.photos/200/300?random=9", // Working placeholder
-    created_at: new Date().toISOString()
-  },
-  {
-    id: '10',
-    content: "The unexamined life is not worth living.",
-    author: "Plato",
-    book_title: "The Republic",
-    category: "Philosophy",
-    book_cover_url: null, // Will use CSS-generated cover
-    created_at: new Date().toISOString()
+// Fisher-Yates shuffle for better randomness
+function shuffleArray(array) {
+  const shuffled = [...array]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
   }
-]
+  return shuffled
+}
 
 export async function GET(request) {
   try {
@@ -122,55 +37,10 @@ export async function GET(request) {
     const author = searchParams.get('author')
     const random = searchParams.get('random') === 'true'
 
-    // Special flag to force sample data for demo (when tables don't exist)
-    const forceDemo = searchParams.get('demo') === 'true'
-    
-    if (forceDemo) {
-      console.log('Demo mode forced, using sample data')
-      let filteredQuotes = [...SAMPLE_CRAWLED_QUOTES]
-
-      // Apply filters
-      if (category && category !== 'all') {
-        filteredQuotes = filteredQuotes.filter(quote => quote.category === category)
-      }
-
-      if (author && author !== 'all') {
-        filteredQuotes = filteredQuotes.filter(quote => quote.author === author)
-      }
-
-      if (search) {
-        const searchLower = search.toLowerCase()
-        filteredQuotes = filteredQuotes.filter(quote => 
-          quote.content.toLowerCase().includes(searchLower) ||
-          quote.book_title.toLowerCase().includes(searchLower) ||
-          quote.author.toLowerCase().includes(searchLower)
-        )
-      }
-
-      // Apply random sorting if requested
-      if (random) {
-        filteredQuotes = filteredQuotes.sort(() => Math.random() - 0.5)
-      }
-
-      // Apply pagination
-      const offset = (page - 1) * limit
-      const paginatedQuotes = filteredQuotes.slice(offset, offset + limit)
-      const totalPages = Math.ceil(filteredQuotes.length / limit)
-
-      return NextResponse.json({
-        quotes: paginatedQuotes,
-        totalCount: filteredQuotes.length,
-        page,
-        totalPages,
-        hasMore: page < totalPages,
-        mode: 'demo'
-      }, { headers: cacheHeaders({ random }) })
-    }
-
-    // Try to get data from database, but handle the case where tables might not exist
+    // Try to get data from database
     try {
       const supabase = getSupabaseClient()
-      
+
       // Build query
       let query = supabase
         .from('crawled_quotes')
@@ -220,17 +90,17 @@ export async function GET(request) {
 
       let finalQuotes = quotes || []
 
-      // Apply random sorting to the fetched quotes if requested
+      // Apply Fisher-Yates shuffle for better randomness
       if (random && finalQuotes.length > 0) {
-        finalQuotes = finalQuotes.sort(() => Math.random() - 0.5)
+        finalQuotes = shuffleArray(finalQuotes)
       }
 
       const totalPages = Math.ceil((count || 0) / limit)
 
-      console.log(`Successfully fetched ${finalQuotes?.length || 0} quotes from database (total: ${count})`)
-      
-      // Return actual database results
-      
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`Successfully fetched ${finalQuotes?.length || 0} quotes from database (total: ${count})`)
+      }
+
       return NextResponse.json({
         quotes: finalQuotes,
         totalCount: count || 0,
@@ -242,9 +112,8 @@ export async function GET(request) {
 
     } catch (dbError) {
       console.error('Database error in crawled-quotes:', dbError)
-      
-      // If tables don't exist, return empty result (not sample data)
-      console.log('Database not available, returning empty result')
+
+      // If tables don't exist, return empty result
       return NextResponse.json({
         quotes: [],
         totalCount: 0,
@@ -263,7 +132,7 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     const body = await request.json()
-    const { action, quoteId, userEmail } = body
+    const { action } = body
 
     if (action === 'get_categories') {
       try {
@@ -278,10 +147,11 @@ export async function POST(request) {
         }
 
         const uniqueCategories = [...new Set(quotes?.map(quote => quote.category).filter(Boolean))] || []
-        console.log(`Fetched ${uniqueCategories.length} categories from database`)
-        
-        // Return actual database categories
-        
+
+        if (process.env.NODE_ENV === 'development') {
+          console.log(`Fetched ${uniqueCategories.length} categories from database`)
+        }
+
         return NextResponse.json({ categories: uniqueCategories.sort() }, { headers: cacheHeaders({ random: false }) })
 
       } catch (dbError) {
@@ -303,10 +173,11 @@ export async function POST(request) {
         }
 
         const uniqueAuthors = [...new Set(quotes?.map(quote => quote.author).filter(Boolean))] || []
-        console.log(`Fetched ${uniqueAuthors.length} authors from database`)
-        
-        // Return actual database authors
-        
+
+        if (process.env.NODE_ENV === 'development') {
+          console.log(`Fetched ${uniqueAuthors.length} authors from database`)
+        }
+
         return NextResponse.json({ authors: uniqueAuthors.sort() }, { headers: cacheHeaders({ random: false }) })
 
       } catch (dbError) {

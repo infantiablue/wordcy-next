@@ -3,12 +3,12 @@
 import { useAuth } from "@/components/auth-provider";
 import { OptimizedMasonry } from "@/components/optimized-masonry";
 import { useToast } from "@/hooks/useToast";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import ensureCoverInStorage from "@/lib/storage/covers";
 
 export default function ExplorePage() {
 	const { user, supabase } = useAuth();
-	const { showSuccess, showError, ToastContainer } = useToast();
+	const { showSuccess, showError } = useToast();
 	const [quotes, setQuotes] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [searchQuery, setSearchQuery] = useState("");
@@ -17,19 +17,19 @@ export default function ExplorePage() {
 	const [totalPages, setTotalPages] = useState(1);
 	const [savingQuoteId, setSavingQuoteId] = useState(null);
 	const [authors, setAuthors] = useState([]);
-	const [searchTimeout, setSearchTimeout] = useState(null);
+	const searchTimeoutRef = useRef(null);
 
 	useEffect(() => {
 		loadAuthors();
 	}, []);
 
 	useEffect(() => {
-		// Debounce search
-		if (searchTimeout) {
-			clearTimeout(searchTimeout);
+		// Debounce search using ref to avoid stale closure
+		if (searchTimeoutRef.current) {
+			clearTimeout(searchTimeoutRef.current);
 		}
 
-		const timeout = setTimeout(
+		searchTimeoutRef.current = setTimeout(
 			() => {
 				setPage(1);
 				loadQuotes();
@@ -37,9 +37,11 @@ export default function ExplorePage() {
 			searchQuery ? 500 : 0
 		);
 
-		setSearchTimeout(timeout);
-
-		return () => clearTimeout(timeout);
+		return () => {
+			if (searchTimeoutRef.current) {
+				clearTimeout(searchTimeoutRef.current);
+			}
+		};
 	}, [searchQuery, selectedAuthor]);
 
 	useEffect(() => {
@@ -254,7 +256,6 @@ export default function ExplorePage() {
 
 	return (
 		<div className='min-h-screen bg-gray-50 dark:bg-gray-900'>
-			<ToastContainer />
 			<div className='container mx-auto px-4 py-8'>
 				<div className='max-w-7xl mx-auto'>
 					{/* Header */}

@@ -39,8 +39,8 @@ export default function Navigation() {
 		}
 	};
 
-	const ADMIN_EMAIL = "dangtruong@gmail.com";
-	const isAdmin = user?.email === ADMIN_EMAIL;
+	const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL;
+	const isAdmin = adminEmail && user?.email === adminEmail;
 
 	const baseNavItems = [
 		{

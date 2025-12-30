@@ -1,15 +1,13 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-
-const ADMIN_EMAIL = 'dangtruong@gmail.com'
+import { verifyAdminAccess } from '@/lib/admin'
 
 export async function DELETE(request) {
   try {
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    const { authorized } = await verifyAdminAccess(createClient)
 
-    if (authError || !user || user.email !== ADMIN_EMAIL) {
+    if (!authorized) {
       return NextResponse.json(
         { error: 'Unauthorized access' },
         { status: 401 }
@@ -62,10 +60,9 @@ export async function DELETE(request) {
 // Optional: Add GET method to check current count
 export async function GET(request) {
   try {
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    const { authorized } = await verifyAdminAccess(createClient)
 
-    if (authError || !user || user.email !== ADMIN_EMAIL) {
+    if (!authorized) {
       return NextResponse.json(
         { error: 'Unauthorized access' },
         { status: 401 }

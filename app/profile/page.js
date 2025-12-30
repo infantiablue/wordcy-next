@@ -25,7 +25,7 @@ const GOOGLE_FONTS = [
 
 export default function ProfilePage() {
   const { user, supabase, refreshProfile } = useAuth()
-  const { showSuccess, showError, ToastContainer } = useToast()
+  const { showSuccess, showError } = useToast()
   const fileInputRef = useRef(null)
   
   const [profile, setProfile] = useState(null)
@@ -276,8 +276,6 @@ export default function ProfilePage() {
               Manage your account settings and public profile
             </p>
           </div>
-
-          <ToastContainer />
 
           <div className="grid gap-8 lg:grid-cols-3">
             {/* Profile Settings */}

@@ -7,10 +7,10 @@ import { OptimizedMasonry } from '@/components/optimized-masonry'
 import Link from 'next/link'
 
 export default function QuotesPage() {
-  const { user, supabase } = useAuth()
-  const { showSuccess, showError, ToastContainer } = useToast()
+  // Use profile from auth context instead of fetching separately
+  const { user, profile, supabase } = useAuth()
+  const { showSuccess, showError } = useToast()
   const [quotes, setQuotes] = useState([])
-  const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editingQuote, setEditingQuote] = useState(null)
   const [editFormData, setEditFormData] = useState({
@@ -22,12 +22,6 @@ export default function QuotesPage() {
 
   useEffect(() => {
     if (user && supabase) {
-      fetchProfile()
-    }
-  }, [user, supabase])
-
-  useEffect(() => {
-    if (user && supabase && profile) {
       fetchQuotes()
     }
   }, [user, supabase, profile])
@@ -41,25 +35,6 @@ export default function QuotesPage() {
         return 'text-xl'
       default:
         return 'text-md'
-    }
-  }
-
-  const fetchProfile = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single()
-
-      if (error && error.code !== 'PGRST116') {
-        console.error('Error fetching profile:', error)
-        return
-      }
-
-      setProfile(data)
-    } catch (error) {
-      console.error('Error fetching profile:', error)
     }
   }
 
@@ -179,7 +154,6 @@ export default function QuotesPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <ToastContainer />
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">
           <div className="flex justify-between items-center mb-8">

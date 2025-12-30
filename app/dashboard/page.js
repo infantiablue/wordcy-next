@@ -2,38 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/components/auth-provider'
+import DefaultBookCover from '@/components/default-book-cover'
 import Link from 'next/link'
 import Image from 'next/image'
-
-const DefaultBookCover = ({ title, author, width = 80, height = 120 }) => (
-  <div 
-    className="flex flex-col justify-between p-2 bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 text-white rounded-lg shadow-lg relative overflow-hidden"
-    style={{ width, height, minWidth: width, minHeight: height }}
-  >
-    {/* Decorative pattern overlay */}
-    <div className="absolute inset-0 opacity-10">
-      <div className="absolute top-1 left-1 w-2 h-2 border border-white rounded-full"></div>
-      <div className="absolute top-2 right-1 w-1 h-1 border border-white rotate-45"></div>
-      <div className="absolute bottom-3 left-1 w-1.5 h-1.5 border border-white"></div>
-      <div className="absolute bottom-1 right-1 w-1 h-1 bg-white rounded-full"></div>
-    </div>
-    
-    {/* Content */}
-    <div className="relative z-10">
-      <div className="text-[8px] font-medium opacity-75 mb-1">BOOK</div>
-      <h3 className="text-[9px] font-bold leading-tight line-clamp-3">
-        {title || 'Book Title'}
-      </h3>
-    </div>
-    
-    <div className="relative z-10">
-      <div className="text-[7px] opacity-75 mb-0.5">by</div>
-      <div className="text-[8px] font-medium line-clamp-2">
-        {author || 'Author Name'}
-      </div>
-    </div>
-  </div>
-)
 
 export default function DashboardPage() {
   const { user, supabase } = useAuth()
@@ -83,18 +54,16 @@ export default function DashboardPage() {
 
       setRecentQuotes(recentQuotesData || [])
 
-      // Fetch recent books - get books from user's recent quotes
-      if (quotesData && quotesData.length > 0) {
-        const recentBookIds = [...new Set(quotesData.map(quote => quote.book_id))].slice(0, 6)
-        
-        if (recentBookIds.length > 0) {
-          const { data: recentBooksData } = await supabase
-            .from('books')
-            .select('*')
-            .in('id', recentBookIds)
-          
-          setRecentBooks(recentBooksData || [])
-        }
+      // Extract unique books from recent quotes to avoid extra query
+      // Books are already joined in recentQuotesData
+      if (recentQuotesData && recentQuotesData.length > 0) {
+        const booksMap = new Map()
+        recentQuotesData.forEach(quote => {
+          if (quote.books && !booksMap.has(quote.books.id)) {
+            booksMap.set(quote.books.id, quote.books)
+          }
+        })
+        setRecentBooks(Array.from(booksMap.values()).slice(0, 6))
       }
     } catch (error) {
       console.error('Error fetching dashboard data:', error)

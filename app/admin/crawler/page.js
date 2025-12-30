@@ -5,12 +5,11 @@ import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-
-const ADMIN_EMAIL = 'dangtruong@gmail.com'
+import { isAdmin } from '@/lib/admin'
 
 export default function CrawlerPage() {
   const { user, supabase } = useAuth()
-  const { showSuccess, showError, ToastContainer } = useToast()
+  const { showSuccess, showError } = useToast()
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   
@@ -41,7 +40,7 @@ export default function CrawlerPage() {
       return
     }
 
-    if (user.email !== ADMIN_EMAIL) {
+    if (!isAdmin(user.email)) {
       router.push('/dashboard')
       return
     }
@@ -322,7 +321,7 @@ export default function CrawlerPage() {
     }
   }
 
-  if (!user || user.email !== ADMIN_EMAIL) {
+  if (!user || !isAdmin(user.email)) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
@@ -351,7 +350,6 @@ export default function CrawlerPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <ToastContainer />
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
           {/* Header */}

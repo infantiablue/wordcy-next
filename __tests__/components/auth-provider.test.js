@@ -410,7 +410,7 @@ describe('AuthProvider', () => {
     })
 
     await waitFor(() => {
-      expect(consoleSpy).toHaveBeenCalledWith('Error refreshing profile:', expect.any(Object))
+      expect(consoleSpy).toHaveBeenCalledWith('Error fetching profile:', expect.any(Object))
     })
 
     consoleSpy.mockRestore()

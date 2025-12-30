@@ -1,16 +1,14 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
-
-const ADMIN_EMAIL = 'dangtruong@gmail.com'
+import { verifyAdminAccess } from '@/lib/admin'
 
 export async function DELETE(request) {
   try {
     // 1) Authenticate the requester using server-side Supabase client (cookies)
-    const supabase = await createServerSupabase()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    const { authorized } = await verifyAdminAccess(createServerSupabase)
 
-    if (authError || !user || user.email !== ADMIN_EMAIL) {
+    if (!authorized) {
       return NextResponse.json(
         { error: 'Unauthorized: Admin access required' },
         { status: 401 }

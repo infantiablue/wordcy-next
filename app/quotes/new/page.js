@@ -11,7 +11,7 @@ import Image from 'next/image'
 
 export default function NewQuotePage() {
   const { user, supabase } = useAuth()
-  const { showSuccess, showError, ToastContainer } = useToast()
+  const { showSuccess, showError } = useToast()
   const router = useRouter()
   const searchParams = useSearchParams()
   const searchContainerRef = useRef(null)
@@ -451,7 +451,6 @@ export default function NewQuotePage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <ToastContainer />
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-2xl mx-auto">
           <div className="mb-8">

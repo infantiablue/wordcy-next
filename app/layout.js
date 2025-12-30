@@ -1,6 +1,7 @@
 import { AuthProvider } from "@/components/auth-provider";
 import Navigation from "@/components/navigation";
 import { ThemeProvider } from "@/components/theme-provider";
+import { ToastProvider } from "@/components/toast-provider";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
@@ -64,13 +65,13 @@ export const metadata = {
 		},
 	},
 	verification: {
-		google: "your-google-verification-code",
+		google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "",
 	},
 };
 
 export default function RootLayout({ children }) {
 	return (
-		<html lang='en' suppressHydrationWarning>
+		<html lang='en' suppressHydrationWarning data-scroll-behavior='smooth'>
 			<head>
 				<link rel='preconnect' href='https://fonts.googleapis.com' />
 				<link rel='preconnect' href='https://fonts.gstatic.com' crossOrigin='anonymous' />
@@ -79,19 +80,24 @@ export default function RootLayout({ children }) {
 				<link rel='preload' href='/api/quotes/public?limit=4' as='fetch' crossOrigin='anonymous' />
 				<meta name='theme-color' content='#3b82f6' />
 				<link rel='icon' href='/icon.svg' type='image/svg+xml' />
-				<link rel='apple-touch-icon' href='/icon.svg' type='image/svg+xml' />
+				<link rel='icon' type='image/png' sizes='32x32' href='/icon?size=32' />
+				<link rel='icon' type='image/png' sizes='16x16' href='/icon?size=16' />
+				<link rel='apple-touch-icon' sizes='180x180' href='/icon?size=180&rounded=1' />
+				<link rel='mask-icon' href='/icon.svg' color='#3b82f6' />
 				<link rel='manifest' href='/manifest.json' />
 			</head>
 			<body className={`${inter.className} ${inter.variable} font-sans antialiased transition-theme`}>
 				<ThemeProvider>
 					<AuthProvider>
-						<div className='min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 transition-theme'>
-							<div className="absolute inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))] dark:[mask-image:linear-gradient(180deg,rgba(255,255,255,0.1),rgba(255,255,255,0))]"></div>
-							<div className='relative'>
-								<Navigation />
-								<main className='relative z-10'>{children}</main>
+						<ToastProvider>
+							<div className='min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 transition-theme'>
+								<div className="absolute inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))] dark:[mask-image:linear-gradient(180deg,rgba(255,255,255,0.1),rgba(255,255,255,0))]"></div>
+								<div className='relative'>
+									<Navigation />
+									<main className='relative z-10'>{children}</main>
+								</div>
 							</div>
-						</div>
+						</ToastProvider>
 					</AuthProvider>
 				</ThemeProvider>
 			</body>

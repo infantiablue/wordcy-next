@@ -34,20 +34,28 @@ process.env.NEXT_PUBLIC_GOOGLE_BOOKS_API_KEY = 'test-google-books-key'
 // Mock fetch globally
 global.fetch = jest.fn()
 
-// Suppress JSDOM navigation errors that clutter test output
+// Suppress expected warnings/errors that clutter test output
 const originalError = console.error
 global.console.error = (...args) => {
   // Filter out JSDOM navigation errors
   if (
-    args[0] && 
-    typeof args[0] === 'object' && 
+    args[0] &&
+    typeof args[0] === 'object' &&
     args[0].type === 'not implemented' &&
     args[0].message &&
     args[0].message.includes('navigation (except hash changes)')
   ) {
     return // Suppress this error
   }
-  
+
+  // Filter out React act() warnings - these are expected in async component tests
+  if (
+    typeof args[0] === 'string' &&
+    args[0].includes('inside a test was not wrapped in act')
+  ) {
+    return // Suppress React act() warnings
+  }
+
   // Call original console.error for other messages
   originalError(...args)
 }

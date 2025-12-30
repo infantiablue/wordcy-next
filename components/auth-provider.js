@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
 
 const AuthContext = createContext({})
@@ -10,12 +10,36 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [supabase, setSupabase] = useState(null)
+  const supabaseRef = useRef(null)
+
+  // Shared profile fetching function - extracted to avoid duplication
+  const fetchProfileData = useCallback(async (client, userId) => {
+    if (!client || !userId) return null
+
+    try {
+      const { data, error } = await client
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single()
+
+      if (error && error.code !== 'PGRST116') {
+        console.error('Error fetching profile:', error)
+        return null
+      }
+
+      return data
+    } catch (error) {
+      console.error('Error fetching profile:', error)
+      return null
+    }
+  }, [])
 
   useEffect(() => {
     // Initialize Supabase client only on client side
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    
+
     if (!supabaseUrl || !supabaseKey) {
       console.error('Missing Supabase environment variables')
       setLoading(false)
@@ -23,35 +47,15 @@ export function AuthProvider({ children }) {
     }
 
     const client = createBrowserClient(supabaseUrl, supabaseKey)
+    supabaseRef.current = client
     setSupabase(client)
-
-    // Fetch user profile data
-    const fetchProfile = async (userId) => {
-      try {
-        const { data, error } = await client
-          .from('profiles')
-          .select('*')
-          .eq('id', userId)
-          .single()
-
-        if (error && error.code !== 'PGRST116') {
-          console.error('Error fetching profile:', error)
-          return null
-        }
-
-        return data
-      } catch (error) {
-        console.error('Error fetching profile:', error)
-        return null
-      }
-    }
 
     // Check if user is logged in
     const checkUser = async () => {
       try {
         // First check if there's a session
         const { data: { session }, error: sessionError } = await client.auth.getSession()
-        
+
         if (sessionError) {
           console.error('Session error:', sessionError)
           setUser(null)
@@ -63,7 +67,7 @@ export function AuthProvider({ children }) {
         if (session?.user) {
           setUser(session.user)
           // Fetch profile data for the user in background (don't block loading)
-          fetchProfile(session.user.id).then(setProfile)
+          fetchProfileData(client, session.user.id).then(setProfile)
         } else {
           setUser(null)
           setProfile(null)
@@ -81,12 +85,14 @@ export function AuthProvider({ children }) {
 
     // Listen for auth changes
     const { data: { subscription } } = client.auth.onAuthStateChange(async (event, session) => {
-      console.log('Auth state change:', event, session?.user?.id)
-      
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Auth state change:', event, session?.user?.id)
+      }
+
       if (session?.user) {
         setUser(session.user)
         // Fetch profile data for the user in background
-        fetchProfile(session.user.id).then(setProfile)
+        fetchProfileData(client, session.user.id).then(setProfile)
       } else {
         setUser(null)
         setProfile(null)
@@ -96,29 +102,17 @@ export function AuthProvider({ children }) {
     return () => {
       subscription?.unsubscribe()
     }
-  }, [])
+  }, [fetchProfileData])
 
   // Function to refresh profile data (can be called by components)
-  const refreshProfile = async () => {
-    if (user?.id && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .single()
-
-        if (error && error.code !== 'PGRST116') {
-          console.error('Error refreshing profile:', error)
-          return
-        }
-
+  const refreshProfile = useCallback(async () => {
+    if (user?.id && supabaseRef.current) {
+      const data = await fetchProfileData(supabaseRef.current, user.id)
+      if (data) {
         setProfile(data)
-      } catch (error) {
-        console.error('Error refreshing profile:', error)
       }
     }
-  }
+  }, [user?.id, fetchProfileData])
 
   const value = {
     user,

@@ -1,10 +1,40 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
-import { renderHook } from '@testing-library/react'
-import { useToast } from '@/hooks/useToast'
+import { render, screen, fireEvent, act } from '@testing-library/react'
+import { ToastProvider, useToast } from '@/components/toast-provider'
 
 // Mock timers
 jest.useFakeTimers()
+
+// Test component that uses the toast hook
+function TestToastComponent({ onMount }) {
+  const { showSuccess, showError, dismissMessage } = useToast()
+
+  React.useEffect(() => {
+    if (onMount) onMount({ showSuccess, showError, dismissMessage })
+  }, [onMount, showSuccess, showError, dismissMessage])
+
+  return (
+    <div>
+      <button data-testid="show-success" onClick={() => showSuccess('Success message')}>
+        Show Success
+      </button>
+      <button data-testid="show-error" onClick={() => showError('Error message')}>
+        Show Error
+      </button>
+      <button data-testid="dismiss" onClick={() => dismissMessage()}>
+        Dismiss
+      </button>
+    </div>
+  )
+}
+
+function renderWithProvider(ui) {
+  return render(
+    <ToastProvider>
+      {ui}
+    </ToastProvider>
+  )
+}
 
 describe('useToast', () => {
   afterEach(() => {
@@ -17,64 +47,68 @@ describe('useToast', () => {
   })
 
   describe('hook functionality', () => {
-    it('should return required functions and component', () => {
-      const { result } = renderHook(() => useToast())
+    it('should return required functions', () => {
+      let hookResult = null
 
-      expect(result.current.showSuccess).toBeInstanceOf(Function)
-      expect(result.current.showError).toBeInstanceOf(Function)
-      expect(result.current.dismissMessage).toBeInstanceOf(Function)
-      expect(result.current.ToastContainer).toBeInstanceOf(Function)
+      renderWithProvider(
+        <TestToastComponent onMount={(result) => { hookResult = result }} />
+      )
+
+      expect(hookResult.showSuccess).toBeInstanceOf(Function)
+      expect(hookResult.showError).toBeInstanceOf(Function)
+      expect(hookResult.dismissMessage).toBeInstanceOf(Function)
+    })
+
+    it('should throw error when used outside provider', () => {
+      // Suppress console.error for this test
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+
+      expect(() => {
+        render(<TestToastComponent />)
+      }).toThrow('useToast must be used within a ToastProvider')
+
+      consoleSpy.mockRestore()
     })
 
     it('should show success message', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showSuccess('Success message')
+        fireEvent.click(screen.getByTestId('show-success'))
       })
 
-      const ToastContainer = result.current.ToastContainer
-      const { container } = render(<ToastContainer />)
-
       expect(screen.getByText('Success message')).toBeInTheDocument()
-      expect(container.querySelector('.bg-green-500')).toBeInTheDocument()
+      expect(document.querySelector('.bg-green-500')).toBeInTheDocument()
     })
 
     it('should show error message', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showError('Error message')
+        fireEvent.click(screen.getByTestId('show-error'))
       })
-
-      const ToastContainer = result.current.ToastContainer
-      render(<ToastContainer />)
 
       expect(screen.getByText('Error message')).toBeInTheDocument()
       expect(document.querySelector('.bg-red-500')).toBeInTheDocument()
     })
 
     it('should initially not show any toast', () => {
-      const { result } = renderHook(() => useToast())
-      const ToastContainer = result.current.ToastContainer
-      const { container } = render(<ToastContainer />)
+      renderWithProvider(<TestToastComponent />)
 
-      expect(container.firstChild).toBeNull()
+      // Toast container should not have any toast message initially
+      expect(document.querySelector('.fixed.bottom-4')).toBeNull()
     })
   })
 
   describe('ToastContainer component', () => {
     it('should render success toast with correct styling', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showSuccess('Test success')
+        fireEvent.click(screen.getByTestId('show-success'))
       })
 
-      const ToastContainer = result.current.ToastContainer
-      render(<ToastContainer />)
-
-      const toast = screen.getByText('Test success')
+      const toast = screen.getByText('Success message')
       expect(toast).toBeInTheDocument()
 
       const toastContainer = toast.closest('.bg-green-500')
@@ -82,16 +116,13 @@ describe('useToast', () => {
     })
 
     it('should render error toast with correct styling', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showError('Test error')
+        fireEvent.click(screen.getByTestId('show-error'))
       })
 
-      const ToastContainer = result.current.ToastContainer
-      render(<ToastContainer />)
-
-      const toast = screen.getByText('Test error')
+      const toast = screen.getByText('Error message')
       expect(toast).toBeInTheDocument()
 
       const toastContainer = toast.closest('.bg-red-500')
@@ -99,14 +130,11 @@ describe('useToast', () => {
     })
 
     it('should show success icon for success messages', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showSuccess('Success with icon')
+        fireEvent.click(screen.getByTestId('show-success'))
       })
-
-      const ToastContainer = result.current.ToastContainer
-      render(<ToastContainer />)
 
       // Check for success icon (circle with checkmark)
       const successIcon = document.querySelector('svg[fill="currentColor"]')
@@ -115,14 +143,11 @@ describe('useToast', () => {
     })
 
     it('should show error icon for error messages', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showError('Error with icon')
+        fireEvent.click(screen.getByTestId('show-error'))
       })
-
-      const ToastContainer = result.current.ToastContainer
-      render(<ToastContainer />)
 
       // Check for error icon (circle with X)
       const errorIcon = document.querySelector('svg[fill="currentColor"]')
@@ -131,29 +156,27 @@ describe('useToast', () => {
     })
 
     it('should include dismiss button', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showSuccess('Dismissible message')
+        fireEvent.click(screen.getByTestId('show-success'))
       })
 
-      const ToastContainer = result.current.ToastContainer
-      render(<ToastContainer />)
-
-      const dismissButton = screen.getByRole('button')
-      expect(dismissButton).toBeInTheDocument()
-      expect(dismissButton).toHaveClass('text-white/80', 'hover:text-white')
+      // Find dismiss button (the X button in the toast, not the test buttons)
+      const dismissButtons = screen.getAllByRole('button')
+      const toastDismissButton = dismissButtons.find(btn =>
+        btn.closest('.bg-green-500') !== null
+      )
+      expect(toastDismissButton).toBeInTheDocument()
+      expect(toastDismissButton).toHaveClass('text-white/80', 'hover:text-white')
     })
 
     it('should apply correct visibility classes when visible', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showSuccess('Visible message')
+        fireEvent.click(screen.getByTestId('show-success'))
       })
-
-      const ToastContainer = result.current.ToastContainer
-      render(<ToastContainer />)
 
       const toastWrapper = document.querySelector('.fixed.bottom-4')
       expect(toastWrapper).toHaveClass('translate-y-0', 'opacity-100')
@@ -162,26 +185,19 @@ describe('useToast', () => {
 
   describe('auto-hide functionality', () => {
     it('should auto-hide message after 5 seconds', async () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showSuccess('Auto-hide message')
+        fireEvent.click(screen.getByTestId('show-success'))
       })
 
-      const ToastContainer = result.current.ToastContainer
-      const { rerender } = render(<ToastContainer />)
-
       // Message should be visible initially
-      expect(screen.getByText('Auto-hide message')).toBeInTheDocument()
+      expect(screen.getByText('Success message')).toBeInTheDocument()
 
       // Fast-forward 5 seconds to trigger auto-hide
       act(() => {
         jest.advanceTimersByTime(5000)
       })
-
-      // Need to get the updated component after state change
-      const UpdatedToastContainer = result.current.ToastContainer
-      rerender(<UpdatedToastContainer />)
 
       // Message should start hiding (opacity-0 class)
       const toastWrapper = document.querySelector('.fixed.bottom-4')
@@ -192,36 +208,31 @@ describe('useToast', () => {
         jest.advanceTimersByTime(300)
       })
 
-      const FinalToastContainer = result.current.ToastContainer
-      rerender(<FinalToastContainer />)
-
       // Message should be completely gone
-      expect(screen.queryByText('Auto-hide message')).not.toBeInTheDocument()
+      expect(screen.queryByText('Success message')).not.toBeInTheDocument()
     })
   })
 
   describe('manual dismiss functionality', () => {
     it('should dismiss message when dismiss button is clicked', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showSuccess('Dismissible message')
+        fireEvent.click(screen.getByTestId('show-success'))
       })
-
-      const ToastContainer = result.current.ToastContainer
-      const { rerender } = render(<ToastContainer />)
 
       // Message should be visible
-      expect(screen.getByText('Dismissible message')).toBeInTheDocument()
+      expect(screen.getByText('Success message')).toBeInTheDocument()
 
-      // Click dismiss button
-      const dismissButton = screen.getByRole('button')
+      // Find and click dismiss button in toast
+      const dismissButtons = screen.getAllByRole('button')
+      const toastDismissButton = dismissButtons.find(btn =>
+        btn.closest('.bg-green-500') !== null
+      )
+
       act(() => {
-        fireEvent.click(dismissButton)
+        fireEvent.click(toastDismissButton)
       })
-
-      const UpdatedToastContainer = result.current.ToastContainer
-      rerender(<UpdatedToastContainer />)
 
       // Message should start hiding
       const toastWrapper = document.querySelector('.fixed.bottom-4')
@@ -232,33 +243,24 @@ describe('useToast', () => {
         jest.advanceTimersByTime(300)
       })
 
-      const FinalToastContainer = result.current.ToastContainer
-      rerender(<FinalToastContainer />)
-
       // Message should be gone
-      expect(screen.queryByText('Dismissible message')).not.toBeInTheDocument()
+      expect(screen.queryByText('Success message')).not.toBeInTheDocument()
     })
 
     it('should dismiss message when dismissMessage function is called', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showSuccess('Programmatic dismiss')
+        fireEvent.click(screen.getByTestId('show-success'))
       })
-
-      const ToastContainer = result.current.ToastContainer
-      const { rerender } = render(<ToastContainer />)
 
       // Message should be visible
-      expect(screen.getByText('Programmatic dismiss')).toBeInTheDocument()
+      expect(screen.getByText('Success message')).toBeInTheDocument()
 
-      // Call dismissMessage function
+      // Call dismissMessage via test button
       act(() => {
-        result.current.dismissMessage()
+        fireEvent.click(screen.getByTestId('dismiss'))
       })
-
-      const UpdatedToastContainer = result.current.ToastContainer
-      rerender(<UpdatedToastContainer />)
 
       // Message should start hiding
       const toastWrapper = document.querySelector('.fixed.bottom-4')
@@ -269,126 +271,110 @@ describe('useToast', () => {
         jest.advanceTimersByTime(300)
       })
 
-      const FinalToastContainer = result.current.ToastContainer
-      rerender(<FinalToastContainer />)
-
       // Message should be gone
-      expect(screen.queryByText('Programmatic dismiss')).not.toBeInTheDocument()
+      expect(screen.queryByText('Success message')).not.toBeInTheDocument()
     })
   })
 
   describe('message replacement', () => {
     it('should replace existing message with new message', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showSuccess('First message')
+        fireEvent.click(screen.getByTestId('show-success'))
       })
 
-      const ToastContainer = result.current.ToastContainer
-      const { rerender } = render(<ToastContainer />)
+      expect(screen.getByText('Success message')).toBeInTheDocument()
 
-      expect(screen.getByText('First message')).toBeInTheDocument()
-
-      // Show new message
+      // Show error message
       act(() => {
-        result.current.showError('Second message')
+        fireEvent.click(screen.getByTestId('show-error'))
       })
-
-      const UpdatedToastContainer = result.current.ToastContainer
-      rerender(<UpdatedToastContainer />)
 
       // Should show new message
-      expect(screen.getByText('Second message')).toBeInTheDocument()
-      expect(screen.queryByText('First message')).not.toBeInTheDocument()
+      expect(screen.getByText('Error message')).toBeInTheDocument()
+      expect(screen.queryByText('Success message')).not.toBeInTheDocument()
 
       // Should have error styling
       expect(document.querySelector('.bg-red-500')).toBeInTheDocument()
     })
 
     it('should handle rapid message changes', () => {
-      const { result } = renderHook(() => useToast())
+      renderWithProvider(<TestToastComponent />)
 
       act(() => {
-        result.current.showSuccess('Message 1')
+        fireEvent.click(screen.getByTestId('show-success'))
       })
 
-      const ToastContainer1 = result.current.ToastContainer
-      const { rerender } = render(<ToastContainer1 />)
+      expect(screen.getByText('Success message')).toBeInTheDocument()
 
-      expect(screen.getByText('Message 1')).toBeInTheDocument()
-
-      // Show new message
+      // Show error message
       act(() => {
-        result.current.showError('Message 2')
+        fireEvent.click(screen.getByTestId('show-error'))
       })
-
-      const ToastContainer2 = result.current.ToastContainer
-      rerender(<ToastContainer2 />)
 
       // Should show new message
-      expect(screen.getByText('Message 2')).toBeInTheDocument()
-      expect(screen.queryByText('Message 1')).not.toBeInTheDocument()
+      expect(screen.getByText('Error message')).toBeInTheDocument()
+      expect(screen.queryByText('Success message')).not.toBeInTheDocument()
       expect(document.querySelector('.bg-red-500')).toBeInTheDocument()
     })
   })
 
   describe('edge cases', () => {
     it('should handle empty message text', () => {
-      const { result } = renderHook(() => useToast())
+      let hookResult = null
+
+      renderWithProvider(
+        <TestToastComponent onMount={(result) => { hookResult = result }} />
+      )
 
       act(() => {
-        result.current.showSuccess('')
+        hookResult.showSuccess('')
       })
 
-      const ToastContainer = result.current.ToastContainer
-      const { container } = render(<ToastContainer />)
-
-      // Should not render anything for empty message
-      expect(container.firstChild).toBeNull()
+      // Should not render toast for empty message
+      expect(document.querySelector('.fixed.bottom-4')).toBeNull()
     })
 
     it('should handle long message text', () => {
-      const { result } = renderHook(() => useToast())
+      let hookResult = null
       const longMessage = 'This is a very long message that should be handled gracefully by the toast component with proper text wrapping and styling'
 
+      renderWithProvider(
+        <TestToastComponent onMount={(result) => { hookResult = result }} />
+      )
+
       act(() => {
-        result.current.showSuccess(longMessage)
+        hookResult.showSuccess(longMessage)
       })
 
-      const ToastContainer = result.current.ToastContainer
-      render(<ToastContainer />)
-
       expect(screen.getByText(longMessage)).toBeInTheDocument()
-      
+
       // Should have break-words class for proper text wrapping
       const messageElement = screen.getByText(longMessage)
       expect(messageElement).toHaveClass('break-words')
     })
 
     it('should handle multiple dismiss calls', () => {
-      const { result } = renderHook(() => useToast())
+      let hookResult = null
+
+      renderWithProvider(
+        <TestToastComponent onMount={(result) => { hookResult = result }} />
+      )
 
       act(() => {
-        result.current.showSuccess('Multiple dismiss test')
+        hookResult.showSuccess('Multiple dismiss test')
       })
-
-      const ToastContainer = result.current.ToastContainer
-      const { rerender } = render(<ToastContainer />)
 
       expect(screen.getByText('Multiple dismiss test')).toBeInTheDocument()
 
       // Call dismiss multiple times - should not throw errors
-      act(() => {
-        result.current.dismissMessage()
-        result.current.dismissMessage()
-        result.current.dismissMessage()
-      })
-
-      // Should handle gracefully without errors
       expect(() => {
-        const UpdatedToastContainer = result.current.ToastContainer
-        rerender(<UpdatedToastContainer />)
+        act(() => {
+          hookResult.dismissMessage()
+          hookResult.dismissMessage()
+          hookResult.dismissMessage()
+        })
       }).not.toThrow()
     })
   })

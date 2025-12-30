@@ -80,6 +80,7 @@ describe('/api/books/search', () => {
     })
 
     it('should return mock data when Google Books API fails', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
       fetch.mockRejectedValueOnce(new Error('Network error'))
 
       const request = new Request('http://localhost:3000/api/books/search?q=test')
@@ -91,6 +92,7 @@ describe('/api/books/search', () => {
       expect(data.totalItems).toBe(3)
       expect(data.items).toHaveLength(3)
       expect(data.items[0].volumeInfo.title).toBe('The Great Gatsby')
+      consoleSpy.mockRestore()
     })
 
     it('should properly encode query parameters', async () => {

@@ -132,3 +132,5 @@ dist
 .env*.local
 
 .swc
+.DS_Store
+commit.log

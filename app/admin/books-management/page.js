@@ -6,12 +6,11 @@ import { useToast } from '@/hooks/useToast'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-
-const ADMIN_EMAIL = 'dangtruong@gmail.com'
+import { isAdmin } from '@/lib/admin'
 
 export default function BooksManagementPage() {
   const { user, supabase } = useAuth()
-  const { showSuccess, showError, ToastContainer } = useToast()
+  const { showSuccess, showError } = useToast()
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   const [books, setBooks] = useState([])
@@ -27,7 +26,7 @@ export default function BooksManagementPage() {
       return
     }
 
-    if (user.email !== ADMIN_EMAIL) {
+    if (!isAdmin(user.email)) {
       router.push('/dashboard')
       return
     }
@@ -40,8 +39,6 @@ export default function BooksManagementPage() {
     if (!supabase) return
 
     try {
-      console.log('fetchBooks: Starting to fetch books...')
-      
       const { data, error } = await supabase
         .from('books')
         .select(`
@@ -55,8 +52,6 @@ export default function BooksManagementPage() {
         return
       }
 
-      console.log('fetchBooks: Raw data received:', data?.length, 'books')
-
       const booksWithQuoteCount = data.map(book => ({
         ...book,
         quoteCount: book.quotes?.length || 0
@@ -67,10 +62,8 @@ export default function BooksManagementPage() {
         ...book,
         cover_url: book.cover_url || book.book_cover_url || book.thumbnail_url || null
       }))
-      
-      console.log('fetchBooks: Setting books state with', normalizedBooks.length, 'books')
+
       setBooks(normalizedBooks)
-      console.log('fetchBooks: Books state updated')
     } catch (error) {
       console.error('Error fetching books:', error)
     }
@@ -184,8 +177,6 @@ export default function BooksManagementPage() {
     }
 
     try {
-      console.log('Attempting to delete book with ID:', bookId)
-      
       // First, check if the book exists and get its quote count
       const { data: bookCheck, error: checkError } = await supabase
         .from('books')
@@ -197,19 +188,16 @@ export default function BooksManagementPage() {
         .single()
 
       if (checkError) {
-        console.error('Error checking book before delete:', checkError)
         showError('Failed to verify book before deletion')
         return
       }
 
       if (!bookCheck) {
-        console.error('Book not found for deletion')
         showError('Book not found')
         return
       }
 
       const quoteCount = bookCheck.quotes?.length || 0
-      console.log('Book found for deletion:', bookCheck.title, 'with', quoteCount, 'quotes')
 
       if (quoteCount > 0) {
         showError(`Cannot delete book "${bookCheck.title}" - it has ${quoteCount} associated quotes`)
@@ -218,44 +206,37 @@ export default function BooksManagementPage() {
       }
 
       // Use API endpoint for admin delete operation to bypass RLS
-      console.log('Calling admin delete API...')
       const response = await fetch('/api/admin/delete-book', {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           bookId: bookId,
-          adminEmail: user.email 
+          adminEmail: user.email
         }),
       })
 
       const result = await response.json()
 
       if (!response.ok) {
-        console.error('Admin delete API error:', result)
         showError(`Failed to delete book: ${result.error || 'Unknown error'}`)
         return
       }
 
-      console.log('Book deleted successfully via admin API:', result)
-      
       // Close the modal first
       setDeletingBook(null)
-      
-      // Force refresh the books list
-      console.log('Refreshing books list...')
+
+      // Refresh the books list
       await fetchBooks()
-      console.log('Books list refreshed')
-      
+
       showSuccess(`Book "${bookCheck.title}" deleted successfully!`)
     } catch (error) {
-      console.error('Unexpected error deleting book:', error)
       showError(`Failed to delete book: ${error.message}`)
     }
   }
 
-  if (!user || user.email !== ADMIN_EMAIL) {
+  if (!user || !isAdmin(user.email)) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
@@ -301,7 +282,6 @@ export default function BooksManagementPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <ToastContainer />
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
           {/* Header */}

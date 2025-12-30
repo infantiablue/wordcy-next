@@ -9,7 +9,7 @@ import Image from 'next/image'
 
 export default function BookDetailPage() {
   const { user, supabase } = useAuth()
-  const { showSuccess, showError, ToastContainer } = useToast()
+  const { showSuccess, showError } = useToast()
   const params = useParams()
   const bookId = params.id
   
@@ -177,7 +177,6 @@ export default function BookDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <ToastContainer />
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
           {/* Back Button */}

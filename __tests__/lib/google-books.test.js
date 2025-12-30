@@ -71,12 +71,14 @@ describe('GoogleBooksAPI', () => {
     })
 
     it('should return mock data when API fails', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
       mockedAxios.get.mockRejectedValueOnce(new Error('API Error'))
 
       const result = await api.searchBooks('gatsby')
 
       expect(result).toHaveLength(1)
       expect(result[0].title).toBe('The Great Gatsby')
+      consoleSpy.mockRestore()
     })
 
     it('should handle empty API response', async () => {
@@ -124,11 +126,13 @@ describe('GoogleBooksAPI', () => {
     })
 
     it('should return null on API error', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
       mockedAxios.get.mockRejectedValueOnce(new Error('API Error'))
 
       const result = await api.getBookByISBN('9781234567890')
 
       expect(result).toBeNull()
+      consoleSpy.mockRestore()
     })
   })
 
@@ -158,11 +162,13 @@ describe('GoogleBooksAPI', () => {
     })
 
     it('should return null on API error', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
       mockedAxios.get.mockRejectedValueOnce(new Error('API Error'))
 
       const result = await api.getBookById('google-id-123')
 
       expect(result).toBeNull()
+      consoleSpy.mockRestore()
     })
   })
 
@@ -352,11 +358,13 @@ describe('searchBooksAutocomplete', () => {
   })
 
   it('should handle API errors gracefully', async () => {
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
     mockedAxios.get.mockRejectedValueOnce(new Error('API Error'))
 
     const result = await searchBooksAutocomplete('gatsby')
 
     expect(result).toHaveLength(1)
     expect(result[0].book.title).toBe('The Great Gatsby')
+    consoleSpy.mockRestore()
   })
 })

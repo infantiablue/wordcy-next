@@ -70,6 +70,7 @@ describe('/api/books/isbn/[isbn]', () => {
     })
 
     it('should handle fetch error and return 500', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
       fetch.mockRejectedValueOnce(new Error('Network error'))
 
       const request = new Request('http://localhost:3000/api/books/isbn/9781234567890')
@@ -78,6 +79,7 @@ describe('/api/books/isbn/[isbn]', () => {
 
       expect(response.status).toBe(500)
       expect(data.error).toBe('Failed to fetch book')
+      consoleSpy.mockRestore()
     })
 
     it('should work without API key', async () => {
