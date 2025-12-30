@@ -20,7 +20,7 @@ const buildCSP = () => {
     default-src 'self';
     base-uri 'self';
     object-src 'none';
-    script-src 'self' 'sha256-DP5fp0mxBYPsBZgDebXLsyhjf/CFtjDgiZEhhExjZ3I=' https://apis.google.com;
+    script-src 'self' 'sha256-DP5fp0mxBYPsBZgDebXLsyhjf/CFtjDgiZEhhExjZ3I=' 'sha256-7mu4H06fwDCjmnxxr/xNHyuQC6pLTHr4M2E4jXw5WZs=' https://apis.google.com;
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     font-src 'self' https://fonts.gstatic.com data:;
     img-src 'self' data: blob: https:;
