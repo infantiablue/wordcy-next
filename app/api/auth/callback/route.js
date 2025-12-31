@@ -7,15 +7,17 @@ export async function GET(request) {
   const code = requestUrl.searchParams.get('code')
   const next = requestUrl.searchParams.get('next') ?? '/dashboard'
 
+  // Detect HTTPS from headers (reliable on Vercel)
+  const forwardedProto = request.headers.get('x-forwarded-proto')
+  const isSecure = forwardedProto === 'https' || requestUrl.protocol === 'https:'
+
   // Handle production behind load balancers (Vercel)
   const forwardedHost = request.headers.get('x-forwarded-host')
-  const isLocalEnv = process.env.NODE_ENV === 'development'
+  const protocol = isSecure ? 'https' : 'http'
 
   let redirectBase
-  if (isLocalEnv) {
-    redirectBase = requestUrl.origin
-  } else if (forwardedHost) {
-    redirectBase = `https://${forwardedHost}`
+  if (forwardedHost) {
+    redirectBase = `${protocol}://${forwardedHost}`
   } else {
     redirectBase = requestUrl.origin
   }
@@ -39,7 +41,7 @@ export async function GET(request) {
               // Set cookies on RESPONSE object directly
               response.cookies.set(name, value, {
                 ...options,
-                secure: process.env.NODE_ENV === 'production',
+                secure: isSecure,
                 sameSite: 'lax',
                 path: '/',
               })

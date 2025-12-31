@@ -2,6 +2,10 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 
 export async function middleware(request) {
+  // Detect HTTPS from headers (reliable on Vercel)
+  const forwardedProto = request.headers.get('x-forwarded-proto')
+  const isSecure = forwardedProto === 'https' || request.url.startsWith('https')
+
   let supabaseResponse = NextResponse.next({
     request,
   })
@@ -18,11 +22,11 @@ export async function middleware(request) {
           cookiesToSet.forEach(({ name, value }) => {
             request.cookies.set(name, value)
           })
-          // Set cookies on existing response, don't create new one
+          // Set cookies on existing response
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, {
               ...options,
-              secure: process.env.NODE_ENV === 'production',
+              secure: isSecure,
               sameSite: 'lax',
               path: '/',
             })
