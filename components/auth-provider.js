@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
+import { createClient } from '@/lib/supabase/client'
 
 const AuthContext = createContext({})
 
@@ -36,17 +36,9 @@ export function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    // Initialize Supabase client only on client side
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-    if (!supabaseUrl || !supabaseKey) {
-      console.error('Missing Supabase environment variables')
-      setLoading(false)
-      return
-    }
-
-    const client = createBrowserClient(supabaseUrl, supabaseKey)
+    // Initialize Supabase client using our custom createClient
+    // which has cookie write protection to prevent insecure cookie overwrites
+    const client = createClient()
     supabaseRef.current = client
     setSupabase(client)
 
