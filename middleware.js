@@ -2,13 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 
 export async function middleware(request) {
-  // Detect HTTPS from headers (reliable on Vercel)
-  const forwardedProto = request.headers.get('x-forwarded-proto')
-  const isSecure = forwardedProto === 'https' || request.url.startsWith('https')
-
-  let supabaseResponse = NextResponse.next({
-    request,
-  })
+  let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -19,24 +13,25 @@ export async function middleware(request) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
+          // First, set on the request so subsequent server code sees them
           cookiesToSet.forEach(({ name, value }) => {
             request.cookies.set(name, value)
           })
-          // Set cookies on existing response
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, {
-              ...options,
-              secure: isSecure,
-              sameSite: 'lax',
-              path: '/',
-            })
-          )
+
+          // Create a NEW response with the modified request
+          supabaseResponse = NextResponse.next({ request })
+
+          // Set cookies on the response to send to browser
+          cookiesToSet.forEach(({ name, value, options }) => {
+            supabaseResponse.cookies.set(name, value, options)
+          })
         },
       },
     }
   )
 
-  // Use getUser() instead of getSession() - validates token server-side
+  // IMPORTANT: getUser() validates the token server-side and triggers refresh
+  // Do NOT use getSession() here - it doesn't validate the JWT
   await supabase.auth.getUser()
 
   return supabaseResponse
