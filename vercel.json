@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "wordcy.com" }],
+      "destination": "https://www.wordcy.com/$1",
+      "permanent": true
+    }
+  ]
+}
