@@ -28,6 +28,7 @@ export default function CrawlerPage() {
   })
   const [crawlerLoading, setCrawlerLoading] = useState(false)
   const [crawlingSessions, setCrawlingSessions] = useState([])
+  const [sessionsLimit, setSessionsLimit] = useState(10)
   const [crawlerMessage, setCrawlerMessage] = useState('')
   const [exploreQuotesCount, setExploreQuotesCount] = useState(0)
   const [clearingExplore, setClearingExplore] = useState(false)
@@ -50,9 +51,9 @@ export default function CrawlerPage() {
     fetchExploreQuotesCount()
   }, [user, router])
 
-  const fetchCrawlingSessions = async () => {
+  const fetchCrawlingSessions = async (limit = sessionsLimit) => {
     try {
-      const response = await fetch('/api/crawler')
+      const response = await fetch(`/api/crawler?limit=${limit}`)
       if (response.ok) {
         const data = await response.json()
         setCrawlingSessions(data.sessions || [])
@@ -60,6 +61,26 @@ export default function CrawlerPage() {
     } catch (error) {
       console.error('Error fetching crawling sessions:', error)
     }
+  }
+
+  // Handle sessions limit change
+  const handleSessionsLimitChange = (newLimit) => {
+    setSessionsLimit(newLimit)
+    fetchCrawlingSessions(newLimit)
+  }
+
+  // Format date to GMT+7 timezone
+  const formatDateGMT7 = (dateString) => {
+    const date = new Date(dateString)
+    return date.toLocaleString('en-GB', {
+      timeZone: 'Asia/Bangkok',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    })
   }
 
   const fetchExploreQuotesCount = async () => {
@@ -671,9 +692,26 @@ export default function CrawlerPage() {
           {/* Recent Crawling Sessions */}
           {crawlingSessions.length > 0 && (
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-                Recent Crawling Sessions
-              </h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                  Recent Crawling Sessions
+                </h2>
+                <div className="flex items-center space-x-2">
+                  <label htmlFor="sessionsLimit" className="text-sm text-gray-600 dark:text-gray-400">
+                    Show:
+                  </label>
+                  <select
+                    id="sessionsLimit"
+                    value={sessionsLimit}
+                    onChange={(e) => handleSessionsLimitChange(Number(e.target.value))}
+                    className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value={10}>10</option>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                  </select>
+                </div>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
@@ -683,7 +721,7 @@ export default function CrawlerPage() {
                       <th className="text-left py-2 px-3 font-medium text-gray-900 dark:text-white">Books</th>
                       <th className="text-left py-2 px-3 font-medium text-gray-900 dark:text-white">Quotes Found</th>
                       <th className="text-left py-2 px-3 font-medium text-gray-900 dark:text-white">Quotes Saved</th>
-                      <th className="text-left py-2 px-3 font-medium text-gray-900 dark:text-white">Created</th>
+                      <th className="text-left py-2 px-3 font-medium text-gray-900 dark:text-white">Created (GMT+7)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -691,7 +729,7 @@ export default function CrawlerPage() {
                       <tr key={session.id} className="border-b border-gray-100 dark:border-gray-700">
                         <td className="py-2 px-3">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            session.status === 'completed' 
+                            session.status === 'completed'
                               ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                               : session.status === 'failed'
                               ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
@@ -707,7 +745,7 @@ export default function CrawlerPage() {
                         <td className="py-2 px-3 text-gray-900 dark:text-white">{session.total_quotes_found || 0}</td>
                         <td className="py-2 px-3 text-gray-900 dark:text-white">{session.total_quotes_saved || 0}</td>
                         <td className="py-2 px-3 text-gray-900 dark:text-white">
-                          {new Date(session.created_at).toLocaleDateString()}
+                          {formatDateGMT7(session.created_at)}
                         </td>
                       </tr>
                     ))}

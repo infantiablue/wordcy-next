@@ -99,6 +99,11 @@ export async function GET(request) {
       )
     }
 
+    // Parse limit from query params (default: 10, max: 50)
+    const { searchParams } = new URL(request.url)
+    const requestedLimit = parseInt(searchParams.get('limit') || '10', 10)
+    const limit = Math.min(Math.max(requestedLimit, 1), 50)
+
     const serviceSupabase = createServiceClient()
 
     // Get recent crawling sessions
@@ -106,7 +111,7 @@ export async function GET(request) {
       .from('crawling_sessions')
       .select('*')
       .order('created_at', { ascending: false })
-      .limit(20)
+      .limit(limit)
 
     if (error) {
       console.error('Error fetching crawling sessions:', error)
