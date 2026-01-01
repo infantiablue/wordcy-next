@@ -5,7 +5,7 @@ import { useToast } from "@/hooks/useToast";
 import { isAdmin } from "@/lib/admin";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export default function CrawlerPage() {
 	const { user, supabase } = useAuth();
@@ -40,6 +40,18 @@ export default function CrawlerPage() {
 	const [uploadingCover, setUploadingCover] = useState(false);
 	const [duplicateInfo, setDuplicateInfo] = useState(null);
 
+	const fetchCrawlingSessions = useCallback(async (limit = sessionsLimit) => {
+		try {
+			const response = await fetch(`/api/crawler?limit=${limit}`);
+			if (response.ok) {
+				const data = await response.json();
+				setCrawlingSessions(data.sessions || []);
+			}
+		} catch (error) {
+			console.error("Error fetching crawling sessions:", error);
+		}
+	}, [sessionsLimit]);
+
 	useEffect(() => {
 		if (!user) {
 			router.push("/auth/login");
@@ -54,19 +66,7 @@ export default function CrawlerPage() {
 		setLoading(false);
 		fetchCrawlingSessions();
 		fetchExploreQuotesCount();
-	}, [user, router]);
-
-	const fetchCrawlingSessions = async (limit = sessionsLimit) => {
-		try {
-			const response = await fetch(`/api/crawler?limit=${limit}`);
-			if (response.ok) {
-				const data = await response.json();
-				setCrawlingSessions(data.sessions || []);
-			}
-		} catch (error) {
-			console.error("Error fetching crawling sessions:", error);
-		}
-	};
+	}, [user, router, fetchCrawlingSessions]);
 
 	// Handle sessions limit change
 	const handleSessionsLimitChange = (newLimit) => {

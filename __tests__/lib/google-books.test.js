@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { GoogleBooksAPI, searchBooksAutocomplete } from '@/lib/google-books'
+import { GoogleBooksAPI, searchBooksAutocomplete, convertToHttps } from '@/lib/google-books'
 
 jest.mock('axios')
 const mockedAxios = axios
@@ -204,6 +204,8 @@ describe('GoogleBooksAPI', () => {
         title: 'Test Book',
         author: 'Author 1, Author 2',
         isbn: '9781234567890',
+        isbn13: '9781234567890',
+        publicationYear: 2023,
         description: 'Test description',
         pageCount: 300,
         publishedDate: '2023',
@@ -266,22 +268,22 @@ describe('GoogleBooksAPI', () => {
 
   describe('convertToHttps', () => {
     it('should convert HTTP to HTTPS', () => {
-      const result = api.convertToHttps('http://example.com/image.jpg')
+      const result = convertToHttps('http://example.com/image.jpg')
       expect(result).toBe('https://example.com/image.jpg')
     })
 
     it('should leave HTTPS URLs unchanged', () => {
-      const result = api.convertToHttps('https://example.com/image.jpg')
+      const result = convertToHttps('https://example.com/image.jpg')
       expect(result).toBe('https://example.com/image.jpg')
     })
 
     it('should return null for null input', () => {
-      const result = api.convertToHttps(null)
+      const result = convertToHttps(null)
       expect(result).toBeNull()
     })
 
     it('should return null for undefined input', () => {
-      const result = api.convertToHttps(undefined)
+      const result = convertToHttps(undefined)
       expect(result).toBeNull()
     })
   })

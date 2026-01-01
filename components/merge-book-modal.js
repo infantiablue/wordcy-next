@@ -3,44 +3,10 @@
 import { useState } from 'react'
 import Image from 'next/image'
 
-/**
- * Modal for merging duplicate books
- * @param {Object} props
- * @param {Object} props.sourceBook - Book to merge from { id, title, author, cover_url, thumbnail_url, quoteCount }
- * @param {Object} props.targetBook - Book to merge into { id, title, author, cover_url, thumbnail_url, quoteCount }
- * @param {string} props.recommendedId - ID of the recommended target book
- * @param {Function} props.onMerge - Callback when merge is confirmed (sourceBookId, targetBookId, keepSourceCover)
- * @param {Function} props.onClose - Callback to close the modal
- * @param {boolean} props.loading - Whether merge is in progress
- */
-export default function MergeBookModal({
-  sourceBook,
-  targetBook,
-  recommendedId,
-  onMerge,
-  onClose,
-  loading = false
-}) {
-  // Allow user to swap source/target
-  const [source, setSource] = useState(sourceBook)
-  const [target, setTarget] = useState(targetBook)
-  const [selectedCover, setSelectedCover] = useState('target') // 'source' or 'target'
+const getBookCover = (book) => book.thumbnail_url || book.cover_url
 
-  const handleSwap = () => {
-    const temp = source
-    setSource(target)
-    setTarget(temp)
-    // Reset cover selection to new target
-    setSelectedCover('target')
-  }
-
-  const handleMerge = () => {
-    onMerge(source.id, target.id, selectedCover === 'source')
-  }
-
-  const getBookCover = (book) => book.thumbnail_url || book.cover_url
-
-  const BookCard = ({ book, label, isRecommended, coverSelectable, coverSelected, onCoverSelect }) => (
+function BookCard({ book, label, isRecommended, coverSelectable, coverSelected, onCoverSelect }) {
+  return (
     <div className="flex-1">
       <div className="text-center mb-3">
         <span className={`text-sm font-medium ${
@@ -112,6 +78,42 @@ export default function MergeBookModal({
       </div>
     </div>
   )
+}
+
+/**
+ * Modal for merging duplicate books
+ * @param {Object} props
+ * @param {Object} props.sourceBook - Book to merge from { id, title, author, cover_url, thumbnail_url, quoteCount }
+ * @param {Object} props.targetBook - Book to merge into { id, title, author, cover_url, thumbnail_url, quoteCount }
+ * @param {string} props.recommendedId - ID of the recommended target book
+ * @param {Function} props.onMerge - Callback when merge is confirmed (sourceBookId, targetBookId, keepSourceCover)
+ * @param {Function} props.onClose - Callback to close the modal
+ * @param {boolean} props.loading - Whether merge is in progress
+ */
+export default function MergeBookModal({
+  sourceBook,
+  targetBook,
+  recommendedId,
+  onMerge,
+  onClose,
+  loading = false
+}) {
+  // Allow user to swap source/target
+  const [source, setSource] = useState(sourceBook)
+  const [target, setTarget] = useState(targetBook)
+  const [selectedCover, setSelectedCover] = useState('target') // 'source' or 'target'
+
+  const handleSwap = () => {
+    const temp = source
+    setSource(target)
+    setTarget(temp)
+    // Reset cover selection to new target
+    setSelectedCover('target')
+  }
+
+  const handleMerge = () => {
+    onMerge(source.id, target.id, selectedCover === 'source')
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
