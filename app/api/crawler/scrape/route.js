@@ -86,10 +86,12 @@ export async function POST(request) {
               book_cover_url: bookData.coverImageUrl || bookMetadata?.coverImageUrl || null,
               category: 'general', // Default category since it's still required by DB
               goodreads_book_id: goodreadsBookId,
-              isbn: bookData.isbn || bookMetadata?.isbn || null,
+              // Prefer form data (which may include user edits), fallback to scraped metadata
+              isbn: bookData.isbn13 || bookData.isbn || bookMetadata?.isbn || null,
               page_number: quote.page_number || null,
               rating: quote.rating || null,
-              publication_year: bookMetadata?.publicationYear || null
+              // Use form data first (user may have edited), then scraped metadata
+              publication_year: bookData.publicationYear || bookMetadata?.publicationYear || null
             })
 
           if (insertError) {

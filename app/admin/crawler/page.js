@@ -18,6 +18,10 @@ export default function CrawlerPage() {
     bookTitle: '',
     author: '',
     isbn: '',
+    isbn13: '',
+    publicationYear: '',
+    pageCount: '',
+    publisher: '',
     goodreadsLink: '',
     coverImage: null,
     options: {
@@ -167,15 +171,28 @@ export default function CrawlerPage() {
       const data = await response.json()
       
       if (data.success && data.metadata) {
-        // Auto-populate the form with scraped data
+        // Auto-populate the form with scraped data (including new ISBN and publication fields)
         setCrawlerForm(prev => ({
           ...prev,
           bookTitle: data.metadata.bookTitle || prev.bookTitle,
           author: data.metadata.author || prev.author,
           isbn: data.metadata.isbn || prev.isbn,
+          isbn13: data.metadata.isbn13 || prev.isbn13,
+          publicationYear: data.metadata.publicationYear ? String(data.metadata.publicationYear) : prev.publicationYear,
+          pageCount: data.metadata.pageCount ? String(data.metadata.pageCount) : prev.pageCount,
+          publisher: data.metadata.publisher || prev.publisher,
         }))
-        
-        setCrawlerMessage(`✅ Book found: "${data.metadata.bookTitle}" by ${data.metadata.author}`)
+
+        // Build a more informative message with the new data
+        let message = `✅ Book found: "${data.metadata.bookTitle}" by ${data.metadata.author}`
+        const details = []
+        if (data.metadata.isbn13) details.push(`ISBN-13: ${data.metadata.isbn13}`)
+        else if (data.metadata.isbn) details.push(`ISBN: ${data.metadata.isbn}`)
+        if (data.metadata.publicationYear) details.push(`Published: ${data.metadata.publicationYear}`)
+        if (data.metadata.pageCount) details.push(`${data.metadata.pageCount} pages`)
+        if (details.length > 0) message += ` (${details.join(', ')})`
+
+        setCrawlerMessage(message)
       } else {
         throw new Error('No metadata found')
       }
@@ -294,7 +311,11 @@ export default function CrawlerPage() {
           bookData: {
             bookTitle: crawlerForm.bookTitle,
             author: crawlerForm.author,
-            isbn: crawlerForm.isbn,
+            isbn: crawlerForm.isbn13 || crawlerForm.isbn, // Prefer ISBN-13
+            isbn13: crawlerForm.isbn13,
+            publicationYear: crawlerForm.publicationYear ? parseInt(crawlerForm.publicationYear) : null,
+            pageCount: crawlerForm.pageCount ? parseInt(crawlerForm.pageCount) : null,
+            publisher: crawlerForm.publisher || null,
             coverImageUrl: uploadedCoverUrl,
             options: crawlerForm.options
           }
@@ -316,6 +337,10 @@ export default function CrawlerPage() {
         bookTitle: '',
         author: '',
         isbn: '',
+        isbn13: '',
+        publicationYear: '',
+        pageCount: '',
+        publisher: '',
         goodreadsLink: '',
         coverImage: null,
         options: {
@@ -466,10 +491,26 @@ export default function CrawlerPage() {
                   )}
                 </div>
 
-                {/* ISBN */}
-                <div className="md:col-span-2">
+                {/* ISBN-13 (auto-fetched) */}
+                <div>
+                  <label htmlFor="isbn13" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    ISBN-13 (Auto-fetched)
+                  </label>
+                  <input
+                    type="text"
+                    id="isbn13"
+                    value={crawlerForm.isbn13}
+                    onChange={(e) => handleCrawlerFormChange('isbn13', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Will be auto-filled from Goodreads"
+                    disabled={crawlerLoading}
+                  />
+                </div>
+
+                {/* ISBN-10 (fallback) */}
+                <div>
                   <label htmlFor="isbn" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    ISBN
+                    ISBN-10
                   </label>
                   <input
                     type="text"
@@ -477,7 +518,58 @@ export default function CrawlerPage() {
                     value={crawlerForm.isbn}
                     onChange={(e) => handleCrawlerFormChange('isbn', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Enter ISBN (optional)"
+                    placeholder="ISBN-10 (optional)"
+                    disabled={crawlerLoading}
+                  />
+                </div>
+
+                {/* Publication Year */}
+                <div>
+                  <label htmlFor="publicationYear" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Publication Year
+                  </label>
+                  <input
+                    type="number"
+                    id="publicationYear"
+                    value={crawlerForm.publicationYear}
+                    onChange={(e) => handleCrawlerFormChange('publicationYear', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="e.g., 2010"
+                    min="1000"
+                    max="2100"
+                    disabled={crawlerLoading}
+                  />
+                </div>
+
+                {/* Page Count */}
+                <div>
+                  <label htmlFor="pageCount" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Page Count
+                  </label>
+                  <input
+                    type="number"
+                    id="pageCount"
+                    value={crawlerForm.pageCount}
+                    onChange={(e) => handleCrawlerFormChange('pageCount', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="e.g., 279"
+                    min="1"
+                    disabled={crawlerLoading}
+                  />
+                </div>
+
+                {/* Publisher */}
+                <div className="md:col-span-2">
+                  <label htmlFor="publisher" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Publisher
+                  </label>
+                  <input
+                    type="text"
+                    id="publisher"
+                    value={crawlerForm.publisher}
+                    onChange={(e) => handleCrawlerFormChange('publisher', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Publisher name (optional)"
                     disabled={crawlerLoading}
                   />
                 </div>

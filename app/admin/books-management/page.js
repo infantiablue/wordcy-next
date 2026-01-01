@@ -81,6 +81,16 @@ export default function BooksManagementPage() {
 
       if (error) {
         console.error('Error updating book:', error)
+        // Handle specific constraint violations
+        if (error.code === '23505') {
+          if (error.message.includes('isbn')) {
+            showError('This ISBN is already used by another book')
+          } else {
+            showError('A book with these details already exists')
+          }
+        } else {
+          showError('Failed to update book')
+        }
         return false
       }
 
@@ -146,24 +156,30 @@ export default function BooksManagementPage() {
       title: book.title,
       author: book.author,
       isbn: book.isbn,
+      isbn_13: book.isbn_13 || '',
+      publication_year: book.publication_year || '',
+      page_count: book.page_count || '',
+      publisher: book.publisher || '',
       cover_url: book.cover_url || book.book_cover_url || book.thumbnail_url,
-      thumbnail_url: book.thumbnail_url,
-      publication_year: book.publication_year,
-      description: book.description
+      thumbnail_url: book.thumbnail_url
     })
   }
 
   const handleBookSave = async () => {
     if (!editingBook) return
 
+    // Update columns in the books table (including new metadata fields)
+    // Convert empty strings to null to avoid unique constraint issues
     const success = await updateBook(editingBook.id, {
-      title: editingBook.title,
-      author: editingBook.author,
-      isbn: editingBook.isbn,
+      title: editingBook.title.trim(),
+      author: editingBook.author.trim(),
+      isbn: editingBook.isbn?.trim() || null,
+      isbn_13: editingBook.isbn_13?.trim() || null,
+      publication_year: editingBook.publication_year ? parseInt(editingBook.publication_year) : null,
+      page_count: editingBook.page_count ? parseInt(editingBook.page_count) : null,
+      publisher: editingBook.publisher?.trim() || null,
       cover_url: editingBook.cover_url,
-      thumbnail_url: editingBook.thumbnail_url,
-      publication_year: editingBook.publication_year,
-      description: editingBook.description
+      thumbnail_url: editingBook.thumbnail_url
     }, 'Book updated successfully!')
 
     if (success) {
@@ -349,7 +365,7 @@ export default function BooksManagementPage() {
                     <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Cover</th>
                     <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Title</th>
                     <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Author</th>
-                    <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">ISBN</th>
+                    <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">ISBN-13</th>
                     <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Quotes</th>
                     <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Actions</th>
                   </tr>
@@ -397,7 +413,9 @@ export default function BooksManagementPage() {
                         )}
                       </td>
                       <td className="py-3 px-2 text-gray-900 dark:text-white">{book.author}</td>
-                      <td className="py-3 px-2 text-gray-900 dark:text-white">{book.isbn || 'N/A'}</td>
+                      <td className="py-3 px-2 text-gray-900 dark:text-white text-sm">
+                        {book.isbn_13 || book.isbn || <span className="text-gray-400">N/A</span>}
+                      </td>
                       <td className="py-3 px-2">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                           book.quoteCount === 0 
@@ -476,40 +494,75 @@ export default function BooksManagementPage() {
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        ISBN
-                      </label>
-                      <input
-                        type="text"
-                        value={editingBook.isbn || ''}
-                        onChange={(e) => setEditingBook({ ...editingBook, isbn: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
+                    {/* ISBN Fields */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          ISBN-13
+                        </label>
+                        <input
+                          type="text"
+                          value={editingBook.isbn_13 || ''}
+                          onChange={(e) => setEditingBook({ ...editingBook, isbn_13: e.target.value })}
+                          placeholder="978-..."
+                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          ISBN-10
+                        </label>
+                        <input
+                          type="text"
+                          value={editingBook.isbn || ''}
+                          onChange={(e) => setEditingBook({ ...editingBook, isbn: e.target.value })}
+                          placeholder="Optional"
+                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                      </div>
                     </div>
 
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Publication Year
-                      </label>
-                      <input
-                        type="number"
-                        value={editingBook.publication_year || ''}
-                        onChange={(e) => setEditingBook({ ...editingBook, publication_year: parseInt(e.target.value) || null })}
-                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Description
-                      </label>
-                      <textarea
-                        value={editingBook.description || ''}
-                        onChange={(e) => setEditingBook({ ...editingBook, description: e.target.value })}
-                        rows={3}
-                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
+                    {/* Publication Details */}
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Publication Year
+                        </label>
+                        <input
+                          type="number"
+                          value={editingBook.publication_year || ''}
+                          onChange={(e) => setEditingBook({ ...editingBook, publication_year: e.target.value })}
+                          placeholder="2024"
+                          min="1000"
+                          max="2100"
+                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Page Count
+                        </label>
+                        <input
+                          type="number"
+                          value={editingBook.page_count || ''}
+                          onChange={(e) => setEditingBook({ ...editingBook, page_count: e.target.value })}
+                          placeholder="Optional"
+                          min="1"
+                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Publisher
+                        </label>
+                        <input
+                          type="text"
+                          value={editingBook.publisher || ''}
+                          onChange={(e) => setEditingBook({ ...editingBook, publisher: e.target.value })}
+                          placeholder="Optional"
+                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                      </div>
                     </div>
 
                     <div>

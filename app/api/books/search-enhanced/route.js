@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { convertToHttps, extractISBN, extractPublicationYear } from '@/lib/google-books'
 
 const GOOGLE_BOOKS_API_BASE = 'https://www.googleapis.com/books/v1'
 
-// Convert HTTP URLs to HTTPS for better security and compatibility
-function convertToHttps(url) {
-  if (!url) return null
-  return url.replace(/^http:\/\//, 'https://')
+/**
+ * Escape special characters for Postgres ilike patterns
+ * Escapes: % _ \
+ * Preserves: ' " (quotes are handled by Supabase parameterization)
+ */
+function sanitizeIlikePattern(input) {
+  return input.replace(/[%_\\]/g, '\\$&')
 }
 
 export async function GET(request) {
@@ -28,13 +32,14 @@ export async function GET(request) {
   try {
     const results = []
     const searchQuery = query.toLowerCase()
+    const sanitizedQuery = sanitizeIlikePattern(searchQuery)
 
     // 1. Priority 1: User's saved books (if userId provided)
     if (userId) {
       const { data: userBooks, error: userBooksError } = await supabase
         .from('books')
-        .select('*')
-        .or(`title.ilike.%${searchQuery}%,author.ilike.%${searchQuery}%`)
+        .select('id, title, author, isbn, isbn_13, publication_year, page_count, publisher, cover_url, thumbnail_url, google_books_id')
+        .or(`title.ilike.%${sanitizedQuery}%,author.ilike.%${sanitizedQuery}%`)
         .limit(maxResults)
 
       if (!userBooksError && userBooks) {
@@ -48,6 +53,10 @@ export async function GET(request) {
               title: book.title,
               author: book.author,
               isbn: book.isbn,
+              isbn13: book.isbn_13,
+              publicationYear: book.publication_year,
+              pageCount: book.page_count,
+              publisher: book.publisher,
               coverUrl: convertToHttps(book.cover_url),
               thumbnailUrl: convertToHttps(book.thumbnail_url),
               source: 'user_collection'
@@ -63,8 +72,8 @@ export async function GET(request) {
       
       const { data: crawledBooks, error: crawledError } = await supabase
         .from('crawled_quotes')
-        .select('book_title, author, book_cover_url, isbn, goodreads_book_id')
-        .or(`book_title.ilike.%${searchQuery}%,author.ilike.%${searchQuery}%`)
+        .select('book_title, author, book_cover_url, isbn, goodreads_book_id, publication_year')
+        .or(`book_title.ilike.%${sanitizedQuery}%,author.ilike.%${sanitizedQuery}%`)
         .limit(remainingSlots * 2) // Get more to account for duplicates
 
       if (!crawledError && crawledBooks) {
@@ -89,6 +98,8 @@ export async function GET(request) {
                 title: book.book_title,
                 author: book.author,
                 isbn: book.isbn,
+                isbn13: book.isbn, // crawled_quotes stores ISBN-13 in isbn field
+                publicationYear: book.publication_year,
                 coverUrl: convertToHttps(book.book_cover_url),
                 thumbnailUrl: convertToHttps(book.book_cover_url),
                 source: 'explore_collection'
@@ -129,14 +140,10 @@ export async function GET(request) {
           googleBooks.forEach(item => {
             const volumeInfo = item.volumeInfo || {}
             const imageLinks = volumeInfo.imageLinks || {}
-            
-            // Extract ISBN
-            let isbn = null
-            if (volumeInfo.industryIdentifiers) {
-              const isbn13 = volumeInfo.industryIdentifiers.find(id => id.type === 'ISBN_13')
-              const isbn10 = volumeInfo.industryIdentifiers.find(id => id.type === 'ISBN_10')
-              isbn = isbn13?.identifier || isbn10?.identifier
-            }
+
+            // Use shared utility functions
+            const { isbn, isbn13 } = extractISBN(volumeInfo.industryIdentifiers)
+            const publicationYear = extractPublicationYear(volumeInfo.publishedDate)
 
             results.push({
               value: `google-book-${item.id}`,
@@ -145,11 +152,13 @@ export async function GET(request) {
                 googleBooksId: item.id,
                 title: volumeInfo.title || 'Unknown Title',
                 author: volumeInfo.authors ? volumeInfo.authors.join(', ') : 'Unknown Author',
-                isbn: isbn,
-                description: volumeInfo.description,
+                isbn,
+                isbn13,
+                publicationYear,
                 pageCount: volumeInfo.pageCount,
-                publishedDate: volumeInfo.publishedDate,
                 publisher: volumeInfo.publisher,
+                description: volumeInfo.description,
+                publishedDate: volumeInfo.publishedDate,
                 coverUrl: convertToHttps(imageLinks.large || imageLinks.medium || imageLinks.small),
                 thumbnailUrl: convertToHttps(imageLinks.thumbnail || imageLinks.smallThumbnail),
                 categories: volumeInfo.categories || [],

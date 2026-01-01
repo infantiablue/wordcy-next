@@ -34,28 +34,74 @@ export async function POST(request) {
     }
 
     try {
-      // Extract book metadata from Goodreads
+      // Step 1: Fetch the work/quotes page to get title, author, cover, and book/show link
+      const response = await fetch(goodreadsLink, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+        }
+      })
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch Goodreads page: ${response.status}`)
+      }
+
+      const quotesPageHtml = await response.text()
+
+      // Extract book metadata from work/quotes page
       const metadataResult = await scraper.scrapeBookMetadata(goodreadsLink)
-      
+
       if (!metadataResult.success) {
         throw new Error('Failed to scrape book metadata')
       }
 
-      // Return the extracted metadata
+      // Step 2: Find the book/show URL from the quotes page
+      const bookShowUrl = scraper.extractBookShowUrl(quotesPageHtml)
+
+      // Step 3: If we found a book/show URL, fetch additional details (ISBN, publication year, etc.)
+      let bookDetails = {
+        isbn13: null,
+        isbn10: null,
+        publicationYear: metadataResult.publicationYear || null,
+        pageCount: metadataResult.pageCount || null,
+        publisher: null
+      }
+
+      if (bookShowUrl) {
+        console.log('Found book/show URL:', bookShowUrl)
+        const detailsResult = await scraper.scrapeBookDetails(bookShowUrl)
+        if (detailsResult.success) {
+          bookDetails = {
+            isbn13: detailsResult.isbn13 || null,
+            isbn10: detailsResult.isbn10 || null,
+            publicationYear: detailsResult.publicationYear || metadataResult.publicationYear || null,
+            pageCount: detailsResult.pageCount || metadataResult.pageCount || null,
+            publisher: detailsResult.publisher || null
+          }
+        }
+      }
+
+      // Return the combined metadata
       return NextResponse.json({
         success: true,
         metadata: {
           bookTitle: metadataResult.title || 'Unknown Title',
           author: metadataResult.author || 'Unknown Author',
-          isbn: metadataResult.isbn || null,
-          publicationYear: metadataResult.publicationYear || null,
+          // Prefer ISBN-13, fall back to ISBN-10, then to any existing ISBN
+          isbn: bookDetails.isbn13 || bookDetails.isbn10 || metadataResult.isbn || null,
+          isbn13: bookDetails.isbn13 || null,
+          isbn10: bookDetails.isbn10 || null,
+          publicationYear: bookDetails.publicationYear || null,
           averageRating: metadataResult.averageRating || null,
           ratingsCount: metadataResult.ratingsCount || null,
           coverImageUrl: metadataResult.coverImageUrl || null,
           description: metadataResult.description || '',
           genres: metadataResult.genres || [],
-          pageCount: metadataResult.pageCount || null,
-          goodreadsBookId: scraper.extractBookId(goodreadsLink)
+          pageCount: bookDetails.pageCount || null,
+          publisher: bookDetails.publisher || null,
+          goodreadsBookId: scraper.extractBookId(goodreadsLink),
+          bookShowUrl: bookShowUrl || null
         }
       })
 

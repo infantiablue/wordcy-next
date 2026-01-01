@@ -9,6 +9,20 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 
+// Initial state for book data - used in multiple places
+const INITIAL_BOOK_DATA = {
+  title: '',
+  author: '',
+  coverUrl: '',
+  thumbnailUrl: '',
+  googleBooksId: '',
+  isbn: '',
+  isbn13: '',
+  publicationYear: '',
+  pageCount: '',
+  publisher: ''
+}
+
 export default function NewQuotePage() {
   const { user, supabase } = useAuth()
   const { showSuccess, showError } = useToast()
@@ -21,14 +35,7 @@ export default function NewQuotePage() {
     pageNumber: '',
     isPublic: true
   })
-  const [bookData, setBookData] = useState({
-    title: '',
-    author: '',
-    coverUrl: '',
-    thumbnailUrl: '',
-    googleBooksId: '',
-    isbn: ''
-  })
+  const [bookData, setBookData] = useState(INITIAL_BOOK_DATA)
   const [bookSearchQuery, setBookSearchQuery] = useState('')
   const [bookSuggestions, setBookSuggestions] = useState([])
   const [showSuggestions, setShowSuggestions] = useState(false)
@@ -66,7 +73,11 @@ export default function NewQuotePage() {
               coverUrl: book.cover_url || '',
               thumbnailUrl: book.thumbnail_url || '',
               googleBooksId: book.google_books_id || '',
-              isbn: book.isbn || ''
+              isbn: book.isbn || '',
+              isbn13: book.isbn_13 || '',
+              publicationYear: book.publication_year || '',
+              pageCount: book.page_count || '',
+              publisher: book.publisher || ''
             })
             
             // Switch to search mode (not manual entry) to show the book as selected
@@ -186,7 +197,12 @@ export default function NewQuotePage() {
       coverUrl: book.coverUrl || '',
       thumbnailUrl: book.thumbnailUrl || '',
       googleBooksId: book.googleBooksId || '',
-      isbn: book.isbn || ''
+      isbn: book.isbn || '',
+      // New metadata fields from search results
+      isbn13: book.isbn13 || book.isbn || '',
+      publicationYear: book.publicationYear || '',
+      pageCount: book.pageCount || '',
+      publisher: book.publisher || ''
     })
     setBookSearchQuery(suggestion.label)
     setLastSearchQuery(suggestion.label) // Update last search to prevent re-searching
@@ -195,16 +211,9 @@ export default function NewQuotePage() {
   }
 
   const handleManualBookEntry = () => {
-    setBookData({
-      title: '',
-      author: '',
-      coverUrl: '',
-      thumbnailUrl: '',
-      googleBooksId: '',
-      isbn: ''
-    })
+    setBookData(INITIAL_BOOK_DATA)
     setBookSearchQuery('')
-    setLastSearchQuery('') // Reset last search query
+    setLastSearchQuery('')
     setShowSuggestions(false)
     setUploadedCover(null)
   }
@@ -221,16 +230,9 @@ export default function NewQuotePage() {
       // Switch back to search mode - only clear if not auto-filled
       const bookId = searchParams.get('bookId')
       if (!bookId) {
-        setBookData({
-          title: '',
-          author: '',
-          coverUrl: '',
-          thumbnailUrl: '',
-          googleBooksId: '',
-          isbn: ''
-        })
+        setBookData(INITIAL_BOOK_DATA)
         setBookSearchQuery('')
-        setLastSearchQuery('') // Reset last search query
+        setLastSearchQuery('')
         setUploadedCover(null)
         setShowSuggestions(false)
       }
@@ -392,7 +394,12 @@ export default function NewQuotePage() {
             cover_url: bookData.coverUrl,
             thumbnail_url: bookData.thumbnailUrl,
             google_books_id: bookData.googleBooksId,
-            isbn: bookData.isbn
+            isbn: bookData.isbn?.trim() || null,
+            // New metadata fields
+            isbn_13: bookData.isbn13?.trim() || null,
+            publication_year: bookData.publicationYear ? parseInt(bookData.publicationYear) : null,
+            page_count: bookData.pageCount ? parseInt(bookData.pageCount) : null,
+            publisher: bookData.publisher?.trim() || null
           }])
           .select()
           .single()
