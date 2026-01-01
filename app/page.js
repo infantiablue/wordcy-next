@@ -4,6 +4,10 @@ import { OptimizedBookCover } from '@/components/optimized-masonry'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 
+// Force dynamic rendering to ensure fresh session check on every request
+// Without this, Vercel may cache the page and show stale auth state
+export const dynamic = 'force-dynamic'
+
 async function getPublicQuotes() {
   const supabase = createServiceClient()
   const limit = 5
