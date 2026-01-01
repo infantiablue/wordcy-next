@@ -2,13 +2,8 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 
 export async function middleware(request) {
-  // Redirect www to non-www (canonical domain)
-  const host = request.headers.get('host')
-  if (host === 'www.wordcy.com') {
-    const url = request.nextUrl.clone()
-    url.host = 'wordcy.com'
-    return NextResponse.redirect(url, { status: 301 })
-  }
+  // Note: www → non-www redirect is handled by vercel.json at the edge (faster)
+  // This middleware focuses on Supabase session refresh
 
   let supabaseResponse = NextResponse.next({ request })
 
