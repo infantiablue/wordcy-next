@@ -67,11 +67,11 @@ const StaticHeroContent = () => (
 
 export default async function Home() {
   // Server-side auth check and redirect
+  // IMPORTANT: Use getUser() not getSession() - getUser() validates the JWT
+  // getSession() only reads cookies without validation and can return stale data
   const supabase = await createServerSupabase()
-  const {
-    data: { session },
-  } = await supabase.auth.getSession()
-  if (session?.user) {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (user) {
     redirect('/dashboard')
   }
 
