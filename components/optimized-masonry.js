@@ -4,6 +4,12 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import Image from 'next/image'
 import DefaultBookCover from '@/components/default-book-cover'
 
+// Count words in quote content
+const getWordCount = (content) => {
+  if (!content) return 0
+  return content.trim().split(/\s+/).filter(Boolean).length
+}
+
 // Skeleton loading component for smooth initial render
 const QuoteSkeleton = () => (
   <div className="break-inside-avoid mb-6 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden animate-pulse">
@@ -284,7 +290,9 @@ export const OptimizedMasonry = ({
                             Page {quote.page_number}
                           </span>
                         )}
-                        
+                        <span className="text-sm text-gray-500 dark:text-gray-500">
+                          {getWordCount(quote.content)} words
+                        </span>
                         <div className="flex items-center space-x-1">
                           {quote.is_public ? (
                             <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
