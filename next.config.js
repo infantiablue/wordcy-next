@@ -10,6 +10,7 @@ const buildCSP = () => {
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       font-src 'self' https://fonts.gstatic.com data:;
       img-src 'self' data: blob: https:;
+      media-src 'self' https://storage.googleapis.com https://*.supabase.co;
       connect-src 'self' https://*.supabase.co wss://*.supabase.co https://apis.google.com https://books.googleapis.com https://www.googleapis.com;
       frame-src 'self' https://accounts.google.com;
     `.replace(/\s+/g, ' ').trim()
@@ -24,6 +25,7 @@ const buildCSP = () => {
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     font-src 'self' https://fonts.gstatic.com data:;
     img-src 'self' data: blob: https:;
+    media-src 'self' https://storage.googleapis.com https://*.supabase.co;
     connect-src 'self' https://*.supabase.co wss://*.supabase.co https://apis.google.com https://books.googleapis.com https://www.googleapis.com;
     frame-src 'self' https://accounts.google.com;
     form-action 'self';
@@ -85,6 +87,11 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'picsum.photos',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
         pathname: '/**',
       },
     ],

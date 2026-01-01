@@ -10,28 +10,32 @@ import { useEffect, useRef, useState } from "react";
 export default function Navigation() {
 	const { user, profile, supabase } = useAuth();
 	const pathname = usePathname();
-	const [isMenuOpen, setIsMenuOpen] = useState(false);
+	const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+	const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 	const userMenuButtonRef = useRef(null);
 	const userMenuRef = useRef(null);
 
-	// Close menu on Escape and when focus leaves menu area
+	// Close menus on Escape
 	useEffect(() => {
 		function onKeyDown(e) {
-			if (e.key === 'Escape') setIsMenuOpen(false);
+			if (e.key === 'Escape') {
+				setIsUserMenuOpen(false);
+				setIsMobileMenuOpen(false);
+			}
 		}
-		if (isMenuOpen) {
+		if (isUserMenuOpen || isMobileMenuOpen) {
 			document.addEventListener('keydown', onKeyDown);
 		} else {
 			document.removeEventListener('keydown', onKeyDown);
 		}
 		return () => document.removeEventListener('keydown', onKeyDown);
-	}, [isMenuOpen]);
+	}, [isUserMenuOpen, isMobileMenuOpen]);
 
 	useEffect(() => {
-		if (!isMenuOpen) return;
+		if (!isUserMenuOpen) return;
 		const firstItem = userMenuRef.current?.querySelector('[role="menuitem"]');
 		firstItem?.focus?.();
-	}, [isMenuOpen]);
+	}, [isUserMenuOpen]);
 
 	const handleSignOut = async () => {
 		if (supabase) {
@@ -114,14 +118,24 @@ export default function Navigation() {
 								</svg>
 								<span>Explore</span>
 							</Link>
-							
+
 							<Link
 								href='/auth/login'
 								className='bg-gradient-to-r from-blue-600 to-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:from-blue-700 hover:to-purple-700 transition-all duration-200 shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-105'
 							>
 								Sign In
 							</Link>
-							
+
+							<Link
+								href='/zen'
+								title='Zen Mode - Immersive Quote Reading'
+								className='p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all duration-200'
+							>
+								<svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z' />
+								</svg>
+							</Link>
+
 							<ThemeToggle />
 						</div>
 					</div>
@@ -189,6 +203,16 @@ export default function Navigation() {
 
 					{/* Right Side Actions */}
 					<div className='flex items-center space-x-3'>
+						{/* Zen Mode */}
+						<Link
+							href='/zen'
+							title='Zen Mode - Immersive Quote Reading'
+							className='p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all duration-200'
+						>
+							<svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+								<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z' />
+							</svg>
+						</Link>
 						{/* Theme Toggle */}
 						<ThemeToggle />
 						{/* Add Quote Button */}
@@ -207,9 +231,12 @@ export default function Navigation() {
 					<button
 						id='user-menu-button'
 						ref={userMenuButtonRef}
-						onClick={() => setIsMenuOpen(!isMenuOpen)}
+						onClick={() => {
+							setIsUserMenuOpen(!isUserMenuOpen);
+							setIsMobileMenuOpen(false);
+						}}
 						aria-haspopup='menu'
-						aria-expanded={isMenuOpen}
+						aria-expanded={isUserMenuOpen}
 						aria-controls='user-menu'
 						className='flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200'
 					>
@@ -236,7 +263,7 @@ export default function Navigation() {
 							</button>
 
 							{/* Dropdown Menu */}
-						{isMenuOpen && (
+						{isUserMenuOpen && (
 							<div
 								id='user-menu'
 								ref={userMenuRef}
@@ -255,7 +282,7 @@ export default function Navigation() {
 										role='menuitem'
 										tabIndex={0}
 										className='flex items-center px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-gray-700 transition-colors'
-										onClick={() => setIsMenuOpen(false)}
+										onClick={() => setIsUserMenuOpen(false)}
 									>
 										<svg className='w-4 h-4 mr-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 											<path
@@ -271,7 +298,7 @@ export default function Navigation() {
 									<button
 										onClick={() => {
 											handleSignOut();
-											setIsMenuOpen(false);
+											setIsUserMenuOpen(false);
 										}}
 										role='menuitem'
 										tabIndex={0}
@@ -294,8 +321,11 @@ export default function Navigation() {
 						{/* Mobile Menu Button */}
 					<button
 						aria-controls='mobile-menu'
-						aria-expanded={isMenuOpen}
-						onClick={() => setIsMenuOpen(!isMenuOpen)}
+						aria-expanded={isMobileMenuOpen}
+						onClick={() => {
+							setIsMobileMenuOpen(!isMobileMenuOpen);
+							setIsUserMenuOpen(false);
+						}}
 						className='lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200'
 					>
 							<svg className='w-6 h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -306,7 +336,7 @@ export default function Navigation() {
 				</div>
 
 				{/* Mobile Navigation */}
-				{isMenuOpen && (
+				{isMobileMenuOpen && (
 					<div id='mobile-menu' className='lg:hidden border-t border-slate-200 dark:border-gray-700 py-4'>
 						<div className='space-y-2'>
 							{navItems.map((item) => (
@@ -322,7 +352,7 @@ export default function Navigation() {
 											? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
 											: "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800"
 									}`}
-									onClick={() => setIsMenuOpen(false)}
+									onClick={() => setIsMobileMenuOpen(false)}
 								>
 									<svg className='w-5 h-5 mr-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 										<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d={item.icon} />
@@ -335,7 +365,7 @@ export default function Navigation() {
 							<Link
 								href='/quotes/new'
 								className='flex items-center px-4 py-3 rounded-lg text-base font-medium bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 transition-all duration-200 shadow-lg shadow-blue-500/25'
-								onClick={() => setIsMenuOpen(false)}
+								onClick={() => setIsMobileMenuOpen(false)}
 							>
 								<svg className='w-5 h-5 mr-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 4v16m8-8H4' />

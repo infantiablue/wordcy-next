@@ -1,0 +1,13 @@
+import Navigation from "@/components/navigation";
+
+export default function MainLayout({ children }) {
+	return (
+		<div className='min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 transition-theme'>
+			<div className="absolute inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))] dark:[mask-image:linear-gradient(180deg,rgba(255,255,255,0.1),rgba(255,255,255,0))]"></div>
+			<div className='relative'>
+				<Navigation />
+				<main className='relative z-10'>{children}</main>
+			</div>
+		</div>
+	);
+}
