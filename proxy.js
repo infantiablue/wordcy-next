@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 
-export async function middleware(request) {
+export async function proxy(request) {
   // Note: www → non-www redirect is handled by vercel.json at the edge (faster)
   // This middleware focuses on Supabase session refresh
 
