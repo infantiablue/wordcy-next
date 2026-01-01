@@ -2,19 +2,43 @@
 
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/components/auth-provider'
+import { useToast } from '@/hooks/useToast'
 import Link from 'next/link'
 import Image from 'next/image'
+import MergeBookModal from '@/components/merge-book-modal'
 
 export default function BooksPage() {
   const { user, supabase } = useAuth()
+  const { showSuccess, showError } = useToast()
   const [books, setBooksWithQuotes] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [filteredBooks, setFilteredBooks] = useState([])
 
+  // Duplicate detection state
+  const [duplicateGroups, setDuplicateGroups] = useState([])
+  const [dismissedDuplicates, setDismissedDuplicates] = useState([])
+  const [showMergeModal, setShowMergeModal] = useState(false)
+  const [mergeBooks, setMergeBooks] = useState({ source: null, target: null, recommended: null })
+  const [merging, setMerging] = useState(false)
+
+  // Load dismissed duplicates from localStorage
+  useEffect(() => {
+    const dismissed = localStorage.getItem('dismissedDuplicates')
+    if (dismissed) {
+      try {
+        setDismissedDuplicates(JSON.parse(dismissed))
+      } catch {
+        // Invalid JSON, reset
+        localStorage.removeItem('dismissedDuplicates')
+      }
+    }
+  }, [])
+
   useEffect(() => {
     if (user && supabase) {
       fetchBooksWithQuotes()
+      fetchDuplicates()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, supabase])
@@ -49,19 +73,11 @@ export default function BooksPage() {
         return
       }
 
-      // Group quotes by book and count them
-      const booksWithQuoteCounts = data.reduce((acc, item) => {
-        const existingBook = acc.find(book => book.id === item.id)
-        if (existingBook) {
-          existingBook.quoteCount += 1
-        } else {
-          acc.push({
-            ...item,
-            quoteCount: 1
-          })
-        }
-        return acc
-      }, [])
+      // Count quotes per book (Supabase returns nested quotes array)
+      const booksWithQuoteCounts = data.map(book => ({
+        ...book,
+        quoteCount: book.quotes?.length || 0
+      }))
 
       // Sort by quote count (descending) then by title
       booksWithQuoteCounts.sort((a, b) => {
@@ -76,6 +92,82 @@ export default function BooksPage() {
       console.error('Error fetching books:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchDuplicates = async () => {
+    try {
+      const response = await fetch('/api/books/duplicates')
+      if (!response.ok) return
+
+      const data = await response.json()
+      setDuplicateGroups(data.groups || [])
+    } catch (error) {
+      console.error('Error fetching duplicates:', error)
+    }
+  }
+
+  // Create a key for a duplicate group for dismissal tracking
+  const getDuplicateKey = (group) => {
+    const ids = group.books.map(b => b.id).sort()
+    return ids.join('|')
+  }
+
+  // Filter out dismissed duplicates
+  const activeDuplicates = duplicateGroups.filter(
+    group => !dismissedDuplicates.includes(getDuplicateKey(group))
+  )
+
+  const dismissDuplicate = (group) => {
+    const key = getDuplicateKey(group)
+    const newDismissed = [...dismissedDuplicates, key]
+    setDismissedDuplicates(newDismissed)
+    localStorage.setItem('dismissedDuplicates', JSON.stringify(newDismissed))
+  }
+
+  const openMergeModal = (group) => {
+    const books = group.books
+    // Sort so recommended (most quotes) is the target
+    const sorted = [...books].sort((a, b) => (b.quoteCount || 0) - (a.quoteCount || 0))
+    setMergeBooks({
+      source: sorted[1] || sorted[0],
+      target: sorted[0],
+      recommended: group.recommended
+    })
+    setShowMergeModal(true)
+  }
+
+  const handleMerge = async (sourceId, targetId, keepSourceCover) => {
+    setMerging(true)
+    try {
+      const response = await fetch('/api/books/merge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sourceBookId: sourceId, targetBookId: targetId, keepSourceCover })
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        showError(data.error || 'Failed to merge books')
+        return
+      }
+
+      showSuccess(`Merged ${data.mergedQuotesCount} quote${data.mergedQuotesCount !== 1 ? 's' : ''} into "${data.targetBook.title}"`)
+
+      // Refresh data
+      setShowMergeModal(false)
+
+      // Small delay to ensure database consistency before refreshing
+      await new Promise(resolve => setTimeout(resolve, 150))
+
+      await fetchBooksWithQuotes()
+      await fetchDuplicates()
+    } catch (error) {
+      console.error('Merge error:', error)
+      showError('Failed to merge books')
+    } finally {
+      setMerging(false)
     }
   }
 
@@ -167,6 +259,85 @@ export default function BooksPage() {
                   Avg Quotes/Book
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Duplicate Detection Banner */}
+          {!loading && activeDuplicates.length > 0 && (
+            <div className="mb-8">
+              {activeDuplicates.map((group, index) => (
+                <div
+                  key={getDuplicateKey(group)}
+                  className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4 mb-3"
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start space-x-3">
+                      {/* Warning Icon */}
+                      <div className="flex-shrink-0 mt-0.5">
+                        <svg className="w-5 h-5 text-amber-600 dark:text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                      </div>
+
+                      <div>
+                        <h4 className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                          Possible duplicate found
+                        </h4>
+                        <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
+                          <strong>&ldquo;{group.books[0]?.title}&rdquo;</strong> appears {group.books.length} times in your collection.
+                          Would you like to merge them?
+                        </p>
+
+                        {/* Mini book previews */}
+                        <div className="flex items-center space-x-2 mt-3">
+                          {group.books.slice(0, 3).map((book, bookIndex) => (
+                            <div key={book.id} className="flex items-center space-x-1">
+                              {bookIndex > 0 && (
+                                <span className="text-amber-600 dark:text-amber-400 text-xs">+</span>
+                              )}
+                              <div className="relative w-8 h-12 rounded overflow-hidden shadow-sm">
+                                {book.thumbnail_url || book.cover_url ? (
+                                  <Image
+                                    src={book.thumbnail_url || book.cover_url}
+                                    alt={book.title}
+                                    fill
+                                    className="object-cover"
+                                    sizes="32px"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full bg-gray-200 dark:bg-gray-600" />
+                                )}
+                              </div>
+                              <span className="text-xs text-amber-600 dark:text-amber-400">
+                                {book.quoteCount} {book.quoteCount === 1 ? 'quote' : 'quotes'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex items-center space-x-2 ml-4">
+                      <button
+                        onClick={() => openMergeModal(group)}
+                        className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-md transition-colors"
+                      >
+                        Merge
+                      </button>
+                      <button
+                        onClick={() => dismissDuplicate(group)}
+                        className="p-1.5 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-md transition-colors"
+                        title="Dismiss"
+                      >
+                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
@@ -281,6 +452,18 @@ export default function BooksPage() {
           )}
         </div>
       </div>
+
+      {/* Merge Modal */}
+      {showMergeModal && mergeBooks.source && mergeBooks.target && (
+        <MergeBookModal
+          sourceBook={mergeBooks.source}
+          targetBook={mergeBooks.target}
+          recommendedId={mergeBooks.recommended}
+          onMerge={handleMerge}
+          onClose={() => setShowMergeModal(false)}
+          loading={merging}
+        />
+      )}
     </div>
   )
 }
