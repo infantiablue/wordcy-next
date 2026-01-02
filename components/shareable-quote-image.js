@@ -106,7 +106,8 @@ const ShareableQuoteImage = forwardRef(({ quote, book, isDark = false }, ref) =>
           </p>
           <p style={{
             fontSize: 22,
-            color: isDark ? '#606060' : '#888888',
+            fontWeight: 600,
+            color: isDark ? '#909090' : '#555555',
             margin: '24px 0 0 0',
             fontFamily: 'system-ui, sans-serif',
           }}>

@@ -113,7 +113,7 @@ export async function GET(request) {
             <p style={{ fontSize: 28, color: '#666666', margin: '8px 0 0 0', fontStyle: 'italic' }}>
               {quote.books?.title || 'Unknown Book'}
             </p>
-            <p style={{ fontSize: 22, color: '#888888', margin: '24px 0 0 0' }}>
+            <p style={{ fontSize: 22, fontWeight: 600, color: '#555555', margin: '24px 0 0 0' }}>
               wordcy.com
             </p>
           </div>
