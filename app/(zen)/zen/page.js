@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { useAuth } from '@/components/auth-provider';
-import ZenBackground from '@/components/zen/ZenBackground';
-import ZenQuoteDisplay from '@/components/zen/ZenQuoteDisplay';
-import ZenControls from '@/components/zen/ZenControls';
-import ZenAudioPlayer from '@/components/zen/ZenAudioPlayer';
+import { useAuth } from "@/components/auth-provider";
+import ZenAudioPlayer from "@/components/zen/ZenAudioPlayer";
+import ZenBackground from "@/components/zen/ZenBackground";
+import ZenControls from "@/components/zen/ZenControls";
+import ZenQuoteDisplay from "@/components/zen/ZenQuoteDisplay";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export default function ZenPage() {
 	const { user } = useAuth();
@@ -13,11 +13,11 @@ export default function ZenPage() {
 
 	// Quote state
 	const [currentQuote, setCurrentQuote] = useState(null);
-	const [quoteSource, setQuoteSource] = useState('explore'); // 'all' | 'personal' | 'explore'
+	const [quoteSource, setQuoteSource] = useState("explore"); // 'all' | 'personal' | 'explore'
 	const [isQuoteLoading, setIsQuoteLoading] = useState(true);
 
 	// Background state
-	const [backgroundMode, setBackgroundMode] = useState('gradient'); // 'gradient' | 'unsplash'
+	const [backgroundMode, setBackgroundMode] = useState("gradient"); // 'gradient' | 'unsplash'
 	const [unsplashPhoto, setUnsplashPhoto] = useState(null);
 	const [isBackgroundLoading, setIsBackgroundLoading] = useState(false);
 
@@ -26,7 +26,7 @@ export default function ZenPage() {
 
 	// Auto-play state
 	const [isAutoPlay, setIsAutoPlay] = useState(true);
-	const autoPlayInterval = 15000; // 15 seconds
+	const autoPlayInterval = 30000; // 15 seconds
 
 	// UI state
 	const [isFullscreen, setIsFullscreen] = useState(false);
@@ -36,15 +36,15 @@ export default function ZenPage() {
 
 	// Load preferences from localStorage
 	useEffect(() => {
-		const savedPrefs = localStorage.getItem('zenPreferences');
+		const savedPrefs = localStorage.getItem("zenPreferences");
 		if (savedPrefs) {
 			try {
 				const prefs = JSON.parse(savedPrefs);
 				if (prefs.backgroundMode) setBackgroundMode(prefs.backgroundMode);
 				if (prefs.quoteSource) setQuoteSource(prefs.quoteSource);
-				if (typeof prefs.isAutoPlay === 'boolean') setIsAutoPlay(prefs.isAutoPlay);
+				if (typeof prefs.isAutoPlay === "boolean") setIsAutoPlay(prefs.isAutoPlay);
 			} catch (e) {
-				console.error('Failed to parse zen preferences:', e);
+				console.error("Failed to parse zen preferences:", e);
 			}
 		}
 	}, []);
@@ -52,14 +52,17 @@ export default function ZenPage() {
 	// Save preferences to localStorage
 	useEffect(() => {
 		try {
-			localStorage.setItem('zenPreferences', JSON.stringify({
-				backgroundMode,
-				quoteSource,
-				isAutoPlay
-			}));
+			localStorage.setItem(
+				"zenPreferences",
+				JSON.stringify({
+					backgroundMode,
+					quoteSource,
+					isAutoPlay,
+				})
+			);
 		} catch (e) {
 			// localStorage may be unavailable in private browsing
-			console.error('Failed to save zen preferences:', e);
+			console.error("Failed to save zen preferences:", e);
 		}
 	}, [backgroundMode, quoteSource, isAutoPlay]);
 
@@ -67,14 +70,14 @@ export default function ZenPage() {
 	const fetchQuote = useCallback(async () => {
 		setIsQuoteLoading(true);
 		try {
-			const source = !user && quoteSource === 'personal' ? 'explore' : quoteSource;
+			const source = !user && quoteSource === "personal" ? "explore" : quoteSource;
 			const response = await fetch(`/api/zen/random-quote?source=${source}`);
 			if (response.ok) {
 				const data = await response.json();
 				setCurrentQuote(data);
 			}
 		} catch (error) {
-			console.error('Failed to fetch quote:', error);
+			console.error("Failed to fetch quote:", error);
 		} finally {
 			setIsQuoteLoading(false);
 		}
@@ -82,19 +85,19 @@ export default function ZenPage() {
 
 	// Fetch Unsplash photo
 	const fetchUnsplashPhoto = useCallback(async () => {
-		if (backgroundMode !== 'unsplash') return;
+		if (backgroundMode !== "unsplash") return;
 
 		setIsBackgroundLoading(true);
 		try {
-			const response = await fetch('/api/zen/unsplash');
+			const response = await fetch("/api/zen/unsplash");
 			if (response.ok) {
 				const data = await response.json();
 				setUnsplashPhoto(data);
 			}
 		} catch (error) {
-			console.error('Failed to fetch Unsplash photo:', error);
+			console.error("Failed to fetch Unsplash photo:", error);
 			// Fallback to gradient on error
-			setBackgroundMode('gradient');
+			setBackgroundMode("gradient");
 		} finally {
 			setIsBackgroundLoading(false);
 		}
@@ -109,7 +112,7 @@ export default function ZenPage() {
 	}, []);
 
 	useEffect(() => {
-		if (backgroundMode === 'unsplash' && !unsplashPhoto) {
+		if (backgroundMode === "unsplash" && !unsplashPhoto) {
 			fetchUnsplashPhoto();
 		}
 	}, [backgroundMode, unsplashPhoto, fetchUnsplashPhoto]);
@@ -141,7 +144,7 @@ export default function ZenPage() {
 	// Handle next quote - single function for advancing to next quote (DRY)
 	const handleNextQuote = useCallback(() => {
 		fetchQuote();
-		if (backgroundMode === 'unsplash') {
+		if (backgroundMode === "unsplash") {
 			setUnsplashPhoto(null);
 			fetchUnsplashPhoto();
 		}
@@ -172,12 +175,12 @@ export default function ZenPage() {
 			setIsFullscreen(!!document.fullscreenElement);
 		};
 
-		document.addEventListener('fullscreenchange', handleFullscreenChange);
-		document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+		document.addEventListener("fullscreenchange", handleFullscreenChange);
+		document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
 
 		return () => {
-			document.removeEventListener('fullscreenchange', handleFullscreenChange);
-			document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+			document.removeEventListener("fullscreenchange", handleFullscreenChange);
+			document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
 		};
 	}, []);
 
@@ -190,23 +193,23 @@ export default function ZenPage() {
 			resetControlsTimeout();
 
 			// Ignore shortcuts if typing in an input
-			if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+			if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
 
 			switch (e.key.toLowerCase()) {
-				case ' ':
+				case " ":
 					e.preventDefault();
-					setIsAudioPlaying(prev => !prev);
+					setIsAudioPlaying((prev) => !prev);
 					break;
-				case 'f':
+				case "f":
 					e.preventDefault();
 					toggleFullscreen();
 					break;
-				case 'n':
-				case 'arrowright':
+				case "n":
+				case "arrowright":
 					e.preventDefault();
 					handleNextQuote();
 					break;
-				case 'escape':
+				case "escape":
 					if (isFullscreen) {
 						toggleFullscreen();
 					}
@@ -214,14 +217,14 @@ export default function ZenPage() {
 			}
 		};
 
-		window.addEventListener('mousemove', handleMouseMove);
-		window.addEventListener('keydown', handleKeyDown);
+		window.addEventListener("mousemove", handleMouseMove);
+		window.addEventListener("keydown", handleKeyDown);
 
 		resetControlsTimeout();
 
 		return () => {
-			window.removeEventListener('mousemove', handleMouseMove);
-			window.removeEventListener('keydown', handleKeyDown);
+			window.removeEventListener("mousemove", handleMouseMove);
+			window.removeEventListener("keydown", handleKeyDown);
 			if (hideControlsTimeout.current) {
 				clearTimeout(hideControlsTimeout.current);
 			}
@@ -229,28 +232,21 @@ export default function ZenPage() {
 	}, [resetControlsTimeout, toggleFullscreen, handleNextQuote, isFullscreen]);
 
 	// Handle background mode change
-	const handleBackgroundModeChange = useCallback((mode) => {
-		setBackgroundMode(mode);
-		if (mode === 'unsplash' && !unsplashPhoto) {
-			fetchUnsplashPhoto();
-		}
-	}, [unsplashPhoto, fetchUnsplashPhoto]);
+	const handleBackgroundModeChange = useCallback(
+		(mode) => {
+			setBackgroundMode(mode);
+			if (mode === "unsplash" && !unsplashPhoto) {
+				fetchUnsplashPhoto();
+			}
+		},
+		[unsplashPhoto, fetchUnsplashPhoto]
+	);
 
 	return (
-		<div
-			ref={containerRef}
-			className="fixed inset-0 overflow-hidden select-none"
-		>
-			<ZenBackground
-				mode={backgroundMode}
-				unsplashPhoto={unsplashPhoto}
-				isLoading={isBackgroundLoading}
-			/>
+		<div ref={containerRef} className='fixed inset-0 overflow-hidden select-none'>
+			<ZenBackground mode={backgroundMode} unsplashPhoto={unsplashPhoto} isLoading={isBackgroundLoading} />
 
-			<ZenQuoteDisplay
-				quote={currentQuote}
-				isLoading={isQuoteLoading}
-			/>
+			<ZenQuoteDisplay quote={currentQuote} isLoading={isQuoteLoading} />
 
 			<ZenControls
 				visible={showControls}
@@ -261,32 +257,26 @@ export default function ZenPage() {
 				isFullscreen={isFullscreen}
 				onToggleFullscreen={toggleFullscreen}
 				isAudioPlaying={isAudioPlaying}
-				onToggleAudio={() => setIsAudioPlaying(prev => !prev)}
+				onToggleAudio={() => setIsAudioPlaying((prev) => !prev)}
 				isAutoPlay={isAutoPlay}
-				onToggleAutoPlay={() => setIsAutoPlay(prev => !prev)}
+				onToggleAutoPlay={() => setIsAutoPlay((prev) => !prev)}
 				onNextQuote={handleNextQuote}
 				hasUser={!!user}
 			/>
 
-			{unsplashPhoto && backgroundMode === 'unsplash' && (
-				<div className={`absolute bottom-4 right-4 text-white/60 text-sm transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`}>
+			{unsplashPhoto && backgroundMode === "unsplash" && (
+				<div
+					className={`absolute bottom-4 right-4 text-white/60 text-sm transition-opacity duration-300 ${showControls ? "opacity-100" : "opacity-0"}`}
+				>
 					<span>{unsplashPhoto.location}</span>
-					{unsplashPhoto.location && unsplashPhoto.photographer && <span className="mx-2">·</span>}
-					<a
-						href={unsplashPhoto.photographerUrl}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="hover:text-white transition-colors"
-					>
+					{unsplashPhoto.location && unsplashPhoto.photographer && <span className='mx-2'>·</span>}
+					<a href={unsplashPhoto.photographerUrl} target='_blank' rel='noopener noreferrer' className='hover:text-white transition-colors'>
 						Photo by {unsplashPhoto.photographer}
 					</a>
 				</div>
 			)}
 
-			<ZenAudioPlayer
-				isPlaying={isAudioPlaying}
-				onPlayingChange={setIsAudioPlaying}
-			/>
+			<ZenAudioPlayer isPlaying={isAudioPlaying} onPlayingChange={setIsAudioPlaying} />
 		</div>
 	);
 }

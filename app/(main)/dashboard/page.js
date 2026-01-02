@@ -5,6 +5,7 @@ import { useAuth } from '@/components/auth-provider'
 import DefaultBookCover from '@/components/default-book-cover'
 import Link from 'next/link'
 import Image from 'next/image'
+import { getBookCoverUrl } from '@/lib/utils'
 
 export default function DashboardPage() {
   const { user, supabase } = useAuth()
@@ -307,10 +308,10 @@ export default function DashboardPage() {
                     className="group block"
                   >
                     <div className="mb-3 group-hover:scale-105 transition-transform duration-300">
-                      {book.thumbnail_url || book.cover_url ? (
+                      {getBookCoverUrl(book) ? (
                         <div className="aspect-[2/3] bg-slate-100 dark:bg-slate-700 rounded-xl overflow-hidden shadow-lg">
                           <Image
-                            src={book.thumbnail_url || book.cover_url}
+                            src={getBookCoverUrl(book)}
                             alt={book.title}
                             width={80}
                             height={120}
@@ -321,20 +322,20 @@ export default function DashboardPage() {
                             }}
                           />
                           <div style={{ display: 'none' }}>
-                            <DefaultBookCover 
-                              title={book.title} 
-                              author={book.author} 
-                              width={80} 
-                              height={120} 
+                            <DefaultBookCover
+                              title={book.title}
+                              author={book.author}
+                              width={80}
+                              height={120}
                             />
                           </div>
                         </div>
                       ) : (
-                        <DefaultBookCover 
-                          title={book.title} 
-                          author={book.author} 
-                          width={80} 
-                          height={120} 
+                        <DefaultBookCover
+                          title={book.title}
+                          author={book.author}
+                          width={80}
+                          height={120}
                         />
                       )}
                     </div>

@@ -49,8 +49,8 @@ export async function POST(request) {
 
       const quotesPageHtml = await response.text()
 
-      // Extract book metadata from work/quotes page
-      const metadataResult = await scraper.scrapeBookMetadata(goodreadsLink)
+      // Extract book metadata from work/quotes page (pass prefetched HTML to avoid duplicate fetch)
+      const metadataResult = await scraper.scrapeBookMetadata(goodreadsLink, quotesPageHtml)
 
       if (!metadataResult.success) {
         throw new Error('Failed to scrape book metadata')
@@ -69,7 +69,9 @@ export async function POST(request) {
       }
 
       if (bookShowUrl) {
-        console.log('Found book/show URL:', bookShowUrl)
+        if (process.env.NODE_ENV === 'development') {
+          console.log('Found book/show URL:', bookShowUrl)
+        }
         const detailsResult = await scraper.scrapeBookDetails(bookShowUrl)
         if (detailsResult.success) {
           bookDetails = {

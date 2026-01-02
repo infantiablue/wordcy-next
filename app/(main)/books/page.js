@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
+import { getBookCoverUrl } from '@/lib/utils'
 import Link from 'next/link'
 import Image from 'next/image'
 import MergeBookModal from '@/components/merge-book-modal'
@@ -296,9 +297,9 @@ export default function BooksPage() {
                                 <span className="text-amber-600 dark:text-amber-400 text-xs">+</span>
                               )}
                               <div className="relative w-8 h-12 rounded overflow-hidden shadow-sm">
-                                {book.thumbnail_url || book.cover_url ? (
+                                {getBookCoverUrl(book) ? (
                                   <Image
-                                    src={book.thumbnail_url || book.cover_url}
+                                    src={getBookCoverUrl(book)}
                                     alt={book.title}
                                     fill
                                     className="object-cover"
@@ -360,9 +361,9 @@ export default function BooksPage() {
                   <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-all duration-300 group-hover:scale-105">
                     {/* Book Cover */}
                     <div className="aspect-[2/3] bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 relative overflow-hidden">
-                      {book.thumbnail_url || book.cover_url ? (
+                      {getBookCoverUrl(book) ? (
                         <Image
-                          src={book.thumbnail_url || book.cover_url}
+                          src={getBookCoverUrl(book)}
                           alt={book.title}
                           fill
                           className="object-cover"

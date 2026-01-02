@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { verifyAdminAccess } from '@/lib/admin'
+import { escapeSqlPattern } from '@/lib/utils'
 
 export async function GET(request) {
   try {
-    const { authorized } = await verifyAdminAccess(createClient)
+    const { authorized, supabase } = await verifyAdminAccess(createClient)
 
     if (!authorized) {
       return NextResponse.json(
@@ -28,26 +29,18 @@ export async function GET(request) {
       })
     }
 
-    const supabase = await createClient()
-
     // Check by Goodreads ID first (most reliable)
+    // Using single query with count option to get both existence check and count
     if (goodreadsId) {
-      const { data: goodreadsMatch, error: goodreadsError } = await supabase
+      const { count, error: goodreadsError } = await supabase
         .from('crawled_quotes')
-        .select('id', { count: 'exact' })
+        .select('id', { count: 'exact', head: true })
         .eq('goodreads_book_id', goodreadsId)
-        .limit(1)
 
-      if (!goodreadsError && goodreadsMatch && goodreadsMatch.length > 0) {
-        // Get total count
-        const { count } = await supabase
-          .from('crawled_quotes')
-          .select('*', { count: 'exact', head: true })
-          .eq('goodreads_book_id', goodreadsId)
-
+      if (!goodreadsError && count > 0) {
         return NextResponse.json({
           isDuplicate: true,
-          quotesCount: count || 0,
+          quotesCount: count,
           matchedBy: 'goodreads_id'
         })
       }
@@ -55,22 +48,15 @@ export async function GET(request) {
 
     // Check by ISBN (second most reliable)
     if (isbn) {
-      const { data: isbnMatch, error: isbnError } = await supabase
+      const { count, error: isbnError } = await supabase
         .from('crawled_quotes')
-        .select('id', { count: 'exact' })
+        .select('id', { count: 'exact', head: true })
         .eq('isbn', isbn)
-        .limit(1)
 
-      if (!isbnError && isbnMatch && isbnMatch.length > 0) {
-        // Get total count
-        const { count } = await supabase
-          .from('crawled_quotes')
-          .select('*', { count: 'exact', head: true })
-          .eq('isbn', isbn)
-
+      if (!isbnError && count > 0) {
         return NextResponse.json({
           isDuplicate: true,
-          quotesCount: count || 0,
+          quotesCount: count,
           matchedBy: 'isbn'
         })
       }
@@ -78,28 +64,19 @@ export async function GET(request) {
 
     // Check by title + author (case-insensitive)
     if (title && author) {
-      // Escape special characters for ILIKE pattern
-      const escapedTitle = title.replace(/[%_\\]/g, '\\$&')
-      const escapedAuthor = author.replace(/[%_\\]/g, '\\$&')
+      const escapedTitle = escapeSqlPattern(title)
+      const escapedAuthor = escapeSqlPattern(author)
 
-      const { data: titleAuthorMatch, error: titleAuthorError } = await supabase
+      const { count, error: titleAuthorError } = await supabase
         .from('crawled_quotes')
-        .select('id', { count: 'exact' })
+        .select('id', { count: 'exact', head: true })
         .ilike('book_title', escapedTitle)
         .ilike('author', escapedAuthor)
-        .limit(1)
 
-      if (!titleAuthorError && titleAuthorMatch && titleAuthorMatch.length > 0) {
-        // Get total count
-        const { count } = await supabase
-          .from('crawled_quotes')
-          .select('*', { count: 'exact', head: true })
-          .ilike('book_title', escapedTitle)
-          .ilike('author', escapedAuthor)
-
+      if (!titleAuthorError && count > 0) {
         return NextResponse.json({
           isDuplicate: true,
-          quotesCount: count || 0,
+          quotesCount: count,
           matchedBy: 'title_author'
         })
       }

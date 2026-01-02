@@ -17,33 +17,11 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get user's books with quote counts
-    // First get all book IDs that have quotes from this user
-    const { data: userQuotes, error: quotesError } = await supabase
-      .from('quotes')
-      .select('book_id')
-      .eq('user_id', user.id);
-
-    if (quotesError) {
-      return NextResponse.json(
-        { error: 'Failed to fetch user quotes' },
-        { status: 500 }
-      );
-    }
-
-    // Get unique book IDs
-    const bookIds = [...new Set(userQuotes.map(q => q.book_id))];
-
-    if (bookIds.length < 2) {
-      // Need at least 2 books to have duplicates
-      return NextResponse.json({ groups: [] });
-    }
-
-    // Get books with their details
-    const { data: books, error: booksError } = await supabase
+    // Get user's books with quote counts in a single query
+    const { data: booksWithQuotes, error: booksError } = await supabase
       .from('books')
-      .select('id, title, author, cover_url, thumbnail_url')
-      .in('id', bookIds);
+      .select('id, title, author, cover_url, thumbnail_url, quotes!inner(id)')
+      .eq('quotes.user_id', user.id);
 
     if (booksError) {
       return NextResponse.json(
@@ -52,16 +30,19 @@ export async function GET() {
       );
     }
 
-    // Count quotes per book for this user
-    const quoteCounts = {};
-    userQuotes.forEach(q => {
-      quoteCounts[q.book_id] = (quoteCounts[q.book_id] || 0) + 1;
-    });
+    if (!booksWithQuotes || booksWithQuotes.length < 2) {
+      // Need at least 2 books to have duplicates
+      return NextResponse.json({ groups: [] });
+    }
 
-    // Add quote counts to books
-    const booksWithCounts = books.map(book => ({
-      ...book,
-      quoteCount: quoteCounts[book.id] || 0
+    // Add quote counts to books (count quotes array length)
+    const booksWithCounts = booksWithQuotes.map(book => ({
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      cover_url: book.cover_url,
+      thumbnail_url: book.thumbnail_url,
+      quoteCount: book.quotes?.length || 0
     }));
 
     // Find duplicate groups

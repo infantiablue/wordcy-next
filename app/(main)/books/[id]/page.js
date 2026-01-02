@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/useToast'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
+import { getBookCoverUrl } from '@/lib/utils'
 
 export default function BookDetailPage() {
   const { user, supabase } = useAuth()
@@ -197,9 +198,9 @@ export default function BookDetailPage() {
               {/* Book Cover */}
               <div className="flex-shrink-0">
                 <div className="w-32 h-48 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 rounded-lg overflow-hidden relative">
-                  {book.thumbnail_url || book.cover_url ? (
+                  {getBookCoverUrl(book) ? (
                     <Image
-                      src={book.thumbnail_url || book.cover_url}
+                      src={getBookCoverUrl(book)}
                       alt={book.title}
                       fill
                       className="object-cover"
