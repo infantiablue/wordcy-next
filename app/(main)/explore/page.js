@@ -3,25 +3,29 @@
 import { useAuth } from "@/components/auth-provider";
 import { OptimizedMasonry } from "@/components/optimized-masonry";
 import { useToast } from "@/hooks/useToast";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef } from "react";
 import ensureCoverInStorage from "@/lib/storage/covers";
 import { escapeSqlPattern } from "@/lib/utils";
 
 export default function ExplorePage() {
 	const { user, supabase } = useAuth();
 	const { showSuccess, showError } = useToast();
+	// Random quotes section
+	const [randomQuotes, setRandomQuotes] = useState([]);
+	const [randomLoading, setRandomLoading] = useState(true);
+	// All quotes section
 	const [quotes, setQuotes] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [searchQuery, setSearchQuery] = useState("");
-	const [selectedAuthor, setSelectedAuthor] = useState("all");
 	const [page, setPage] = useState(1);
 	const [totalPages, setTotalPages] = useState(1);
 	const [savingQuoteId, setSavingQuoteId] = useState(null);
-	const [authors, setAuthors] = useState([]);
+	const [authorSearch, setAuthorSearch] = useState("");
+	const [bookSearch, setBookSearch] = useState("");
 	const searchTimeoutRef = useRef(null);
 
 	useEffect(() => {
-		loadAuthors();
+		loadRandomQuotes();
 	}, []);
 
 	useEffect(() => {
@@ -35,7 +39,7 @@ export default function ExplorePage() {
 				setPage(1);
 				loadQuotes();
 			},
-			searchQuery ? 500 : 0
+			searchQuery || authorSearch || bookSearch ? 500 : 0
 		);
 
 		return () => {
@@ -44,26 +48,29 @@ export default function ExplorePage() {
 			}
 		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [searchQuery, selectedAuthor]);
+	}, [searchQuery, authorSearch, bookSearch]);
 
 	useEffect(() => {
 		loadQuotes();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [page]);
 
-	const loadAuthors = async () => {
+	const loadRandomQuotes = async () => {
+		setRandomLoading(true);
 		try {
-			const response = await fetch("/api/crawled-quotes", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ action: "get_authors" }),
+			const params = new URLSearchParams({
+				limit: "5",
+				random: "true",
 			});
+			const response = await fetch(`/api/crawled-quotes?${params}`);
 			const data = await response.json();
 			if (response.ok) {
-				setAuthors(data.authors || []);
+				setRandomQuotes(data.quotes || []);
 			}
 		} catch (error) {
-			console.error("Error loading authors:", error);
+			console.error("Error loading random quotes:", error);
+		} finally {
+			setRandomLoading(false);
 		}
 	};
 
@@ -73,11 +80,14 @@ export default function ExplorePage() {
 			const params = new URLSearchParams({
 				page: page.toString(),
 				limit: "12",
-				random: "true",
 			});
 
-			if (selectedAuthor !== "all") {
-				params.append("author", selectedAuthor);
+			if (authorSearch.trim()) {
+				params.append("author_search", authorSearch.trim());
+			}
+
+			if (bookSearch.trim()) {
+				params.append("book_search", bookSearch.trim());
 			}
 
 			if (searchQuery.trim()) {
@@ -253,7 +263,8 @@ export default function ExplorePage() {
 
 	const clearFilters = () => {
 		setSearchQuery("");
-		setSelectedAuthor("all");
+		setAuthorSearch("");
+		setBookSearch("");
 		setPage(1);
 	};
 
@@ -269,46 +280,99 @@ export default function ExplorePage() {
 						</p>
 					</div>
 
+					{/* Random Picks Section */}
+					<div className='mb-12'>
+						<div className='flex items-center justify-between mb-6'>
+							<h2 className='text-2xl font-bold text-gray-900 dark:text-white'>Random Picks</h2>
+							<button
+								onClick={loadRandomQuotes}
+								disabled={randomLoading}
+								className='text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-sm flex items-center gap-1 disabled:opacity-50'
+							>
+								<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+									<path
+										strokeLinecap='round'
+										strokeLinejoin='round'
+										strokeWidth={2}
+										d='M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'
+									/>
+								</svg>
+								{randomLoading ? "Loading..." : "Shuffle"}
+							</button>
+						</div>
+
+						{/* Same card style as All Quotes section */}
+						<OptimizedMasonry
+							quotes={randomQuotes}
+							loading={randomLoading}
+							onEdit={null}
+							onDelete={null}
+							editingQuote={null}
+							editFormData={null}
+							onEditSubmit={null}
+							onEditCancel={null}
+							onEditFormChange={null}
+							getQuoteFontSizeClass={() => "text-lg"}
+							isPublicView={true}
+							onSave={saveQuote}
+							savingQuoteId={savingQuoteId}
+							user={user}
+						/>
+					</div>
+
+					{/* All Quotes Section Header */}
+					<div className='mb-6'>
+						<h2 className='text-2xl font-bold text-gray-900 dark:text-white'>All Quotes</h2>
+						<p className='text-sm text-gray-600 dark:text-gray-400'>Sorted by newest first</p>
+					</div>
+
 					{/* Filters */}
 					<div className='bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-8'>
-						<div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>
+						<div className='grid grid-cols-1 md:grid-cols-3 gap-4 mb-4'>
 							{/* Search */}
 							<div>
 								<label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>Search Quotes</label>
 								<input
 									type='text'
-									placeholder='Search quotes, books, or authors...'
+									placeholder='Search quotes...'
 									value={searchQuery}
 									onChange={(e) => setSearchQuery(e.target.value)}
 									className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
 								/>
 							</div>
 
-							{/* Author Filter */}
+							{/* Book Search */}
+							<div>
+								<label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>Book Title</label>
+								<input
+									type='text'
+									placeholder='Search by book title...'
+									value={bookSearch}
+									onChange={(e) => setBookSearch(e.target.value)}
+									className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+								/>
+							</div>
+
+							{/* Author Search */}
 							<div>
 								<label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>Author</label>
-								<select
-									value={selectedAuthor}
-									onChange={(e) => setSelectedAuthor(e.target.value)}
+								<input
+									type='text'
+									placeholder='Search by author...'
+									value={authorSearch}
+									onChange={(e) => setAuthorSearch(e.target.value)}
 									className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
-								>
-									<option value='all'>All Authors</option>
-									{authors.map((author) => (
-										<option key={author} value={author}>
-											{author}
-										</option>
-									))}
-								</select>
+								/>
 							</div>
 						</div>
 
 						{/* Filter Actions */}
 						<div className='flex justify-between items-center'>
 							<div className='text-sm text-gray-600 dark:text-gray-400'>
-								{loading ? "Loading..." : `${quotes.length} quotes found (randomly sorted)`}
+								{loading ? "Loading..." : `${quotes.length} quotes found`}
 							</div>
 
-							{(searchQuery || selectedAuthor !== "all") && (
+							{(searchQuery || authorSearch || bookSearch) && (
 								<button
 									onClick={clearFilters}
 									className='px-4 py-2 text-sm bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors'
@@ -371,11 +435,11 @@ export default function ExplorePage() {
 							</svg>
 							<h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2'>No quotes found</h3>
 							<p className='text-gray-600 dark:text-gray-400 mb-4'>
-								{searchQuery || selectedAuthor !== "all"
+								{searchQuery || authorSearch || bookSearch
 									? "Try adjusting your search filters or search terms."
 									: "No quotes have been crawled yet. Check back later or contact the admin."}
 							</p>
-							{(searchQuery || selectedAuthor !== "all") && (
+							{(searchQuery || authorSearch || bookSearch) && (
 								<button onClick={clearFilters} className='px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors'>
 									Clear Filters
 								</button>

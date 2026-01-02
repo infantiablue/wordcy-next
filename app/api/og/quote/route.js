@@ -20,7 +20,7 @@ export async function GET(request) {
 
   // Fetch quote data
   const supabase = await createClient()
-  const { data: quote } = await supabase
+  const { data: quote, error } = await supabase
     .from('quotes')
     .select(`
       content,
@@ -29,6 +29,11 @@ export async function GET(request) {
     .eq('id', id)
     .eq('is_public', true)
     .single()
+
+  if (error) {
+    console.error('OG image quote fetch error:', error)
+    return new Response('Failed to fetch quote', { status: 500 })
+  }
 
   if (!quote) {
     return new Response('Quote not found', { status: 404 })

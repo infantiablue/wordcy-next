@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ADMIN_EMAIL, isAdmin } from '@/lib/admin'
+import { isAdmin } from '@/lib/admin'
 
 export default function AdminPage() {
   const { user, supabase } = useAuth()
@@ -351,13 +351,13 @@ export default function AdminPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Recent Users</h3>
               <div className="space-y-3">
-                {stats.recentUsers.map((user) => (
-                  <div key={user.id} className="flex items-center justify-between py-2">
+                {stats.recentUsers.map((recentUser) => (
+                  <div key={recentUser.id} className="flex items-center justify-between py-2">
                     <p className="font-medium text-gray-900 dark:text-white">
-                      @{user.username || 'No username'}
+                      @{recentUser.username || 'No username'}
                     </p>
                     <p className="text-sm text-gray-500 dark:text-gray-400">
-                      {new Date(user.created_at).toLocaleDateString()}
+                      {new Date(recentUser.created_at).toLocaleDateString()}
                     </p>
                   </div>
                 ))}

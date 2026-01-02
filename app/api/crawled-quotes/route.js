@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
+import { escapeSqlPattern } from '@/lib/utils'
 
-export const revalidate = 30
+export const dynamic = 'force-dynamic'
 
 function cacheHeaders({ random }) {
   // Random mode should be short-lived to allow rotation
@@ -35,6 +36,8 @@ export async function GET(request) {
     const category = searchParams.get('category')
     const search = searchParams.get('search')
     const author = searchParams.get('author')
+    const authorSearch = searchParams.get('author_search')
+    const bookSearch = searchParams.get('book_search')
     const random = searchParams.get('random') === 'true'
 
     // Try to get data from database
@@ -62,37 +65,138 @@ export async function GET(request) {
         query = query.eq('author', author)
       }
 
+      if (authorSearch) {
+        query = query.ilike('author', `%${escapeSqlPattern(authorSearch)}%`)
+      }
+
+      if (bookSearch) {
+        query = query.ilike('book_title', `%${escapeSqlPattern(bookSearch)}%`)
+      }
+
       if (search) {
+        const escapedSearch = escapeSqlPattern(search)
         query = query.or(
-          `content.ilike.%${search}%,book_title.ilike.%${search}%,author.ilike.%${search}%`
+          `content.ilike.%${escapedSearch}%,book_title.ilike.%${escapedSearch}%,author.ilike.%${escapedSearch}%`
         )
       }
 
-      // Get total count for pagination
-      const { count, error: countError } = await supabase
+      // Get total count for pagination (with same filters applied)
+      let countQuery = supabase
         .from('crawled_quotes')
         .select('*', { count: 'exact', head: true })
+
+      // Apply same filters to count query
+      if (category && category !== 'all') {
+        countQuery = countQuery.eq('category', category)
+      }
+      if (author && author !== 'all') {
+        countQuery = countQuery.eq('author', author)
+      }
+      if (authorSearch) {
+        countQuery = countQuery.ilike('author', `%${escapeSqlPattern(authorSearch)}%`)
+      }
+      if (bookSearch) {
+        countQuery = countQuery.ilike('book_title', `%${escapeSqlPattern(bookSearch)}%`)
+      }
+      if (search) {
+        const escapedSearch = escapeSqlPattern(search)
+        countQuery = countQuery.or(
+          `content.ilike.%${escapedSearch}%,book_title.ilike.%${escapedSearch}%,author.ilike.%${escapedSearch}%`
+        )
+      }
+
+      const { count, error: countError } = await countQuery
 
       if (countError) {
         console.error('Count query error:', countError)
         throw countError
       }
 
-      // Apply pagination and execute query
-      const offset = (page - 1) * limit
-      const { data: quotes, error: queryError } = await query
-        .range(offset, offset + limit - 1)
+      let finalQuotes = []
 
-      if (queryError) {
-        console.error('Data query error:', queryError)
-        throw queryError
-      }
+      if (random) {
+        // For random mode, fetch a larger pool to ensure book diversity
+        const totalCount = count || 0
 
-      let finalQuotes = quotes || []
+        if (totalCount === 0) {
+          finalQuotes = []
+        } else {
+          // Fetch many more quotes to ensure we have enough unique books
+          // For 5 quotes, we need at least 5 unique books
+          const poolSize = Math.min(limit * 20, totalCount, 200)
 
-      // Apply Fisher-Yates shuffle for better randomness
-      if (random && finalQuotes.length > 0) {
-        finalQuotes = shuffleArray(finalQuotes)
+          let poolQuery = supabase
+            .from('crawled_quotes')
+            .select('*')
+
+          // Apply same filters to pool query
+          if (category && category !== 'all') {
+            poolQuery = poolQuery.eq('category', category)
+          }
+          if (author && author !== 'all') {
+            poolQuery = poolQuery.eq('author', author)
+          }
+          if (authorSearch) {
+            poolQuery = poolQuery.ilike('author', `%${escapeSqlPattern(authorSearch)}%`)
+          }
+          if (bookSearch) {
+            poolQuery = poolQuery.ilike('book_title', `%${escapeSqlPattern(bookSearch)}%`)
+          }
+          if (search) {
+            const escapedSearch = escapeSqlPattern(search)
+            poolQuery = poolQuery.or(
+              `content.ilike.%${escapedSearch}%,book_title.ilike.%${escapedSearch}%,author.ilike.%${escapedSearch}%`
+            )
+          }
+
+          const { data: pool, error: poolError } = await poolQuery
+            .limit(poolSize)
+
+          if (poolError) {
+            console.error('Pool query error:', poolError)
+            throw poolError
+          }
+
+          // Deduplicate by book: pick one random quote per book for variety
+          const shuffledPool = shuffleArray(pool || [])
+          const seenBooks = new Set()
+          const diverseQuotes = []
+
+          for (const quote of shuffledPool) {
+            const bookKey = `${quote.book_title}|${quote.author}`
+            if (!seenBooks.has(bookKey)) {
+              seenBooks.add(bookKey)
+              diverseQuotes.push(quote)
+              if (diverseQuotes.length >= limit) break
+            }
+          }
+
+          // If not enough unique books, fill with remaining quotes
+          if (diverseQuotes.length < limit) {
+            const selectedIds = new Set(diverseQuotes.map(q => q.id))
+            for (const quote of shuffledPool) {
+              if (!selectedIds.has(quote.id)) {
+                selectedIds.add(quote.id)
+                diverseQuotes.push(quote)
+                if (diverseQuotes.length >= limit) break
+              }
+            }
+          }
+
+          finalQuotes = diverseQuotes
+        }
+      } else {
+        // Regular pagination
+        const offset = (page - 1) * limit
+        const { data: quotes, error: queryError } = await query
+          .range(offset, offset + limit - 1)
+
+        if (queryError) {
+          console.error('Data query error:', queryError)
+          throw queryError
+        }
+
+        finalQuotes = quotes || []
       }
 
       const totalPages = Math.ceil((count || 0) / limit)

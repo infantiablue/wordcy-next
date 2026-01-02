@@ -10,6 +10,16 @@ function cacheHeaders(seconds = 60, smax = 300) {
   }
 }
 
+// Fisher-Yates shuffle for unbiased randomness
+function shuffleArray(array) {
+  const shuffled = [...array]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+  }
+  return shuffled
+}
+
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url)
@@ -71,9 +81,8 @@ export async function GET(request) {
 
       const profilesMap = new Map(profiles?.map(p => [p.id, p]) || [])
 
-      // Randomly select quotes
-      const shuffled = [...allQuotes].sort(() => 0.5 - Math.random())
-      const selectedQuotes = shuffled.slice(0, limit)
+      // Randomly select quotes using Fisher-Yates shuffle
+      const selectedQuotes = shuffleArray(allQuotes).slice(0, limit)
       
       return NextResponse.json({
         quotes: selectedQuotes.map(quote => {

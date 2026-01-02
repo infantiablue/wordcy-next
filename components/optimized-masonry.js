@@ -40,9 +40,24 @@ const QuoteSkeleton = () => (
 )
 
 // Optimized image component with loading states
-const OptimizedBookCover = ({ src, alt, title, author, width = 80, height = 120 }) => {
+// displayWidth/displayHeight control visual size, fetchWidth/fetchHeight control image resolution
+const OptimizedBookCover = ({
+  src,
+  alt,
+  title,
+  author,
+  width = 80,
+  height = 120,
+  // Fetch at 2x resolution for sharper display on retina screens
+  fetchWidth,
+  fetchHeight
+}) => {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageError, setImageError] = useState(false)
+
+  // Use 2x resolution for fetching if not specified (for sharper images)
+  const imgFetchWidth = fetchWidth || width * 2
+  const imgFetchHeight = fetchHeight || height * 2
 
   if (!src || imageError) {
     return <DefaultBookCover title={title} author={author} width={width} height={height} />
@@ -61,11 +76,12 @@ const OptimizedBookCover = ({ src, alt, title, author, width = 80, height = 120 
         <Image
           src={src}
           alt={alt}
-          width={width}
-          height={height}
+          width={imgFetchWidth}
+          height={imgFetchHeight}
           className={`shadow-lg rounded object-cover transition-opacity duration-300 ${
             imageLoaded ? 'opacity-100' : 'opacity-0'
           }`}
+          style={{ width, height }}
           onLoad={() => setImageLoaded(true)}
           onError={() => setImageError(true)}
           sizes={`${width}px`}
