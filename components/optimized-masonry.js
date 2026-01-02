@@ -3,12 +3,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import Image from 'next/image'
 import DefaultBookCover from '@/components/default-book-cover'
-
-// Count words in quote content
-const getWordCount = (content) => {
-  if (!content) return 0
-  return content.trim().split(/\s+/).filter(Boolean).length
-}
+import ShareButton from '@/components/share-button'
+import { getWordCount, isSupabaseImage } from '@/lib/utils'
 
 // Skeleton loading component for smooth initial render
 const QuoteSkeleton = () => (
@@ -52,18 +48,16 @@ const OptimizedBookCover = ({ src, alt, title, author, width = 80, height = 120 
     return <DefaultBookCover title={title} author={author} width={width} height={height} />
   }
 
-  const isSupabaseImage = src.includes('supabase')
-
   return (
     <div className="relative" style={{ width, height }}>
       {!imageLoaded && (
-        <div 
+        <div
           className="absolute inset-0 bg-gray-300 dark:bg-gray-600 rounded animate-pulse"
           style={{ width, height }}
         />
       )}
-      
-      {isSupabaseImage ? (
+
+      {isSupabaseImage(src) ? (
         <Image
           src={src}
           alt={alt}
@@ -312,8 +306,14 @@ export const OptimizedMasonry = ({
                       </div>
 
                       {!isPublicView ? (
-                        // Personal quotes - Edit/Delete buttons
-                        <div className="flex space-x-2">
+                        // Personal quotes - Share/Edit/Delete buttons
+                        <div className="flex items-center space-x-2">
+                          <ShareButton
+                            quote={quote}
+                            book={bookData}
+                            quoteId={quote.is_public ? quote.id : null}
+                            size="sm"
+                          />
                           <button
                             onClick={() => onEdit(quote)}
                             className="px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-md hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors text-sm"
@@ -328,13 +328,19 @@ export const OptimizedMasonry = ({
                           </button>
                         </div>
                       ) : onSave && (
-                        // Explore quotes - Save to Collection button
-                        <div className="mt-4">
+                        // Explore quotes - Share + Save to Collection buttons
+                        <div className="flex items-center space-x-2">
+                          <ShareButton
+                            quote={quote}
+                            book={bookData}
+                            quoteId={quote.is_public ? quote.id : null}
+                            size="sm"
+                          />
                           {user ? (
                             <button
                               onClick={() => onSave(quote)}
                               disabled={savingQuoteId === quote.id}
-                              className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center justify-center space-x-2"
+                              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center space-x-2"
                             >
                               {savingQuoteId === quote.id ? (
                                 <>
@@ -346,14 +352,14 @@ export const OptimizedMasonry = ({
                                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                                   </svg>
-                                  <span>Save to Collection</span>
+                                  <span>Save</span>
                                 </>
                               )}
                             </button>
                           ) : (
                             <a
                               href="/auth/login"
-                              className="w-full px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors text-sm font-medium text-center block"
+                              className="px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors text-sm font-medium text-center"
                             >
                               Sign in to Save
                             </a>

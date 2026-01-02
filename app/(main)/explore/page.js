@@ -5,6 +5,7 @@ import { OptimizedMasonry } from "@/components/optimized-masonry";
 import { useToast } from "@/hooks/useToast";
 import { useEffect, useState, useRef, useCallback } from "react";
 import ensureCoverInStorage from "@/lib/storage/covers";
+import { escapeSqlPattern } from "@/lib/utils";
 
 export default function ExplorePage() {
 	const { user, supabase } = useAuth();
@@ -128,12 +129,12 @@ export default function ExplorePage() {
 				if (bookLookup?.data) bookId = bookLookup.data.id;
 			}
 			if (!bookId && title && author) {
-				// Case-insensitive exact match
+				// Case-insensitive exact match (escape SQL pattern chars)
 				bookLookup = await supabase
 					.from("books")
 					.select("*")
-					.ilike("title", title)
-					.ilike("author", author)
+					.ilike("title", escapeSqlPattern(title))
+					.ilike("author", escapeSqlPattern(author))
 					.limit(1)
 					.single();
 				if (bookLookup?.data) bookId = bookLookup.data.id;
@@ -185,8 +186,8 @@ export default function ExplorePage() {
 						: await supabase
 								.from("books")
 								.select("*")
-								.ilike("title", title)
-								.ilike("author", author)
+								.ilike("title", escapeSqlPattern(title))
+								.ilike("author", escapeSqlPattern(author))
 								.limit(1)
 								.single();
 					bookId = dedupBook?.id;

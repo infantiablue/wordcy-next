@@ -44,9 +44,9 @@ export default function AdminPage() {
     if (!supabase) return
 
     try {
-      // Fetch users count
+      // Fetch users count (from profiles table)
       const { count: usersCount } = await supabase
-        .from('users')
+        .from('profiles')
         .select('*', { count: 'exact', head: true })
 
       // Fetch quotes count
@@ -83,10 +83,10 @@ export default function AdminPage() {
         uniqueCrawledBooks.add(`${q.book_title}|${q.author}`)
       })
 
-      // Fetch recent users
+      // Fetch recent users (from profiles table)
       const { data: recentUsers } = await supabase
-        .from('users')
-        .select('username, email, created_at')
+        .from('profiles')
+        .select('id, username, avatar_url, created_at')
         .order('created_at', { ascending: false })
         .limit(5)
 
@@ -97,8 +97,7 @@ export default function AdminPage() {
           id,
           content,
           created_at,
-          users!inner(username),
-          books!inner(title, author)
+          books (title, author)
         `)
         .order('created_at', { ascending: false })
         .limit(5)
@@ -352,12 +351,11 @@ export default function AdminPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Recent Users</h3>
               <div className="space-y-3">
-                {stats.recentUsers.map((user, index) => (
-                  <div key={index} className="flex items-center justify-between py-2">
-                    <div>
-                      <p className="font-medium text-gray-900 dark:text-white">{user.username}</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">{user.email}</p>
-                    </div>
+                {stats.recentUsers.map((user) => (
+                  <div key={user.id} className="flex items-center justify-between py-2">
+                    <p className="font-medium text-gray-900 dark:text-white">
+                      @{user.username || 'No username'}
+                    </p>
                     <p className="text-sm text-gray-500 dark:text-gray-400">
                       {new Date(user.created_at).toLocaleDateString()}
                     </p>
@@ -370,8 +368,8 @@ export default function AdminPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Top Authors by Quotes</h3>
               <div className="space-y-3">
-                {stats.topAuthors.map((author, index) => (
-                  <div key={index} className="flex items-center justify-between py-2">
+                {stats.topAuthors.map((author) => (
+                  <div key={author.author} className="flex items-center justify-between py-2">
                     <p className="font-medium text-gray-900 dark:text-white">{author.author}</p>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
                       {author.quoteCount} quotes

@@ -63,7 +63,11 @@ export default function Navigation() {
 			label: "My Books",
 			icon: "M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253",
 		},
-		{ href: "/profile", label: "Profile", icon: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" },
+		{
+			href: "/zen",
+			label: "Zen",
+			icon: "M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z",
+		},
 	];
 
 	const adminNavItem = {
@@ -126,16 +130,6 @@ export default function Navigation() {
 								Sign In
 							</Link>
 
-							<Link
-								href='/zen'
-								title='Zen Mode - Immersive Quote Reading'
-								className='p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all duration-200'
-							>
-								<svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z' />
-								</svg>
-							</Link>
-
 							<ThemeToggle />
 						</div>
 					</div>
@@ -192,7 +186,6 @@ export default function Navigation() {
 										<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d={item.icon} />
 									</svg>
 									<span>{item.label}</span>
-									{item.isAdmin && <span className='ml-1 px-2 py-0.5 bg-red-100 text-red-700 text-xs rounded-full font-medium'>ADMIN</span>}
 								</div>
 								{isActive(item.href) && (
 									<div className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full ${item.isAdmin ? "bg-red-500" : "bg-blue-500"}`} />
@@ -203,16 +196,6 @@ export default function Navigation() {
 
 					{/* Right Side Actions */}
 					<div className='flex items-center space-x-3'>
-						{/* Zen Mode */}
-						<Link
-							href='/zen'
-							title='Zen Mode - Immersive Quote Reading'
-							className='p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all duration-200'
-						>
-							<svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-								<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z' />
-							</svg>
-						</Link>
 						{/* Theme Toggle */}
 						<ThemeToggle />
 						{/* Add Quote Button */}
@@ -358,7 +341,6 @@ export default function Navigation() {
 										<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d={item.icon} />
 									</svg>
 									<span>{item.label}</span>
-									{item.isAdmin && <span className='ml-auto px-2 py-0.5 bg-red-100 text-red-700 text-xs rounded-full font-medium'>ADMIN</span>}
 								</Link>
 							))}
 

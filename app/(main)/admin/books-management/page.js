@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { isAdmin } from '@/lib/admin'
+import { isSupabaseImage } from '@/lib/utils'
 
 export default function BooksManagementPage() {
   const { user, supabase } = useAuth()
@@ -375,7 +376,7 @@ export default function BooksManagementPage() {
                     <tr key={book.id} className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50">
                       <td className="py-3 px-2">
                         {book.cover_url ? (
-                          book.cover_url.includes('supabase') ? (
+                          isSupabaseImage(book.cover_url) ? (
                             <div className="relative w-12 h-16">
                               <Image 
                                 src={book.cover_url} 
@@ -571,7 +572,7 @@ export default function BooksManagementPage() {
                       </label>
                       {editingBook.cover_url && (
                         <div className="mb-3">
-                          {editingBook.cover_url.includes('supabase') ? (
+                          {isSupabaseImage(editingBook.cover_url) ? (
                             <div className="relative w-24 h-32">
                               <Image 
                                 src={editingBook.cover_url} 
@@ -666,7 +667,7 @@ export default function BooksManagementPage() {
                     <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
                       <div className="flex items-center space-x-3">
                         {deletingBook.cover_url ? (
-                          deletingBook.cover_url.includes('supabase') ? (
+                          isSupabaseImage(deletingBook.cover_url) ? (
                             <div className="relative w-12 h-16">
                               <Image 
                                 src={deletingBook.cover_url} 

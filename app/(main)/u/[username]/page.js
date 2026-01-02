@@ -1,146 +1,95 @@
-'use client'
-
-import { useState, useEffect } from 'react'
-import { useParams } from 'next/navigation'
-import { createBrowserClient } from '@supabase/ssr'
+import { cache } from 'react'
+import { createClient } from '@/lib/supabase/server'
+import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
+import { getWordCount, getFontClass, isSupabaseImage } from '@/lib/utils'
+import ShareButton from '@/components/share-button'
 
-export default function PublicProfilePage() {
-  const params = useParams()
-  const username = params.username
-  
-  const [supabase] = useState(() => 
-    createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-    )
-  )
-  
-  const [profile, setProfile] = useState(null)
-  const [quotes, setQuotes] = useState([])
-  const [stats, setStats] = useState({ books: 0, quotes: 0 })
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
+/**
+ * Fetch user profile and public quotes
+ * Wrapped with cache() to dedupe calls across generateMetadata and page render
+ */
+const getProfileData = cache(async (username) => {
+  const supabase = await createClient()
 
-  useEffect(() => {
-    if (username && supabase) {
-      fetchPublicProfile()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [username, supabase])
+  // Fetch user profile by username
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('username', username)
+    .single()
 
-  const fetchPublicProfile = async () => {
-    try {
-      // Fetch user profile by username
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('username', username)
-        .single()
-
-      if (profileError || !profileData) {
-        setNotFound(true)
-        setLoading(false)
-        return
-      }
-
-      setProfile(profileData)
-
-      // Fetch public quotes with book information
-      const { data: quotesData, error: quotesError } = await supabase
-        .from('quotes')
-        .select(`
-          *,
-          books (
-            id,
-            title,
-            author,
-            cover_url,
-            thumbnail_url
-          )
-        `)
-        .eq('user_id', profileData.id)
-        .eq('is_public', true)
-        .order('created_at', { ascending: false })
-
-      if (quotesError) {
-        console.error('Error fetching quotes:', quotesError)
-        return
-      }
-
-      setQuotes(quotesData || [])
-
-      // Calculate stats
-      const uniqueBooks = new Set(quotesData?.map(quote => quote.book_id) || [])
-      setStats({
-        books: uniqueBooks.size,
-        quotes: quotesData?.length || 0
-      })
-    } catch (error) {
-      console.error('Error fetching public profile:', error)
-      setNotFound(true)
-    } finally {
-      setLoading(false)
-    }
+  if (profileError || !profile) {
+    return null
   }
 
-  const getFontClass = (fontName) => {
-    const fontMap = {
-      'Inter': 'font-sans',
-      'Roboto': 'font-sans',
-      'Open Sans': 'font-sans',
-      'Lato': 'font-sans',
-      'Montserrat': 'font-sans',
-      'Source Sans Pro': 'font-sans',
-      'Nunito': 'font-sans',
-      'Raleway': 'font-sans',
-      'Ubuntu': 'font-sans',
-      'Merriweather': 'font-serif',
-      'Playfair Display': 'font-serif',
-      'Lora': 'font-serif',
-      'Crimson Text': 'font-serif',
-      'Libre Baskerville': 'font-serif'
-    }
-    return fontMap[fontName] || 'font-sans'
+  // Fetch public quotes with book information
+  const { data: quotes } = await supabase
+    .from('quotes')
+    .select(`
+      *,
+      books (
+        id,
+        title,
+        author,
+        cover_url,
+        thumbnail_url
+      )
+    `)
+    .eq('user_id', profile.id)
+    .eq('is_public', true)
+    .order('created_at', { ascending: false })
+
+  // Calculate stats
+  const uniqueBooks = new Set(quotes?.map(quote => quote.book_id) || [])
+  const stats = {
+    books: uniqueBooks.size,
+    quotes: quotes?.length || 0
   }
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    })
+  return { profile, quotes: quotes || [], stats }
+})
+
+/**
+ * Generate dynamic metadata for SEO
+ */
+export async function generateMetadata({ params }) {
+  const { username } = await params
+  const data = await getProfileData(username)
+
+  if (!data) {
+    return { title: 'Profile Not Found' }
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
-      </div>
-    )
+  return {
+    title: `@${data.profile.username} - Wordcy`,
+    description: `View ${data.stats.quotes} public quotes from @${data.profile.username} on Wordcy`,
+    openGraph: {
+      title: `@${data.profile.username} on Wordcy`,
+      description: `${data.stats.quotes} quotes from ${data.stats.books} books`,
+      type: 'profile',
+    },
+  }
+}
+
+const formatDate = (dateString) => {
+  return new Date(dateString).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  })
+}
+
+export default async function PublicProfilePage({ params }) {
+  const { username } = await params
+  const data = await getProfileData(username)
+
+  if (!data) {
+    notFound()
   }
 
-  if (notFound || !profile) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-            Profile Not Found
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
-            The user @{username} could not be found.
-          </p>
-          <Link
-            href="/"
-            className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Go Home
-          </Link>
-        </div>
-      </div>
-    )
-  }
+  const { profile, quotes, stats } = data
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -176,7 +125,7 @@ export default function PublicProfilePage() {
                 <p className="text-gray-600 dark:text-gray-400 mb-4">
                   Quote enthusiast on Wordcy
                 </p>
-                
+
                 {/* Stats */}
                 <div className="flex flex-wrap gap-6 justify-center md:justify-start">
                   <div className="text-center">
@@ -187,7 +136,7 @@ export default function PublicProfilePage() {
                       {stats.quotes === 1 ? 'Quote' : 'Quotes'}
                     </div>
                   </div>
-                  
+
                   <div className="text-center">
                     <div className="text-2xl font-bold text-green-600 dark:text-green-400">
                       {stats.books}
@@ -212,16 +161,15 @@ export default function PublicProfilePage() {
                 <div
                   key={quote.id}
                   className="break-inside-avoid mb-6 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-all duration-300 hover:scale-[1.02]"
-                  style={{ fontFamily: profile.display_font || 'Inter' }}
                 >
                   {/* Book Cover Header */}
                   {quote.books?.thumbnail_url ? (
                     <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600">
                       <div className="absolute bottom-0 left-4">
-                        {quote.books.thumbnail_url.includes('supabase') ? (
+                        {isSupabaseImage(quote.books.thumbnail_url) ? (
                           <Image
                             src={quote.books.thumbnail_url}
-                            alt={quote.books.title}
+                            alt={quote.books.title || 'Book cover'}
                             width={80}
                             height={120}
                             className="shadow-lg rounded object-cover"
@@ -229,12 +177,9 @@ export default function PublicProfilePage() {
                         ) : (
                           <img
                             src={quote.books.thumbnail_url}
-                            alt={quote.books.title}
+                            alt={quote.books.title || 'Book cover'}
                             className="w-20 h-30 shadow-lg rounded object-cover"
                             style={{ width: '80px', height: '120px' }}
-                            onError={(e) => {
-                              e.target.style.display = 'none'
-                            }}
                           />
                         )}
                       </div>
@@ -242,7 +187,7 @@ export default function PublicProfilePage() {
                   ) : (
                     <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600">
                       <div className="absolute bottom-0 left-4">
-                        <div className="w-20 h-30 bg-gradient-to-br from-gray-600 via-purple-600 to-indigo-700 text-white rounded-lg shadow-lg flex items-center justify-center text-xs font-bold">
+                        <div className="w-20 h-30 bg-gradient-to-br from-gray-600 via-purple-600 to-indigo-700 text-white rounded-lg shadow-lg flex items-center justify-center text-xs font-bold" style={{ width: '80px', height: '120px' }}>
                           <div className="text-center">
                             <div>BOOK</div>
                             <div className="text-[10px] opacity-75">{quote.books?.title?.slice(0, 10) || 'Quote'}</div>
@@ -259,7 +204,7 @@ export default function PublicProfilePage() {
                     >
                       &ldquo;{quote.content}&rdquo;
                     </blockquote>
-                    
+
                     <div className="border-t border-gray-200 dark:border-gray-600 pt-4">
                       <div className="mb-3">
                         <p className="font-semibold text-gray-900 dark:text-white">
@@ -274,15 +219,18 @@ export default function PublicProfilePage() {
                           </p>
                         )}
                       </div>
-                      
+
                       <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-500">
-                        <span>Added {formatDate(quote.created_at)}</span>
-                        <div className="flex items-center">
-                          <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                          </svg>
-                          Public
+                        <div className="flex items-center space-x-3">
+                          <span>Added {formatDate(quote.created_at)}</span>
+                          <span>{getWordCount(quote.content)} words</span>
                         </div>
+                        <ShareButton
+                          quote={quote}
+                          book={quote.books}
+                          quoteId={quote.id}
+                          size="sm"
+                        />
                       </div>
                     </div>
                   </div>
