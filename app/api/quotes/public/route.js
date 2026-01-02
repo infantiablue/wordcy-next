@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 
+export const dynamic = 'force-dynamic'
 export const revalidate = 60
 
 function cacheHeaders(seconds = 60, smax = 300) {

@@ -122,7 +122,9 @@ describe('Navigation', () => {
       expect(screen.getByTestId('link-/explore')).toBeInTheDocument()
       expect(screen.getByTestId('link-/quotes')).toBeInTheDocument()
       expect(screen.getByTestId('link-/books')).toBeInTheDocument()
-      expect(screen.getByTestId('link-/profile')).toBeInTheDocument()
+      expect(screen.getByTestId('link-/zen')).toBeInTheDocument() // Zen mode in nav bar
+      // Profile is in user dropdown, not main nav
+      expect(screen.queryByTestId('link-/profile')).not.toBeInTheDocument()
       expect(screen.queryByText('Admin')).not.toBeInTheDocument()
     })
 
@@ -170,7 +172,7 @@ describe('Navigation', () => {
       render(<Navigation />)
 
       expect(screen.getByText('Admin')).toBeInTheDocument()
-      expect(screen.getByText('ADMIN')).toBeInTheDocument()
+      // ADMIN badge was removed for cleaner nav
       expect(screen.getByTestId('link-/admin')).toBeInTheDocument()
     })
 
