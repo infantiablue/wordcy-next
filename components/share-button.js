@@ -44,7 +44,7 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 
 	// Share to Twitter/X with URL
 	const shareToTwitter = () => {
-		const text = `"${quote.content.substring(0, 180)}${quote.content.length > 180 ? "..." : ""}"\n— ${book.author}, ${book.title}`;
+		const text = `"${quote.content.substring(0, 180)}${quote.content.length > 180 ? "..." : ""}" #quotes \n— ${book.author}, ${book.title}`;
 
 		if (shareUrl) {
 			// Share with URL - Twitter will fetch OG image automatically

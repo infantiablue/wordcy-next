@@ -259,7 +259,7 @@ export default function AdminPage() {
           </div>
 
           {/* Admin Tools */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             {/* Books Management */}
             <Link
               href="/admin/books-management"
@@ -341,6 +341,34 @@ export default function AdminPage() {
                 <span>{stats.crawledQuotes} quotes</span>
                 <span>•</span>
                 <span>{stats.crawledBooks} books</span>
+              </div>
+            </Link>
+
+            {/* Twitter/X Posting */}
+            <Link
+              href="/admin/twitter-posting"
+              className="block bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center space-x-3">
+                  <div className="p-3 bg-sky-100 dark:bg-sky-900 rounded-full">
+                    <svg className="w-6 h-6 text-sky-600 dark:text-sky-400" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Twitter/X Posting</h3>
+                </div>
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+              <p className="text-gray-600 dark:text-gray-400 mb-4">
+                Configure automated quote posting to X and view post history.
+              </p>
+              <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+                <span>Auto-posting</span>
+                <span>•</span>
+                <span>Scheduling</span>
               </div>
             </Link>
           </div>
