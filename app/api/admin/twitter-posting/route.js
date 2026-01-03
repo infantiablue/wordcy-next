@@ -9,6 +9,53 @@ async function verifyAdmin() {
 }
 
 /**
+ * Call the post-random-quote Edge Function
+ * @param {Object} payload - Request body for Edge Function
+ * @returns {Promise<{success: boolean, data?: Object, error?: string}>}
+ */
+async function callPostEdgeFunction(payload) {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    return { success: false, error: 'Supabase configuration missing', status: 500 }
+  }
+
+  try {
+    const edgeFunctionUrl = `${supabaseUrl}/functions/v1/post-random-quote`
+    const response = await fetch(edgeFunctionUrl, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${serviceRoleKey}`,
+        'Content-Type': 'application/json',
+        'X-Manual-Post': 'true'
+      },
+      body: JSON.stringify(payload)
+    })
+
+    const result = await response.json()
+
+    if (result.success) {
+      return {
+        success: true,
+        data: {
+          tweet_id: result.tweet_id,
+          tweet_url: result.tweet_url
+        }
+      }
+    } else {
+      return {
+        success: false,
+        error: result.error || result.message || 'Failed to post tweet'
+      }
+    }
+  } catch (fetchError) {
+    console.error('Error calling Edge Function:', fetchError)
+    return { success: false, error: 'Failed to call posting service' }
+  }
+}
+
+/**
  * GET - Fetch config, stats, and recent posts
  */
 export async function GET() {
@@ -57,19 +104,22 @@ export async function GET() {
     const failedPosts = posts.filter(p => p.error_message).length
     const successRate = totalPosts > 0 ? Math.round((totalPosts / (totalPosts + failedPosts)) * 100) : 100
 
-    // Count unposted quotes (queue size)
-    const { count: userQuotesQueue } = await service
-      .from('quotes')
-      .select('*', { count: 'exact', head: true })
-      .eq('is_public', true)
-      .is('posted_to_twitter_at', null)
+    // Count unposted quotes (queue size) - parallel queries for performance
+    const [userQuotesResult, crawledQuotesResult] = await Promise.all([
+      service
+        .from('quotes')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_public', true)
+        .is('posted_to_twitter_at', null),
+      service
+        .from('crawled_quotes')
+        .select('*', { count: 'exact', head: true })
+        .is('posted_to_twitter_at', null)
+    ])
 
-    const { count: crawledQuotesQueue } = await service
-      .from('crawled_quotes')
-      .select('*', { count: 'exact', head: true })
-      .is('posted_to_twitter_at', null)
-
-    const queueSize = (userQuotesQueue || 0) + (crawledQuotesQueue || 0)
+    const userQuotesQueue = userQuotesResult.count || 0
+    const crawledQuotesQueue = crawledQuotesResult.count || 0
+    const queueSize = userQuotesQueue + crawledQuotesQueue
 
     return NextResponse.json({
       success: true,
@@ -77,7 +127,8 @@ export async function GET() {
         enabled: false,
         schedule_times: ['08:00', '12:00', '17:00', '21:00'],
         quote_source: 'both',
-        timezone: 'Asia/Ho_Chi_Minh'
+        timezone: 'Asia/Ho_Chi_Minh',
+        hashtags: '#BookTwitter #QOTD'
       },
       stats: {
         totalPosts,
@@ -85,8 +136,8 @@ export async function GET() {
         postsThisMonth,
         successRate,
         queueSize,
-        userQuotesQueue: userQuotesQueue || 0,
-        crawledQuotesQueue: crawledQuotesQueue || 0
+        userQuotesQueue,
+        crawledQuotesQueue
       },
       recentPosts: posts
     })
@@ -114,7 +165,7 @@ export async function PUT(request) {
     }
 
     const body = await request.json().catch(() => ({}))
-    const { enabled, schedule_times, quote_source, timezone } = body
+    const { enabled, schedule_times, quote_source, timezone, hashtags } = body
 
     const service = createServiceClient()
 
@@ -124,6 +175,7 @@ export async function PUT(request) {
     if (Array.isArray(schedule_times)) updateData.schedule_times = schedule_times
     if (quote_source) updateData.quote_source = quote_source
     if (timezone) updateData.timezone = timezone
+    if (typeof hashtags === 'string') updateData.hashtags = hashtags
 
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
@@ -201,65 +253,31 @@ export async function POST(request) {
 
     // Short-circuit: if posting with custom content, skip quote fetching
     if (action === 'post' && customContent && quoteId && quoteSource) {
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-      const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+      const result = await callPostEdgeFunction({ customContent, quoteId, quoteSource })
 
-      if (!supabaseUrl || !serviceRoleKey) {
-        return NextResponse.json(
-          { error: 'Supabase configuration missing' },
-          { status: 500 }
-        )
+      if (result.status === 500) {
+        return NextResponse.json({ error: result.error }, { status: 500 })
       }
 
-      try {
-        const edgeFunctionUrl = `${supabaseUrl}/functions/v1/post-random-quote`
-        const response = await fetch(edgeFunctionUrl, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${serviceRoleKey}`,
-            'Content-Type': 'application/json',
-            'X-Manual-Post': 'true'
-          },
-          body: JSON.stringify({ customContent, quoteId, quoteSource })
-        })
-
-        const result = await response.json()
-
-        if (result.success) {
-          return NextResponse.json({
-            success: true,
-            action: 'post',
-            message: 'Tweet posted successfully',
-            tweet_id: result.tweet_id,
-            tweet_url: result.tweet_url
-          })
-        } else {
-          return NextResponse.json({
-            success: false,
-            action: 'post',
-            message: result.error || result.message || 'Failed to post tweet'
-          })
-        }
-      } catch (fetchError) {
-        console.error('Error calling Edge Function:', fetchError)
-        return NextResponse.json({
-          success: false,
-          action: 'post',
-          message: 'Failed to call posting service'
-        })
-      }
+      return NextResponse.json({
+        success: result.success,
+        action: 'post',
+        message: result.success ? 'Tweet posted successfully' : result.error,
+        ...(result.data || {})
+      })
     }
 
     const service = createServiceClient()
 
-    // Get config for quote source preference
+    // Get config for quote source preference and hashtags
     const { data: config } = await service
       .from('twitter_config')
-      .select('quote_source')
+      .select('quote_source, hashtags')
       .limit(1)
       .single()
 
     const configQuoteSource = config?.quote_source || 'both'
+    const configHashtags = config?.hashtags ?? '#BookTwitter #QOTD'
 
     // Fetch a random unposted quote
     let quote = null
@@ -320,8 +338,8 @@ export async function POST(request) {
       })
     }
 
-    // Compose tweet text using shared utility
-    const tweetText = composeTweet(quote)
+    // Compose tweet text using shared utility with config hashtags
+    const tweetText = composeTweet(quote, configHashtags)
 
     if (action === 'preview') {
       return NextResponse.json({
@@ -334,57 +352,22 @@ export async function POST(request) {
     }
 
     // action === 'post' without custom content - Post to X via Edge Function
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    const result = await callPostEdgeFunction({
+      customContent: customContent || undefined,
+      quoteId: quoteId || undefined,
+      quoteSource: quoteSource || undefined
+    })
 
-    if (!supabaseUrl || !serviceRoleKey) {
-      return NextResponse.json(
-        { error: 'Supabase configuration missing' },
-        { status: 500 }
-      )
+    if (result.status === 500) {
+      return NextResponse.json({ error: result.error }, { status: 500 })
     }
 
-    try {
-      const edgeFunctionUrl = `${supabaseUrl}/functions/v1/post-random-quote`
-      const response = await fetch(edgeFunctionUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${serviceRoleKey}`,
-          'Content-Type': 'application/json',
-          'X-Manual-Post': 'true'
-        },
-        body: JSON.stringify({
-          customContent: customContent || undefined,
-          quoteId: quoteId || undefined,
-          quoteSource: quoteSource || undefined
-        })
-      })
-
-      const result = await response.json()
-
-      if (result.success) {
-        return NextResponse.json({
-          success: true,
-          action: 'post',
-          message: 'Tweet posted successfully',
-          tweet_id: result.tweet_id,
-          tweet_url: result.tweet_url
-        })
-      } else {
-        return NextResponse.json({
-          success: false,
-          action: 'post',
-          message: result.error || result.message || 'Failed to post tweet'
-        })
-      }
-    } catch (fetchError) {
-      console.error('Error calling Edge Function:', fetchError)
-      return NextResponse.json({
-        success: false,
-        action: 'post',
-        message: 'Failed to call posting service'
-      })
-    }
+    return NextResponse.json({
+      success: result.success,
+      action: 'post',
+      message: result.success ? 'Tweet posted successfully' : result.error,
+      ...(result.data || {})
+    })
 
   } catch (error) {
     console.error('Unexpected error in twitter-posting POST:', error)

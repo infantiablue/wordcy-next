@@ -21,7 +21,8 @@ export default function TwitterPostingPage() {
     enabled: false,
     schedule_times: ['08:00', '12:00', '17:00', '21:00'],
     quote_source: 'both',
-    timezone: 'Asia/Ho_Chi_Minh'
+    timezone: 'Asia/Ho_Chi_Minh',
+    hashtags: '#BookTwitter #QOTD'
   })
 
   const [stats, setStats] = useState({
@@ -35,6 +36,8 @@ export default function TwitterPostingPage() {
   })
 
   const [recentPosts, setRecentPosts] = useState([])
+  const [loadingPosts, setLoadingPosts] = useState(true)
+  const [refreshingStats, setRefreshingStats] = useState(false)
   const [previewQuote, setPreviewQuote] = useState(null)
   const [editedTweetText, setEditedTweetText] = useState('')
 
@@ -55,6 +58,7 @@ export default function TwitterPostingPage() {
   }, [user, router])
 
   const fetchData = useCallback(async () => {
+    setLoadingPosts(true)
     try {
       const response = await fetch('/api/admin/twitter-posting')
       const data = await response.json()
@@ -69,8 +73,50 @@ export default function TwitterPostingPage() {
     } catch (error) {
       console.error('Error fetching twitter posting data:', error)
       showError('Failed to fetch data')
+    } finally {
+      setLoadingPosts(false)
     }
   }, [showError])
+
+  const handleRefreshStats = async () => {
+    const tweetIds = recentPosts
+      .filter(post => post.tweet_id && !post.error_message)
+      .map(post => post.tweet_id)
+
+    if (tweetIds.length === 0) {
+      showError('No tweets to fetch stats for')
+      return
+    }
+
+    setRefreshingStats(true)
+    try {
+      const response = await fetch('/api/admin/twitter-posting/stats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tweetIds })
+      })
+      const data = await response.json()
+
+      if (data.success) {
+        // Update recentPosts with fetched metrics
+        setRecentPosts(prev => prev.map(post => {
+          const metrics = data.metrics[post.tweet_id]
+          if (metrics) {
+            return { ...post, ...metrics }
+          }
+          return post
+        }))
+        showSuccess('Stats refreshed!')
+      } else {
+        showError(data.error || 'Failed to fetch stats')
+      }
+    } catch (error) {
+      console.error('Error fetching stats:', error)
+      showError('Failed to fetch stats')
+    } finally {
+      setRefreshingStats(false)
+    }
+  }
 
   const handleSaveConfig = async () => {
     setSaving(true)
@@ -332,20 +378,50 @@ export default function TwitterPostingPage() {
                 </select>
               </div>
 
+              {/* Hashtags */}
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Hashtags
+                </label>
+                <input
+                  type="text"
+                  value={config.hashtags || ''}
+                  onChange={(e) => setConfig({ ...config, hashtags: e.target.value })}
+                  placeholder="#BookTwitter #QOTD"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  Hashtags to append to each tweet (leave empty for no hashtags)
+                </p>
+              </div>
+
               {/* Schedule Times */}
               <div className="mb-6">
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Schedule Times ({config.timezone})
                 </label>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                  Times must be on the hour or half hour to align with cron schedule
+                </p>
                 <div className="space-y-2">
                   {config.schedule_times.map((time, index) => (
                     <div key={index} className="flex items-center space-x-2">
-                      <input
-                        type="time"
+                      <select
                         value={time}
                         onChange={(e) => handleScheduleTimeChange(index, e.target.value)}
                         className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
+                      >
+                        {Array.from({ length: 48 }, (_, i) => {
+                          const hour = Math.floor(i / 2).toString().padStart(2, '0')
+                          const minute = i % 2 === 0 ? '00' : '30'
+                          const timeValue = `${hour}:${minute}`
+                          return (
+                            <option key={timeValue} value={timeValue}>
+                              {timeValue}
+                            </option>
+                          )
+                        })}
+                      </select>
                       {config.schedule_times.length > 1 && (
                         <button
                           onClick={() => removeScheduleTime(index)}
@@ -444,9 +520,26 @@ export default function TwitterPostingPage() {
 
           {/* Recent Posts */}
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Recent Posts</h2>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Recent Posts</h2>
+              <button
+                onClick={handleRefreshStats}
+                disabled={refreshingStats || recentPosts.filter(p => p.tweet_id && !p.error_message).length === 0}
+                className="flex items-center gap-2 px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Fetch engagement stats from X API"
+              >
+                <svg className={`w-4 h-4 ${refreshingStats ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                {refreshingStats ? 'Fetching...' : 'Refresh Stats'}
+              </button>
+            </div>
 
-            {recentPosts.length === 0 ? (
+            {loadingPosts ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
+              </div>
+            ) : recentPosts.length === 0 ? (
               <p className="text-gray-500 dark:text-gray-400 text-center py-8">
                 No posts yet. Use &quot;Post Now&quot; to create your first tweet.
               </p>
@@ -459,6 +552,22 @@ export default function TwitterPostingPage() {
                       <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Source</th>
                       <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Posted</th>
                       <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Status</th>
+                      <th className="text-center py-3 px-2 font-medium text-gray-900 dark:text-white" title="Impressions">
+                        <svg className="w-4 h-4 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                      </th>
+                      <th className="text-center py-3 px-2 font-medium text-gray-900 dark:text-white" title="Likes">
+                        <svg className="w-4 h-4 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                      </th>
+                      <th className="text-center py-3 px-2 font-medium text-gray-900 dark:text-white" title="Retweets">
+                        <svg className="w-4 h-4 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                      </th>
                       <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Link</th>
                     </tr>
                   </thead>
@@ -498,6 +607,15 @@ export default function TwitterPostingPage() {
                           ) : (
                             <span className="text-gray-400">-</span>
                           )}
+                        </td>
+                        <td className="py-3 px-2 text-center text-sm text-gray-600 dark:text-gray-400">
+                          {post.impressions != null ? post.impressions.toLocaleString() : '-'}
+                        </td>
+                        <td className="py-3 px-2 text-center text-sm text-gray-600 dark:text-gray-400">
+                          {post.likes != null ? post.likes.toLocaleString() : '-'}
+                        </td>
+                        <td className="py-3 px-2 text-center text-sm text-gray-600 dark:text-gray-400">
+                          {post.retweets != null ? post.retweets.toLocaleString() : '-'}
                         </td>
                         <td className="py-3 px-2">
                           {post.tweet_url ? (

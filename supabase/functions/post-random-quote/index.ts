@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { hmac } from "https://deno.land/x/hmac@v2.0.1/mod.ts";
+import { encodeBase64 } from "https://deno.land/std@0.208.0/encoding/base64.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -21,15 +21,15 @@ interface Quote {
 }
 
 /**
- * Generate OAuth 1.0a signature for X API
+ * Generate OAuth 1.0a signature for X API using Web Crypto API
  */
-function generateOAuthSignature(
+async function generateOAuthSignature(
   method: string,
   url: string,
   params: Record<string, string>,
   consumerSecret: string,
   tokenSecret: string
-): string {
+): Promise<string> {
   // Sort parameters alphabetically
   const sortedParams = Object.keys(params)
     .sort()
@@ -46,16 +46,29 @@ function generateOAuthSignature(
   // Create signing key
   const signingKey = `${encodeURIComponent(consumerSecret)}&${encodeURIComponent(tokenSecret)}`;
 
-  // Generate HMAC-SHA1 signature
-  const signature = hmac("sha1", signingKey, signatureBase, "utf8", "base64");
+  // Generate HMAC-SHA1 signature using Web Crypto API
+  const encoder = new TextEncoder();
+  const keyData = encoder.encode(signingKey);
+  const messageData = encoder.encode(signatureBase);
 
-  return signature as string;
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    keyData,
+    { name: "HMAC", hash: "SHA-1" },
+    false,
+    ["sign"]
+  );
+
+  const signatureBuffer = await crypto.subtle.sign("HMAC", cryptoKey, messageData);
+  const signature = encodeBase64(new Uint8Array(signatureBuffer));
+
+  return signature;
 }
 
 /**
  * Generate OAuth 1.0a Authorization header for X API
  */
-function generateOAuthHeader(method: string, url: string): string {
+async function generateOAuthHeader(method: string, url: string): Promise<string> {
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const nonce = crypto.randomUUID().replace(/-/g, "");
 
@@ -69,7 +82,7 @@ function generateOAuthHeader(method: string, url: string): string {
   };
 
   // Generate signature
-  const signature = generateOAuthSignature(
+  const signature = await generateOAuthSignature(
     method,
     url,
     oauthParams,
@@ -152,26 +165,25 @@ async function getRandomUnpostedQuote(
 }
 
 /**
- * Tweet configuration - keep in sync with lib/twitter-utils.js
+ * Tweet configuration
  */
 const TWEET_CONFIG = {
   maxLength: 280,
-  hashtags: "#BookTwitter #QOTD",
-  baseUrl: "wordcy.com",
+  defaultHashtags: "#BookTwitter #QOTD",
 };
 
 /**
- * Compose tweet text with quote, attribution, link, and hashtags
- * Note: Keep in sync with lib/twitter-utils.js composeTweet function
+ * Compose tweet text with quote, attribution, and hashtags
+ * Note: URL is not included because X API posts don't generate card previews
+ * from URLs in tweet text. The cleaner format without URL looks better.
+ * @param quote - Quote object
+ * @param hashtags - Hashtags from database config (or default)
  */
-function composeTweet(quote: Quote): string {
+function composeTweet(quote: Quote, hashtags: string = TWEET_CONFIG.defaultHashtags): string {
   const attribution = `\n\n— ${quote.author}, ${quote.book_title}`;
-  const link = quote.source === "quotes"
-    ? `\n\n${TWEET_CONFIG.baseUrl}/q/${quote.id}`
-    : `\n\n${TWEET_CONFIG.baseUrl}`;
-  const hashtags = `\n\n${TWEET_CONFIG.hashtags}`;
+  const hashtagsSuffix = hashtags ? `\n\n${hashtags}` : "";
 
-  const reservedLength = attribution.length + link.length + hashtags.length + 2; // +2 for quotes
+  const reservedLength = attribution.length + hashtagsSuffix.length + 2; // +2 for quotes
   const maxQuoteLength = TWEET_CONFIG.maxLength - reservedLength;
 
   let displayContent = quote.content;
@@ -179,14 +191,14 @@ function composeTweet(quote: Quote): string {
     displayContent = displayContent.substring(0, maxQuoteLength - 3) + "...";
   }
 
-  return `"${displayContent}"${attribution}${link}${hashtags}`;
+  return `"${displayContent}"${attribution}${hashtagsSuffix}`;
 }
 
 /**
  * Post tweet to X API
  */
 async function postTweet(text: string): Promise<{ id: string; text: string } | null> {
-  const authHeader = generateOAuthHeader("POST", X_API_URL);
+  const authHeader = await generateOAuthHeader("POST", X_API_URL);
 
   const response = await fetch(X_API_URL, {
     method: "POST",
@@ -316,25 +328,26 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Fetch config (including hashtags)
+    const { data: config } = await supabase
+      .from("twitter_config")
+      .select("enabled, quote_source, hashtags")
+      .limit(1)
+      .single();
+
+    const configHashtags = config?.hashtags ?? TWEET_CONFIG.defaultHashtags;
+
     // Check if auto-posting is enabled (skip check for manual posts from admin UI)
     const isManualPost = req.headers.get("X-Manual-Post") === "true";
 
-    if (!isManualPost) {
-      const { data: config } = await supabase
-        .from("twitter_config")
-        .select("enabled, quote_source")
-        .limit(1)
-        .single();
-
-      if (!config?.enabled) {
-        return new Response(
-          JSON.stringify({ message: "Auto-posting is disabled" }),
-          {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          }
-        );
-      }
+    if (!isManualPost && !config?.enabled) {
+      return new Response(
+        JSON.stringify({ message: "Auto-posting is disabled" }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
     }
 
     let quote: Quote | null = null;
@@ -365,7 +378,7 @@ Deno.serve(async (req) => {
       }
 
       // Compose tweet text
-      tweetText = composeTweet(quote);
+      tweetText = composeTweet(quote, configHashtags);
     }
 
     // Post tweet
