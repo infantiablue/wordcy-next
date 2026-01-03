@@ -157,7 +157,7 @@ export default function ExplorePage() {
 				if (crawledQuote.book_cover_url) {
 					const stored = await ensureCoverInStorage(supabase, {
 						isbn,
-						googleBooksId: goodreadsId,
+						externalId: goodreadsId,
 						title,
 						author,
 						sourceUrl: crawledQuote.book_cover_url,
@@ -209,7 +209,7 @@ export default function ExplorePage() {
 					try {
 						const stored = await ensureCoverInStorage(supabase, {
 							isbn,
-							googleBooksId: goodreadsId,
+							externalId: goodreadsId,
 							title,
 							author,
 							sourceUrl: crawledQuote.book_cover_url,

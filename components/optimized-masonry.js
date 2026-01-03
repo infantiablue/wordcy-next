@@ -349,7 +349,7 @@ export const OptimizedMasonry = ({
                           <ShareButton
                             quote={quote}
                             book={bookData}
-                            quoteId={quote.is_public ? quote.id : null}
+                            quoteId={quote.id}
                             size="sm"
                           />
                           {user ? (

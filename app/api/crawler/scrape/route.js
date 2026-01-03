@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import GoodreadsScraper from '@/lib/goodreads-scraper'
 import { verifyAdminAccess } from '@/lib/admin'
+import ensureCoverInStorage from '@/lib/storage/covers'
 
 export async function POST(request) {
   try {
@@ -74,6 +75,25 @@ export async function POST(request) {
         }
       }
 
+      // Upload cover to Supabase Storage if downloadCover is enabled
+      let storedCoverUrl = null
+      const coverSourceUrl = bookData.coverImageUrl || bookMetadata?.coverImageUrl
+
+      if (bookData.options?.downloadCover && coverSourceUrl) {
+        try {
+          const stored = await ensureCoverInStorage(serviceSupabase, {
+            isbn: bookData.isbn13 || bookData.isbn || bookMetadata?.isbn,
+            externalId: goodreadsBookId,
+            title: bookData.bookTitle,
+            author: bookData.author,
+            sourceUrl: coverSourceUrl
+          })
+          storedCoverUrl = stored.publicUrl
+        } catch (coverError) {
+          console.warn('Failed to upload cover to storage:', coverError.message)
+        }
+      }
+
       // Save each quote to the database
       for (const quote of quotes) {
         try {
@@ -83,7 +103,7 @@ export async function POST(request) {
               content: quote.content,
               author: bookData.author,
               book_title: bookData.bookTitle,
-              book_cover_url: bookData.coverImageUrl || bookMetadata?.coverImageUrl || null,
+              book_cover_url: storedCoverUrl || bookData.coverImageUrl || bookMetadata?.coverImageUrl || null,
               category: 'general', // Default category since it's still required by DB
               goodreads_book_id: goodreadsBookId,
               // Prefer form data (which may include user edits), fallback to scraped metadata

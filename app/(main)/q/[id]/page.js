@@ -6,14 +6,15 @@ import Link from 'next/link'
 
 /**
  * Fetch quote data with book and user profile info
- * Only returns public quotes (is_public = true)
+ * Checks both quotes table (user quotes) and crawled_quotes table
+ * For user quotes: only returns public quotes (is_public = true)
  * Wrapped with cache() to dedupe calls across generateMetadata and page render
  */
 const getQuote = cache(async (id) => {
   const supabase = await createClient()
 
-  // Fetch quote with book data
-  const { data: quote } = await supabase
+  // Try user quotes first
+  const { data: userQuote } = await supabase
     .from('quotes')
     .select(`
       *,
@@ -23,16 +24,39 @@ const getQuote = cache(async (id) => {
     .eq('is_public', true)
     .single()
 
-  if (!quote) return null
+  if (userQuote) {
+    // Fetch profile separately (no FK relationship)
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('username, avatar_url')
+      .eq('id', userQuote.user_id)
+      .single()
 
-  // Fetch profile separately (no FK relationship)
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('username, avatar_url')
-    .eq('id', quote.user_id)
+    return { ...userQuote, profiles: profile, source: 'quotes' }
+  }
+
+  // Try crawled quotes
+  const { data: crawledQuote } = await supabase
+    .from('crawled_quotes')
+    .select('*')
+    .eq('id', id)
     .single()
 
-  return { ...quote, profiles: profile }
+  if (crawledQuote) {
+    return {
+      ...crawledQuote,
+      books: {
+        id: null,
+        title: crawledQuote.book_title,
+        author: crawledQuote.author,
+        cover_url: crawledQuote.book_cover_url,
+        thumbnail_url: crawledQuote.book_cover_url,
+      },
+      source: 'crawled_quotes'
+    }
+  }
+
+  return null
 })
 
 /**
@@ -121,8 +145,8 @@ export default async function QuoteDetailPage({ params }) {
             </p>
           </div>
 
-          {/* Shared by */}
-          {quote.profiles?.username && (
+          {/* Footer - different content based on quote source */}
+          {quote.source === 'quotes' && quote.profiles?.username ? (
             <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 text-center">
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 Shared by{' '}
@@ -134,19 +158,27 @@ export default async function QuoteDetailPage({ params }) {
                 </Link>
               </p>
             </div>
-          )}
+          ) : quote.source === 'crawled_quotes' ? (
+            <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 text-center">
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                From the Wordcy library
+              </p>
+            </div>
+          ) : null}
         </div>
 
         {/* CTA */}
         <div className="text-center mt-8">
           <p className="text-gray-500 dark:text-gray-400 mb-4">
-            Collect your favorite quotes
+            {quote.source === 'crawled_quotes'
+              ? 'Love this quote? Save it to your collection'
+              : 'Collect your favorite quotes'}
           </p>
           <Link
-            href="/"
+            href={quote.source === 'crawled_quotes' ? '/explore' : '/'}
             className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
-            Explore Wordcy
+            {quote.source === 'crawled_quotes' ? 'Explore More Quotes' : 'Explore Wordcy'}
           </Link>
         </div>
       </div>
