@@ -4,6 +4,8 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import Image from 'next/image'
 import DefaultBookCover from '@/components/default-book-cover'
 import ShareButton from '@/components/share-button'
+import { LikeButton } from '@/components/like-button'
+import { SaveButton } from '@/components/save-button'
 import { getWordCount, isSupabaseImage } from '@/lib/utils'
 
 // Skeleton loading component for smooth initial render
@@ -104,23 +106,25 @@ const OptimizedBookCover = ({
   )
 }
 
+// Empty set constant to avoid creating new Set on each render
+const EMPTY_SET = new Set()
+
 // Main optimized masonry component
-export const OptimizedMasonry = ({ 
-  quotes, 
-  loading, 
-  onEdit, 
-  onDelete, 
-  editingQuote, 
-  editFormData, 
-  onEditSubmit, 
+export const OptimizedMasonry = ({
+  quotes,
+  loading,
+  onEdit,
+  editingQuote,
+  editFormData,
+  onEditSubmit,
   onEditCancel,
   onEditFormChange,
   getQuoteFontSizeClass,
   isPublicView = false,
-  // Explore page specific props
-  onSave = null,
-  savingQuoteId = null,
-  user = null
+  // Liked quotes tracking
+  userLikedQuoteIds = EMPTY_SET,
+  // Callback when user unsaves a quote (for removal from list)
+  onUnsave = null
 }) => {
   const [visibleQuotes, setVisibleQuotes] = useState([])
   const [loadingMore, setLoadingMore] = useState(false)
@@ -214,14 +218,14 @@ export const OptimizedMasonry = ({
             <div
               key={quote.id}
               ref={isLast ? lastQuoteElementRef : null}
-              className="break-inside-avoid mb-6 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-all duration-300 hover:scale-[1.02]"
+              className="break-inside-avoid mb-6 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-all duration-300 hover:scale-[1.02]"
               style={{ 
                 pageBreakInside: 'avoid',
                 breakInside: 'avoid'
               }}
             >
               {/* Book Cover Header - Fixed height to prevent layout shift */}
-              <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600">
+              <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600 rounded-t-lg overflow-hidden">
                 <div className="absolute bottom-0 left-4">
                   <OptimizedBookCover
                     src={bookData.thumbnail_url || bookData.cover_url}
@@ -293,95 +297,71 @@ export const OptimizedMasonry = ({
                       <div>by {bookData.author}</div>
                     </div>
                     
-                    <div className="flex items-center justify-between border-t border-gray-200 dark:border-gray-600 pt-4">
-                      <div className="flex items-center space-x-4">
-                        {quote.page_number && (
-                          <span className="text-sm text-gray-600 dark:text-gray-400">
-                            Page {quote.page_number}
-                          </span>
-                        )}
-                        <span className="text-sm text-gray-500 dark:text-gray-500">
-                          {getWordCount(quote.content)} words
-                        </span>
-                        <div className="flex items-center space-x-1">
-                          {quote.is_public ? (
-                            <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                              <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
-                              <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd"/>
-                            </svg>
-                          ) : (
-                            <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                              <path fillRule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473A10.014 10.014 0 0019.542 10C18.268 5.943 14.478 3 10 3a9.958 9.958 0 00-4.512 1.074l-1.78-1.781zm4.261 4.26l1.514 1.515a2.003 2.003 0 012.45 2.45l1.514 1.514a4 4 0 00-5.478-5.478z" clipRule="evenodd"/>
-                              <path d="M12.454 16.697L9.75 13.992a4 4 0 01-3.742-3.741L2.335 6.578A9.98 9.98 0 00.458 10c1.274 4.057 5.065 7 9.542 7 .847 0 1.669-.105 2.454-.303z"/>
-                            </svg>
+                    {/* Metadata Footer */}
+                    <div className="border-t border-gray-100 dark:border-gray-700 pt-3 mt-4">
+                      {/* Engagement Metrics + Actions + Contextual Info */}
+                      <div className="flex items-center justify-between">
+                        {/* Left: Like + Save + Share + Edit/Delete */}
+                        <div className="flex items-center gap-3">
+                          <LikeButton
+                            quoteId={quote.id}
+                            initialCount={quote.like_count || 0}
+                            initialLiked={userLikedQuoteIds.has(quote.id)}
+                            size="sm"
+                          />
+                          {/* Save button - unified icon + count */}
+                          <SaveButton
+                            quoteId={quote.id}
+                            initialCount={quote.save_count || 0}
+                            size="sm"
+                            onUnsave={onUnsave}
+                          />
+                          {/* Share button */}
+                          <ShareButton
+                            quote={quote}
+                            book={bookData}
+                            quoteId={isPublicView ? quote.id : (quote.is_public ? quote.id : null)}
+                            size="sm"
+                          />
+                          {/* Edit button - only for user-created quotes (not crawled) */}
+                          {!isPublicView && quote.canEdit && (
+                            <button
+                              onClick={() => onEdit(quote)}
+                              className="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-blue-100 dark:hover:bg-blue-900/30 group transition-colors cursor-pointer"
+                              title="Edit quote"
+                            >
+                              <svg className="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-blue-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                              </svg>
+                            </button>
                           )}
-                          <span className="text-xs text-gray-500">
-                            {quote.is_public ? 'Public' : 'Private'}
-                          </span>
+                        </div>
+                        {/* Right: Word count, page, visibility */}
+                        <div className="flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
+                          <span>{getWordCount(quote.content)}w</span>
+                          {quote.page_number && (
+                            <>
+                              <span className="text-gray-300 dark:text-gray-600">•</span>
+                              <span>p.{quote.page_number}</span>
+                            </>
+                          )}
+                          {!isPublicView && (
+                            <span className={`ml-1 ${quote.is_public ? 'text-green-500' : 'text-gray-400'}`} title={quote.is_public ? 'Public' : 'Private'}>
+                              {quote.is_public ? (
+                                <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                  <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+                                  <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd"/>
+                                </svg>
+                              ) : (
+                                <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473A10.014 10.014 0 0019.542 10C18.268 5.943 14.478 3 10 3a9.958 9.958 0 00-4.512 1.074l-1.78-1.781zm4.261 4.26l1.514 1.515a2.003 2.003 0 012.45 2.45l1.514 1.514a4 4 0 00-5.478-5.478z" clipRule="evenodd"/>
+                                  <path d="M12.454 16.697L9.75 13.992a4 4 0 01-3.742-3.741L2.335 6.578A9.98 9.98 0 00.458 10c1.274 4.057 5.065 7 9.542 7 .847 0 1.669-.105 2.454-.303z"/>
+                                </svg>
+                              )}
+                            </span>
+                          )}
                         </div>
                       </div>
-
-                      {!isPublicView ? (
-                        // Personal quotes - Share/Edit/Delete buttons
-                        <div className="flex items-center space-x-2">
-                          <ShareButton
-                            quote={quote}
-                            book={bookData}
-                            quoteId={quote.is_public ? quote.id : null}
-                            size="sm"
-                          />
-                          <button
-                            onClick={() => onEdit(quote)}
-                            className="px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-md hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors text-sm"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => onDelete(quote.id)}
-                            className="px-3 py-1 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors text-sm"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      ) : onSave && (
-                        // Explore quotes - Share + Save to Collection buttons
-                        <div className="flex items-center space-x-2">
-                          <ShareButton
-                            quote={quote}
-                            book={bookData}
-                            quoteId={quote.id}
-                            size="sm"
-                          />
-                          {user ? (
-                            <button
-                              onClick={() => onSave(quote)}
-                              disabled={savingQuoteId === quote.id}
-                              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center space-x-2"
-                            >
-                              {savingQuoteId === quote.id ? (
-                                <>
-                                  <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>
-                                  <span>Saving...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                                  </svg>
-                                  <span>Save</span>
-                                </>
-                              )}
-                            </button>
-                          ) : (
-                            <a
-                              href="/auth/login"
-                              className="px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors text-sm font-medium text-center"
-                            >
-                              Sign in to Save
-                            </a>
-                          )}
-                        </div>
-                      )}
                     </div>
                   </>
                 )}

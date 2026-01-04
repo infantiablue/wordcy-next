@@ -1,114 +1,82 @@
-import { cache } from 'react'
-import { createClient } from '@/lib/supabase/server'
-import { notFound } from 'next/navigation'
-import { getBookCoverUrl } from '@/lib/utils'
-import Link from 'next/link'
+import ShareButton from "@/components/share-button";
+import { LikeButton } from "@/components/like-button";
+import { SaveButton } from "@/components/save-button";
+import { fetchQuoteById } from "@/lib/queries/quotes";
+import { createClient } from "@/lib/supabase/server";
+import { getBookCoverUrl, getWordCount } from "@/lib/utils";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 
 /**
- * Fetch quote data with book and user profile info
- * Checks both quotes table (user quotes) and crawled_quotes table
- * For user quotes: only returns public quotes (is_public = true)
+ * Fetch quote data from unified quotes table
  * Wrapped with cache() to dedupe calls across generateMetadata and page render
  */
 const getQuote = cache(async (id) => {
-  const supabase = await createClient()
-
-  // Try user quotes first
-  const { data: userQuote } = await supabase
-    .from('quotes')
-    .select(`
-      *,
-      books (id, title, author, cover_url, thumbnail_url)
-    `)
-    .eq('id', id)
-    .eq('is_public', true)
-    .single()
-
-  if (userQuote) {
-    // Fetch profile separately (no FK relationship)
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('username, avatar_url')
-      .eq('id', userQuote.user_id)
-      .single()
-
-    return { ...userQuote, profiles: profile, source: 'quotes' }
-  }
-
-  // Try crawled quotes
-  const { data: crawledQuote } = await supabase
-    .from('crawled_quotes')
-    .select('*')
-    .eq('id', id)
-    .single()
-
-  if (crawledQuote) {
-    return {
-      ...crawledQuote,
-      books: {
-        id: null,
-        title: crawledQuote.book_title,
-        author: crawledQuote.author,
-        cover_url: crawledQuote.book_cover_url,
-        thumbnail_url: crawledQuote.book_cover_url,
-      },
-      source: 'crawled_quotes'
-    }
-  }
-
-  return null
-})
+  const supabase = await createClient();
+  return fetchQuoteById(supabase, id, { includeProfile: true });
+});
 
 /**
  * Generate dynamic metadata for OG tags and SEO
  */
 export async function generateMetadata({ params }) {
-  const { id } = await params
-  const quote = await getQuote(id)
+  const { id } = await params;
+  const result = await getQuote(id);
 
-  if (!quote) {
-    return { title: 'Quote not found' }
+  if (!result || result.redirect) {
+    return { title: "Quote not found" };
   }
 
-  const truncatedQuote = quote.content.length > 100
-    ? quote.content.substring(0, 97) + '...'
-    : quote.content
+  const quote = result;
+  const truncatedQuote =
+    quote.content.length > 100
+      ? quote.content.substring(0, 97) + "..."
+      : quote.content;
 
   return {
     title: `"${truncatedQuote}" - ${quote.books.author}`,
     description: `From "${quote.books.title}" by ${quote.books.author}`,
     openGraph: {
-      type: 'article',
+      type: "article",
       title: `"${truncatedQuote}"`,
       description: `From "${quote.books.title}" by ${quote.books.author} | wordcy.com`,
-      images: [{
-        url: `/api/og/quote?id=${id}`,
-        width: 1200,
-        height: 675,
-        alt: quote.books.title,
-      }],
+      images: [
+        {
+          url: `/api/og/quote?id=${id}`,
+          width: 1200,
+          height: 675,
+          alt: quote.books.title,
+        },
+      ],
     },
     twitter: {
-      card: 'summary_large_image',
+      card: "summary_large_image",
       title: `"${truncatedQuote}"`,
       description: `From "${quote.books.title}" by ${quote.books.author}`,
       images: [`/api/og/quote?id=${id}`],
     },
-  }
+  };
 }
 
 /**
  * Quote detail page - displays a single public quote
  */
 export default async function QuoteDetailPage({ params }) {
-  const { id } = await params
-  const quote = await getQuote(id)
+  const { id } = await params;
+  const result = await getQuote(id);
 
-  if (!quote) {
-    notFound()
+  // Handle redirect for old crawled_quotes URLs
+  if (result?.redirect) {
+    redirect(result.redirect);
   }
 
-  const coverUrl = getBookCoverUrl(quote.books)
+  if (!result) {
+    notFound();
+  }
+
+  const quote = result;
+  const coverUrl = getBookCoverUrl(quote.books);
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
@@ -145,11 +113,43 @@ export default async function QuoteDetailPage({ params }) {
             </p>
           </div>
 
+          {/* Quote Metadata & Actions */}
+          <div className="border-t border-gray-200 dark:border-gray-700 pt-6 mt-8">
+            <div className="flex items-center justify-between">
+              {/* Left: Like + Save + Share */}
+              <div className="flex items-center gap-3">
+                <LikeButton
+                  quoteId={quote.id}
+                  initialCount={quote.like_count || 0}
+                  initialLiked={false}
+                  size="sm"
+                />
+                {/* Save button - unified icon + count */}
+                <SaveButton
+                  quoteId={quote.id}
+                  initialCount={quote.save_count || 0}
+                  size="sm"
+                />
+                {/* Share button */}
+                <ShareButton
+                  quote={quote}
+                  book={quote.books}
+                  quoteId={quote.id}
+                  size="sm"
+                />
+              </div>
+              {/* Right: Word count */}
+              <div className="flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
+                <span>{getWordCount(quote.content)} words</span>
+              </div>
+            </div>
+          </div>
+
           {/* Footer - different content based on quote source */}
-          {quote.source === 'quotes' && quote.profiles?.username ? (
-            <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 text-center">
+          {quote.source === "user" && quote.profiles?.username ? (
+            <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700 text-center">
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                Shared by{' '}
+                Shared by{" "}
                 <Link
                   href={`/u/${quote.profiles.username}`}
                   className="text-blue-600 dark:text-blue-400 hover:underline"
@@ -158,8 +158,8 @@ export default async function QuoteDetailPage({ params }) {
                 </Link>
               </p>
             </div>
-          ) : quote.source === 'crawled_quotes' ? (
-            <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 text-center">
+          ) : quote.source === "crawled" ? (
+            <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700 text-center">
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 From the Wordcy library
               </p>
@@ -167,21 +167,16 @@ export default async function QuoteDetailPage({ params }) {
           ) : null}
         </div>
 
-        {/* CTA */}
-        <div className="text-center mt-8">
-          <p className="text-gray-500 dark:text-gray-400 mb-4">
-            {quote.source === 'crawled_quotes'
-              ? 'Love this quote? Save it to your collection'
-              : 'Collect your favorite quotes'}
-          </p>
+        {/* Explore More Link */}
+        <div className="text-center mt-6">
           <Link
-            href={quote.source === 'crawled_quotes' ? '/explore' : '/'}
-            className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            href="/explore"
+            className="text-blue-600 dark:text-blue-400 hover:underline text-sm"
           >
-            {quote.source === 'crawled_quotes' ? 'Explore More Quotes' : 'Explore Wordcy'}
+            Explore more quotes
           </Link>
         </div>
       </div>
     </div>
-  )
+  );
 }

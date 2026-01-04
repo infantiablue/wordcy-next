@@ -2,14 +2,10 @@
 
 import { useAuth } from "@/components/auth-provider";
 import { OptimizedMasonry } from "@/components/optimized-masonry";
-import { useToast } from "@/hooks/useToast";
-import { useEffect, useState, useRef } from "react";
-import ensureCoverInStorage from "@/lib/storage/covers";
-import { escapeSqlPattern } from "@/lib/utils";
+import { useEffect, useState, useRef, useCallback } from "react";
 
 export default function ExplorePage() {
 	const { user, supabase } = useAuth();
-	const { showSuccess, showError } = useToast();
 	// Random quotes section
 	const [randomQuotes, setRandomQuotes] = useState([]);
 	const [randomLoading, setRandomLoading] = useState(true);
@@ -19,10 +15,36 @@ export default function ExplorePage() {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [page, setPage] = useState(1);
 	const [totalPages, setTotalPages] = useState(1);
-	const [savingQuoteId, setSavingQuoteId] = useState(null);
 	const [authorSearch, setAuthorSearch] = useState("");
 	const [bookSearch, setBookSearch] = useState("");
 	const searchTimeoutRef = useRef(null);
+	// Track user's liked quotes
+	const [userLikedQuoteIds, setUserLikedQuoteIds] = useState(new Set());
+
+	/**
+	 * Fetch user's liked quote IDs to show liked state
+	 */
+	const fetchUserLikes = useCallback(async () => {
+		if (!user || !supabase) return;
+
+		try {
+			const { data: likes } = await supabase
+				.from('user_likes')
+				.select('quote_id')
+				.eq('user_id', user.id);
+
+			if (likes) {
+				setUserLikedQuoteIds(new Set(likes.map(l => l.quote_id)));
+			}
+		} catch (error) {
+			console.error('Error fetching user likes:', error);
+		}
+	}, [user, supabase]);
+
+	// Fetch user's likes when user changes
+	useEffect(() => {
+		fetchUserLikes();
+	}, [fetchUserLikes]);
 
 	useEffect(() => {
 		loadRandomQuotes();
@@ -112,155 +134,6 @@ export default function ExplorePage() {
 		}
 	};
 
-	const saveQuote = async (crawledQuote) => {
-		if (!user || !supabase) {
-			showError("Please sign in to save quotes");
-			return;
-		}
-
-		setSavingQuoteId(crawledQuote.id);
-		try {
-			// Prefer identifiers for dedup
-			const isbn = (crawledQuote.isbn || "").trim() || null;
-			const goodreadsId = (crawledQuote.goodreads_book_id || "").trim() || null;
-			const title = (crawledQuote.book_title || "").trim();
-			const author = (crawledQuote.author || "").trim();
-			const toHttps = (url) => (url ? url.replace(/^http:\/\//i, "https://") : null);
-
-			// 1) Find existing book by strongest identifier first
-			let bookId;
-			let bookLookup = null;
-			if (isbn) {
-				bookLookup = await supabase.from("books").select("*").eq("isbn", isbn).single();
-				if (bookLookup?.data) bookId = bookLookup.data.id;
-			}
-			if (!bookId && goodreadsId) {
-				bookLookup = await supabase.from("books").select("*").eq("google_books_id", goodreadsId).single();
-				if (bookLookup?.data) bookId = bookLookup.data.id;
-			}
-			if (!bookId && title && author) {
-				// Case-insensitive exact match (escape SQL pattern chars)
-				bookLookup = await supabase
-					.from("books")
-					.select("*")
-					.ilike("title", escapeSqlPattern(title))
-					.ilike("author", escapeSqlPattern(author))
-					.limit(1)
-					.single();
-				if (bookLookup?.data) bookId = bookLookup.data.id;
-			}
-
-			// 2) Insert if not found, handling unique conflicts gracefully
-			if (!bookId) {
-				// Upload cover to storage (best effort)
-				let storedCoverUrl = null;
-				if (crawledQuote.book_cover_url) {
-					const stored = await ensureCoverInStorage(supabase, {
-						isbn,
-						externalId: goodreadsId,
-						title,
-						author,
-						sourceUrl: crawledQuote.book_cover_url,
-					});
-					storedCoverUrl = stored.publicUrl;
-				}
-				const { data: newBook, error: bookInsertError, status } = await supabase
-					.from("books")
-					.insert([
-						{
-							title,
-							author,
-							cover_url: storedCoverUrl || toHttps(crawledQuote.book_cover_url),
-							thumbnail_url: storedCoverUrl || toHttps(crawledQuote.book_cover_url),
-							google_books_id: goodreadsId,
-							isbn,
-						},
-					])
-					.select()
-					.single();
-
-				if (bookInsertError && status !== 409) {
-					console.error("Error creating book:", bookInsertError);
-					showError("Failed to save book information");
-					return;
-				}
-
-				if (newBook) {
-					bookId = newBook.id;
-				} else {
-					// Conflict (duplicate) – fetch again using identifiers
-					const { data: dedupBook } = isbn
-						? await supabase.from("books").select("*").eq("isbn", isbn).single()
-						: goodreadsId
-						? await supabase.from("books").select("*").eq("google_books_id", goodreadsId).single()
-						: await supabase
-								.from("books")
-								.select("*")
-								.ilike("title", escapeSqlPattern(title))
-								.ilike("author", escapeSqlPattern(author))
-								.limit(1)
-								.single();
-					bookId = dedupBook?.id;
-				}
-			} else {
-				// Existing book: if missing cover_url or not Supabase URL, try to store and update
-				const mustStore = !bookLookup?.data?.cover_url || !String(bookLookup?.data?.cover_url).includes('.supabase.co/storage/v1/object/public/')
-				if (mustStore && crawledQuote.book_cover_url) {
-					try {
-						const stored = await ensureCoverInStorage(supabase, {
-							isbn,
-							externalId: goodreadsId,
-							title,
-							author,
-							sourceUrl: crawledQuote.book_cover_url,
-						});
-						if (stored.publicUrl) {
-							await supabase
-								.from('books')
-								.update({ cover_url: stored.publicUrl, thumbnail_url: stored.publicUrl })
-								.eq('id', bookId);
-						}
-					} catch {}
-				}
-			}
-
-			if (!bookId) {
-				showError("Could not find or create the book");
-				return;
-			}
-
-			// 3) Save the quote (dedup enforced in DB)
-			const { error: quoteError, status: quoteStatus } = await supabase
-				.from("quotes")
-				.insert([
-					{
-						user_id: user.id,
-						book_id: bookId,
-						content: crawledQuote.content?.trim(),
-						page_number: crawledQuote.page_number,
-						is_public: true,
-					},
-				]);
-
-			if (quoteError && quoteStatus !== 409) {
-				console.error("Error saving quote:", quoteError);
-				showError("Failed to save quote");
-				return;
-			}
-
-			if (quoteStatus === 409) {
-				showSuccess("This quote is already in your collection.");
-			} else {
-				showSuccess("Quote saved to your collection!");
-			}
-		} catch (error) {
-			console.error("Error saving quote:", error);
-			showError("Failed to save quote");
-		} finally {
-			setSavingQuoteId(null);
-		}
-	};
-
 	const clearFilters = () => {
 		setSearchQuery("");
 		setAuthorSearch("");
@@ -305,18 +178,9 @@ export default function ExplorePage() {
 						<OptimizedMasonry
 							quotes={randomQuotes}
 							loading={randomLoading}
-							onEdit={null}
-							onDelete={null}
-							editingQuote={null}
-							editFormData={null}
-							onEditSubmit={null}
-							onEditCancel={null}
-							onEditFormChange={null}
 							getQuoteFontSizeClass={() => "text-lg"}
 							isPublicView={true}
-							onSave={saveQuote}
-							savingQuoteId={savingQuoteId}
-							user={user}
+							userLikedQuoteIds={userLikedQuoteIds}
 						/>
 					</div>
 
@@ -387,19 +251,9 @@ export default function ExplorePage() {
 					<OptimizedMasonry
 						quotes={quotes}
 						loading={loading}
-						onEdit={null} // No edit functionality in explore
-						onDelete={null} // No delete functionality in explore
-						editingQuote={null}
-						editFormData={null}
-						onEditSubmit={null}
-						onEditCancel={null}
-						onEditFormChange={null}
-						getQuoteFontSizeClass={() => "text-lg"} // Fixed size for explore
+						getQuoteFontSizeClass={() => "text-lg"}
 						isPublicView={true}
-						// Custom props for explore page
-						onSave={saveQuote}
-						savingQuoteId={savingQuoteId}
-						user={user}
+						userLikedQuoteIds={userLikedQuoteIds}
 					/>
 
 					{/* Pagination */}

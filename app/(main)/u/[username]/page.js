@@ -5,6 +5,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { getWordCount, getFontClass, isSupabaseImage } from '@/lib/utils'
 import ShareButton from '@/components/share-button'
+import { LikeButton } from '@/components/like-button'
+import { SaveButton } from '@/components/save-button'
 
 /**
  * Fetch user profile and public quotes
@@ -71,14 +73,6 @@ export async function generateMetadata({ params }) {
       type: 'profile',
     },
   }
-}
-
-const formatDate = (dateString) => {
-  return new Date(dateString).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  })
 }
 
 export default async function PublicProfilePage({ params }) {
@@ -205,32 +199,48 @@ export default async function PublicProfilePage({ params }) {
                       &ldquo;{quote.content}&rdquo;
                     </blockquote>
 
-                    <div className="border-t border-gray-200 dark:border-gray-600 pt-4">
-                      <div className="mb-3">
-                        <p className="font-semibold text-gray-900 dark:text-white">
-                          {quote.books?.author}
-                        </p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          {quote.books?.title}
-                        </p>
-                        {quote.page_number && (
-                          <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
-                            Page {quote.page_number}
-                          </p>
-                        )}
-                      </div>
+                    {/* Book Info */}
+                    <div className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                      <div className="font-medium">{quote.books?.title}</div>
+                      <div>by {quote.books?.author}</div>
+                    </div>
 
-                      <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-500">
-                        <div className="flex items-center space-x-3">
-                          <span>Added {formatDate(quote.created_at)}</span>
-                          <span>{getWordCount(quote.content)} words</span>
+                    {/* Metadata Footer - Two-Row Design */}
+                    <div className="border-t border-gray-100 dark:border-gray-700 pt-3 mt-4">
+                      {/* Row 1: Engagement Metrics + Share + Contextual Info */}
+                      <div className="flex items-center justify-between">
+                        {/* Left: Like + Save count + Share + Save button */}
+                        <div className="flex items-center gap-3">
+                          <LikeButton
+                            quoteId={quote.id}
+                            initialCount={quote.like_count || 0}
+                            initialLiked={false}
+                            size="sm"
+                          />
+                          {/* Save button - unified icon + count */}
+                          <SaveButton
+                            quoteId={quote.id}
+                            initialCount={quote.save_count || 0}
+                            size="sm"
+                          />
+                          {/* Share button */}
+                          <ShareButton
+                            quote={quote}
+                            book={quote.books}
+                            quoteId={quote.id}
+                            size="sm"
+                          />
                         </div>
-                        <ShareButton
-                          quote={quote}
-                          book={quote.books}
-                          quoteId={quote.id}
-                          size="sm"
-                        />
+                        {/* Right: Word count, page */}
+                        <div className="flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
+                          <span>{getWordCount(quote.content)}w</span>
+                          {quote.page_number && (
+                            <>
+                              <span className="text-gray-300 dark:text-gray-600">•</span>
+                              <span>p.{quote.page_number}</span>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>

@@ -13,11 +13,6 @@ function cacheHeaders({ random }) {
   }
 }
 
-// Initialize Supabase client that can read crawled quotes
-function getSupabaseClient() {
-  return createServiceClient()
-}
-
 // Fisher-Yates shuffle for better randomness
 function shuffleArray(array) {
   const shuffled = [...array]
@@ -42,67 +37,63 @@ export async function GET(request) {
 
     // Try to get data from database
     try {
-      const supabase = getSupabaseClient()
+      const supabase = createServiceClient()
 
-      // Build query
+      // Build query - now using unified quotes table with book join
       let query = supabase
-        .from('crawled_quotes')
-        .select('*')
+        .from('quotes')
+        .select(`
+          id,
+          content,
+          page_number,
+          category,
+          source,
+          source_url,
+          save_count,
+          like_count,
+          created_at,
+          books (
+            id,
+            title,
+            author,
+            cover_url,
+            thumbnail_url
+          )
+        `)
+        .eq('source', 'crawled') // Only get crawled quotes for Explore page
 
       // Apply random ordering if requested, otherwise order by created_at
       if (random) {
-        query = query.order('id', { ascending: false }) // Use a more predictable order then randomize in code
+        query = query.order('id', { ascending: false })
       } else {
         query = query.order('created_at', { ascending: false })
       }
 
-      // Apply filters
+      // Apply filters on quote columns (category, content)
+      // Note: Filters on relation columns (books.author, books.title) are applied in-memory
+      // because PostgREST doesn't support ilike on joined tables
       if (category && category !== 'all') {
         query = query.eq('category', category)
       }
 
-      if (author && author !== 'all') {
-        query = query.eq('author', author)
-      }
-
-      if (authorSearch) {
-        query = query.ilike('author', `%${escapeSqlPattern(authorSearch)}%`)
-      }
-
-      if (bookSearch) {
-        query = query.ilike('book_title', `%${escapeSqlPattern(bookSearch)}%`)
-      }
-
       if (search) {
         const escapedSearch = escapeSqlPattern(search)
-        query = query.or(
-          `content.ilike.%${escapedSearch}%,book_title.ilike.%${escapedSearch}%,author.ilike.%${escapedSearch}%`
-        )
+        query = query.ilike('content', `%${escapedSearch}%`)
       }
 
       // Get total count for pagination (with same filters applied)
       let countQuery = supabase
-        .from('crawled_quotes')
+        .from('quotes')
         .select('*', { count: 'exact', head: true })
+        .eq('source', 'crawled')
 
       // Apply same filters to count query
       if (category && category !== 'all') {
         countQuery = countQuery.eq('category', category)
       }
-      if (author && author !== 'all') {
-        countQuery = countQuery.eq('author', author)
-      }
-      if (authorSearch) {
-        countQuery = countQuery.ilike('author', `%${escapeSqlPattern(authorSearch)}%`)
-      }
-      if (bookSearch) {
-        countQuery = countQuery.ilike('book_title', `%${escapeSqlPattern(bookSearch)}%`)
-      }
       if (search) {
         const escapedSearch = escapeSqlPattern(search)
-        countQuery = countQuery.or(
-          `content.ilike.%${escapedSearch}%,book_title.ilike.%${escapedSearch}%,author.ilike.%${escapedSearch}%`
-        )
+        countQuery = countQuery.ilike('content', `%${escapedSearch}%`)
       }
 
       const { count, error: countError } = await countQuery
@@ -122,31 +113,37 @@ export async function GET(request) {
           finalQuotes = []
         } else {
           // Fetch many more quotes to ensure we have enough unique books
-          // For 5 quotes, we need at least 5 unique books
           const poolSize = Math.min(limit * 20, totalCount, 200)
 
           let poolQuery = supabase
-            .from('crawled_quotes')
-            .select('*')
+            .from('quotes')
+            .select(`
+              id,
+              content,
+              page_number,
+              category,
+              source,
+              source_url,
+              save_count,
+              like_count,
+              created_at,
+              books (
+                id,
+                title,
+                author,
+                cover_url,
+                thumbnail_url
+              )
+            `)
+            .eq('source', 'crawled')
 
           // Apply same filters to pool query
           if (category && category !== 'all') {
             poolQuery = poolQuery.eq('category', category)
           }
-          if (author && author !== 'all') {
-            poolQuery = poolQuery.eq('author', author)
-          }
-          if (authorSearch) {
-            poolQuery = poolQuery.ilike('author', `%${escapeSqlPattern(authorSearch)}%`)
-          }
-          if (bookSearch) {
-            poolQuery = poolQuery.ilike('book_title', `%${escapeSqlPattern(bookSearch)}%`)
-          }
           if (search) {
             const escapedSearch = escapeSqlPattern(search)
-            poolQuery = poolQuery.or(
-              `content.ilike.%${escapedSearch}%,book_title.ilike.%${escapedSearch}%,author.ilike.%${escapedSearch}%`
-            )
+            poolQuery = poolQuery.ilike('content', `%${escapedSearch}%`)
           }
 
           const { data: pool, error: poolError } = await poolQuery
@@ -157,13 +154,31 @@ export async function GET(request) {
             throw poolError
           }
 
+          // Apply author/book filters in code since they're on relation
+          let filteredPool = pool || []
+          if (author && author !== 'all') {
+            filteredPool = filteredPool.filter(q => q.books?.author === author)
+          }
+          if (authorSearch) {
+            const lowerSearch = authorSearch.toLowerCase()
+            filteredPool = filteredPool.filter(q =>
+              q.books?.author?.toLowerCase().includes(lowerSearch)
+            )
+          }
+          if (bookSearch) {
+            const lowerSearch = bookSearch.toLowerCase()
+            filteredPool = filteredPool.filter(q =>
+              q.books?.title?.toLowerCase().includes(lowerSearch)
+            )
+          }
+
           // Deduplicate by book: pick one random quote per book for variety
-          const shuffledPool = shuffleArray(pool || [])
+          const shuffledPool = shuffleArray(filteredPool)
           const seenBooks = new Set()
           const diverseQuotes = []
 
           for (const quote of shuffledPool) {
-            const bookKey = `${quote.book_title}|${quote.author}`
+            const bookKey = `${quote.books?.title}|${quote.books?.author}`
             if (!seenBooks.has(bookKey)) {
               seenBooks.add(bookKey)
               diverseQuotes.push(quote)
@@ -196,17 +211,51 @@ export async function GET(request) {
           throw queryError
         }
 
-        finalQuotes = quotes || []
+        // Apply author/book filters in code since they're on relation
+        let filteredQuotes = quotes || []
+        if (author && author !== 'all') {
+          filteredQuotes = filteredQuotes.filter(q => q.books?.author === author)
+        }
+        if (authorSearch) {
+          const lowerSearch = authorSearch.toLowerCase()
+          filteredQuotes = filteredQuotes.filter(q =>
+            q.books?.author?.toLowerCase().includes(lowerSearch)
+          )
+        }
+        if (bookSearch) {
+          const lowerSearch = bookSearch.toLowerCase()
+          filteredQuotes = filteredQuotes.filter(q =>
+            q.books?.title?.toLowerCase().includes(lowerSearch)
+          )
+        }
+
+        finalQuotes = filteredQuotes
       }
+
+      // Transform to match expected format (for backward compatibility)
+      const transformedQuotes = finalQuotes.map(q => ({
+        id: q.id,
+        content: q.content,
+        author: q.books?.author,
+        book_title: q.books?.title,
+        book_cover_url: q.books?.cover_url || q.books?.thumbnail_url,
+        category: q.category,
+        page_number: q.page_number,
+        save_count: q.save_count,
+        like_count: q.like_count,
+        created_at: q.created_at,
+        // Keep book data for components that need it
+        books: q.books
+      }))
 
       const totalPages = Math.ceil((count || 0) / limit)
 
       if (process.env.NODE_ENV === 'development') {
-        console.log(`Successfully fetched ${finalQuotes?.length || 0} quotes from database (total: ${count})`)
+        console.log(`Successfully fetched ${transformedQuotes?.length || 0} quotes from database (total: ${count})`)
       }
 
       return NextResponse.json({
-        quotes: finalQuotes,
+        quotes: transformedQuotes,
         totalCount: count || 0,
         page,
         totalPages,
@@ -240,10 +289,12 @@ export async function POST(request) {
 
     if (action === 'get_categories') {
       try {
-        const supabase = getSupabaseClient()
+        const supabase = createServiceClient()
         const { data: quotes, error } = await supabase
-          .from('crawled_quotes')
+          .from('quotes')
           .select('category')
+          .eq('source', 'crawled')
+          .not('category', 'is', null)
 
         if (error) {
           console.error('Categories query error:', error)
@@ -266,17 +317,19 @@ export async function POST(request) {
 
     if (action === 'get_authors') {
       try {
-        const supabase = getSupabaseClient()
+        const supabase = createServiceClient()
+        // Get unique authors from books that have crawled quotes
         const { data: quotes, error } = await supabase
-          .from('crawled_quotes')
-          .select('author')
+          .from('quotes')
+          .select('books(author)')
+          .eq('source', 'crawled')
 
         if (error) {
           console.error('Authors query error:', error)
           return Response.json({ authors: [] })
         }
 
-        const uniqueAuthors = [...new Set(quotes?.map(quote => quote.author).filter(Boolean))] || []
+        const uniqueAuthors = [...new Set(quotes?.map(quote => quote.books?.author).filter(Boolean))] || []
 
         if (process.env.NODE_ENV === 'development') {
           console.log(`Fetched ${uniqueAuthors.length} authors from database`)

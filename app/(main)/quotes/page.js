@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
 import { OptimizedMasonry } from '@/components/optimized-masonry'
@@ -18,11 +18,33 @@ export default function QuotesPage() {
     pageNumber: '',
     isPublic: true
   })
-  const [deleteConfirm, setDeleteConfirm] = useState(null)
+  // Track user's liked quotes
+  const [userLikedQuoteIds, setUserLikedQuoteIds] = useState(new Set())
+
+  /**
+   * Fetch user's liked quote IDs to show liked state
+   */
+  const fetchUserLikes = useCallback(async () => {
+    if (!user || !supabase) return
+
+    try {
+      const { data: likes } = await supabase
+        .from('user_likes')
+        .select('quote_id')
+        .eq('user_id', user.id)
+
+      if (likes) {
+        setUserLikedQuoteIds(new Set(likes.map(l => l.quote_id)))
+      }
+    } catch (error) {
+      console.error('Error fetching user likes:', error)
+    }
+  }, [user, supabase])
 
   useEffect(() => {
     if (user && supabase) {
       fetchQuotes()
+      fetchUserLikes()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, supabase, profile])
@@ -39,19 +61,38 @@ export default function QuotesPage() {
     }
   }
 
+  /**
+   * Fetch user's saved quotes from user_saves junction table
+   * This includes both user-created quotes and saved crawled quotes
+   */
   const fetchQuotes = async () => {
     try {
       const quotesPerPage = profile?.quotes_per_page || 10
-      const { data, error } = await supabase
-        .from('quotes')
+
+      // Query user_saves to get all quotes the user has saved
+      const { data: saves, error } = await supabase
+        .from('user_saves')
         .select(`
-          *,
-          books (
+          id,
+          notes,
+          created_at,
+          quotes (
             id,
-            title,
-            author,
-            cover_url,
-            thumbnail_url
+            content,
+            page_number,
+            is_public,
+            source,
+            save_count,
+            like_count,
+            created_at,
+            user_id,
+            books (
+              id,
+              title,
+              author,
+              cover_url,
+              thumbnail_url
+            )
           )
         `)
         .eq('user_id', user.id)
@@ -63,7 +104,17 @@ export default function QuotesPage() {
         return
       }
 
-      setQuotes(data || [])
+      // Transform to match expected quote format
+      const transformedQuotes = (saves || []).map(save => ({
+        ...save.quotes,
+        save_id: save.id, // Keep track of the user_save ID for deletion
+        user_notes: save.notes,
+        saved_at: save.created_at,
+        // For user's own quotes (source='user' and user_id matches), allow editing
+        canEdit: save.quotes?.source === 'user' && save.quotes?.user_id === user.id
+      }))
+
+      setQuotes(transformedQuotes)
     } catch (error) {
       console.error('Error fetching quotes:', error)
     } finally {
@@ -72,6 +123,11 @@ export default function QuotesPage() {
   }
 
   const handleEdit = (quote) => {
+    // Only allow editing user's own quotes
+    if (!quote.canEdit) {
+      showError("You can only edit quotes you created")
+      return
+    }
     setEditingQuote(quote.id)
     setEditFormData({
       content: quote.content,
@@ -112,27 +168,13 @@ export default function QuotesPage() {
     setEditFormData({ content: '', pageNumber: '', isPublic: true })
   }
 
-  const handleDelete = async (quoteId) => {
-    try {
-      const { error } = await supabase
-        .from('quotes')
-        .delete()
-        .eq('id', quoteId)
-        .eq('user_id', user.id)
-
-      if (error) {
-        console.error('Error deleting quote:', error)
-        showError('Failed to delete quote')
-        return
-      }
-
-      setDeleteConfirm(null)
-      showSuccess('Quote deleted successfully!')
-      fetchQuotes()
-    } catch (error) {
-      console.error('Error deleting quote:', error)
-      showError('Failed to delete quote')
-    }
+  /**
+   * Handle unsave - remove quote from local state immediately
+   * Called by SaveButton when user clicks to unsave
+   */
+  const handleUnsave = (quoteId) => {
+    setQuotes(prev => prev.filter(q => q.id !== quoteId))
+    showSuccess('Quote removed from collection')
   }
 
   if (!user) {
@@ -179,7 +221,6 @@ export default function QuotesPage() {
             quotes={quotes}
             loading={loading}
             onEdit={handleEdit}
-            onDelete={setDeleteConfirm}
             editingQuote={editingQuote}
             editFormData={editFormData}
             onEditSubmit={handleSaveEdit}
@@ -187,32 +228,33 @@ export default function QuotesPage() {
             onEditFormChange={setEditFormData}
             getQuoteFontSizeClass={getQuoteFontSizeClass}
             isPublicView={false}
+            userLikedQuoteIds={userLikedQuoteIds}
+            onUnsave={handleUnsave}
           />
 
-          {/* Delete Confirmation Modal */}
-          {deleteConfirm && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-              <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md mx-4">
-                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
-                  Delete Quote
-                </h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-6">
-                  Are you sure you want to delete this quote? This action cannot be undone.
-                </p>
-                <div className="flex space-x-3">
-                  <button
-                    onClick={() => handleDelete(deleteConfirm)}
-                    className="flex-1 px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
-                  >
-                    Delete
-                  </button>
-                  <button
-                    onClick={() => setDeleteConfirm(null)}
-                    className="flex-1 px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
+          {/* Empty State */}
+          {!loading && quotes.length === 0 && (
+            <div className="text-center py-12">
+              <svg className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">No quotes yet</h3>
+              <p className="text-gray-600 dark:text-gray-400 mb-4">
+                Start building your collection by adding quotes or exploring our library.
+              </p>
+              <div className="flex justify-center space-x-4">
+                <Link
+                  href="/quotes/new"
+                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Add Quote
+                </Link>
+                <Link
+                  href="/explore"
+                  className="px-6 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+                >
+                  Explore Library
+                </Link>
               </div>
             </div>
           )}

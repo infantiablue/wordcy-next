@@ -170,20 +170,26 @@ async function getRandomUnpostedQuote(
 const TWEET_CONFIG = {
   maxLength: 280,
   defaultHashtags: "#BookTwitter #QOTD",
+  // Twitter shortens all URLs to this length (t.co)
+  twitterUrlLength: 23,
 };
 
 /**
- * Compose tweet text with quote, attribution, and hashtags
- * Note: URL is not included because X API posts don't generate card previews
- * from URLs in tweet text. The cleaner format without URL looks better.
+ * Compose tweet text with quote, attribution, hashtags, and URL for OG card
  * @param quote - Quote object
  * @param hashtags - Hashtags from database config (or default)
  */
 function composeTweet(quote: Quote, hashtags: string = TWEET_CONFIG.defaultHashtags): string {
+  // Build quote URL for OG card preview
+  const quoteUrl = `https://wordcy.com/q/${quote.id}`;
+
   const attribution = `\n\n— ${quote.author}, ${quote.book_title}`;
   const hashtagsSuffix = hashtags ? `\n\n${hashtags}` : "";
+  const urlSuffix = `\n\n${quoteUrl}`;
 
-  const reservedLength = attribution.length + hashtagsSuffix.length + 2; // +2 for quotes
+  // Account for URL in character limit (Twitter shortens URLs to ~23 chars)
+  // +2 for quotes, +4 for newlines before URL
+  const reservedLength = attribution.length + hashtagsSuffix.length + TWEET_CONFIG.twitterUrlLength + 6;
   const maxQuoteLength = TWEET_CONFIG.maxLength - reservedLength;
 
   let displayContent = quote.content;
@@ -191,7 +197,7 @@ function composeTweet(quote: Quote, hashtags: string = TWEET_CONFIG.defaultHasht
     displayContent = displayContent.substring(0, maxQuoteLength - 3) + "...";
   }
 
-  return `"${displayContent}"${attribution}${hashtagsSuffix}`;
+  return `"${displayContent}"${attribution}${hashtagsSuffix}${urlSuffix}`;
 }
 
 /**

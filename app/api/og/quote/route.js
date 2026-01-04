@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@/lib/supabase/server'
 import { getBookCoverUrl } from '@/lib/utils'
+import { fetchQuoteForOG } from '@/lib/queries/quotes'
 
 // UUID regex for validation
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -8,6 +9,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 /**
  * Dynamic OG image generation for quote sharing
  * Returns a 1200x675 PNG image with quote, book cover, and attribution
+ * Uses shared fetchQuoteForOG utility with redirect support
  */
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
@@ -18,44 +20,10 @@ export async function GET(request) {
     return new Response('Invalid quote ID', { status: 400 })
   }
 
-  // Fetch quote data - try user quotes first, then crawled quotes
   const supabase = await createClient()
+  const quote = await fetchQuoteForOG(supabase, id)
 
-  // Try user quotes first
-  const { data: userQuote } = await supabase
-    .from('quotes')
-    .select(`
-      content,
-      books (title, author, thumbnail_url, cover_url)
-    `)
-    .eq('id', id)
-    .eq('is_public', true)
-    .single()
-
-  let quote = userQuote
-
-  // If not found in user quotes, try crawled quotes
-  if (!quote) {
-    const { data: crawledQuote } = await supabase
-      .from('crawled_quotes')
-      .select('content, author, book_title, book_cover_url')
-      .eq('id', id)
-      .single()
-
-    if (crawledQuote) {
-      quote = {
-        content: crawledQuote.content,
-        books: {
-          title: crawledQuote.book_title,
-          author: crawledQuote.author,
-          thumbnail_url: crawledQuote.book_cover_url,
-          cover_url: crawledQuote.book_cover_url,
-        }
-      }
-    }
-  }
-
-  if (!quote) {
+  if (!quote || quote.redirect) {
     return new Response('Quote not found', { status: 404 })
   }
 

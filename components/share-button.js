@@ -107,7 +107,7 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 			<button
 				onClick={() => setIsOpen(!isOpen)}
 				disabled={isGenerating}
-				className={`${sizeClasses[size]} rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50`}
+				className={`${sizeClasses[size]} rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 cursor-pointer`}
 				title='Share quote'
 				aria-label='Share quote'
 			>
@@ -145,7 +145,7 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 					{shareUrl && (
 						<button
 							onClick={() => handleShare("copy-link")}
-							className='w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3'
+							className='w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 cursor-pointer'
 						>
 							<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
 								<path
@@ -160,7 +160,7 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 					)}
 					<button
 						onClick={() => handleShare("twitter")}
-						className='w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3'
+						className='w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 cursor-pointer'
 					>
 						<svg className='w-4 h-4' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
 							<path d='M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z' />
@@ -169,7 +169,7 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 					</button>
 					<button
 						onClick={() => handleShare("threads")}
-						className='w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3'
+						className='w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 cursor-pointer'
 					>
 						<svg className='w-4 h-4' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
 							<path d='M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.96-.065-1.17.408-2.243 1.33-3.023.88-.744 2.084-1.158 3.39-1.165.928-.006 1.79.142 2.58.378.04-.64.024-1.263-.056-1.856l2.07-.341c.143.865.168 1.768.071 2.69 1.092.574 1.913 1.312 2.456 2.193.764 1.237.984 2.737.62 4.217-.494 2.01-1.681 3.625-3.428 4.665-1.643.978-3.678 1.478-6.05 1.478l-.053.002zm1.232-8.339c-.936-.006-1.753.193-2.295.56-.467.315-.69.729-.666 1.229.024.476.26.89.685 1.197.476.344 1.14.517 1.922.499 1.104-.043 1.965-.432 2.558-1.16.373-.459.63-1.022.787-1.692-.878-.41-1.896-.627-2.991-.633z' />
@@ -179,7 +179,7 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 					<div className='border-t border-gray-200 dark:border-gray-700 my-1' />
 					<button
 						onClick={() => handleShare("download")}
-						className='w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3'
+						className='w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 cursor-pointer'
 					>
 						<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
 							<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' />
