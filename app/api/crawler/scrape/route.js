@@ -48,12 +48,14 @@ export async function POST(request) {
 
       const goodreadsBookId = scraper.extractBookId(goodreadsLink)
 
-      // Scrape quotes from Goodreads
-      // All URLs are now work/quotes format, so we can get more quotes
-      const maxQuotes = 20
-      
+      // Scrape quotes from Goodreads with configurable options
+      const minLikes = bookData.options?.minLikes ?? 10
+      const maxQuotes = bookData.options?.maxQuotes ?? 20
+
       const scrapingResult = await scraper.scrapeQuotes(goodreadsLink, {
+        minLikes,
         maxQuotes,
+        maxPages: 10,
         includePageNumbers: bookData.options?.includePageNumbers || false
       })
 

@@ -23,46 +23,61 @@ export default function DashboardPage() {
 
   const fetchDashboardData = async () => {
     try {
-      // Fetch stats
-      const { data: quotesData } = await supabase
-        .from('quotes')
-        .select('id, is_public, book_id')
-        .eq('user_id', user.id)
-
-      const uniqueBooks = new Set(quotesData?.map(quote => quote.book_id) || [])
-      const publicQuotesCount = quotesData?.filter(quote => quote.is_public).length || 0
-
-      setStats({
-        books: uniqueBooks.size,
-        quotes: quotesData?.length || 0,
-        publicQuotes: publicQuotesCount
-      })
-
-      // Fetch recent quotes
-      const { data: recentQuotesData } = await supabase
-        .from('quotes')
+      // Fetch all saved quotes via user_saves (includes both user-created and saved crawled quotes)
+      const { data: savesData } = await supabase
+        .from('user_saves')
         .select(`
-          *,
-          books (
+          id,
+          created_at,
+          quotes (
             id,
-            title,
-            author,
-            thumbnail_url
+            is_public,
+            content,
+            book_id,
+            books (
+              id,
+              title,
+              author,
+              thumbnail_url,
+              cover_url
+            )
           )
         `)
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
-        .limit(4)
 
-      setRecentQuotes(recentQuotesData || [])
+      // Calculate stats from saved quotes
+      const uniqueBooks = new Set()
+      let publicQuotesCount = 0
 
-      // Extract unique books from recent quotes to avoid extra query
-      // Books are already joined in recentQuotesData
-      if (recentQuotesData && recentQuotesData.length > 0) {
+      savesData?.forEach(save => {
+        if (save.quotes?.book_id) {
+          uniqueBooks.add(save.quotes.book_id)
+        }
+        if (save.quotes?.is_public) {
+          publicQuotesCount++
+        }
+      })
+
+      setStats({
+        books: uniqueBooks.size,
+        quotes: savesData?.length || 0,
+        publicQuotes: publicQuotesCount
+      })
+
+      // Get recent quotes (first 4)
+      const recentQuotesData = savesData?.slice(0, 4).map(save => ({
+        ...save.quotes,
+        saved_at: save.created_at
+      })) || []
+      setRecentQuotes(recentQuotesData)
+
+      // Extract unique books from all saved quotes for recent books section
+      if (savesData && savesData.length > 0) {
         const booksMap = new Map()
-        recentQuotesData.forEach(quote => {
-          if (quote.books && !booksMap.has(quote.books.id)) {
-            booksMap.set(quote.books.id, quote.books)
+        savesData.forEach(save => {
+          if (save.quotes?.books && !booksMap.has(save.quotes.books.id)) {
+            booksMap.set(save.quotes.books.id, save.quotes.books)
           }
         })
         setRecentBooks(Array.from(booksMap.values()).slice(0, 6))

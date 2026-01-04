@@ -48,20 +48,44 @@ export default function BookDetailPage() {
 
       setBook(bookData)
 
-      // Fetch quotes for this book by the current user
-      const { data: quotesData, error: quotesError } = await supabase
-        .from('quotes')
-        .select('*')
-        .eq('book_id', bookId)
+      // Fetch user's saved quotes for this book via user_saves
+      // This includes both user-created quotes and saved crawled quotes
+      const { data: savesData, error: savesError } = await supabase
+        .from('user_saves')
+        .select(`
+          id,
+          created_at,
+          quotes (
+            id,
+            content,
+            page_number,
+            is_public,
+            source,
+            user_id,
+            book_id,
+            created_at
+          )
+        `)
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
 
-      if (quotesError) {
-        console.error('Error fetching quotes:', quotesError)
+      if (savesError) {
+        console.error('Error fetching quotes:', savesError)
         return
       }
 
-      setQuotes(quotesData || [])
+      // Filter for this book and add canEdit flag
+      const quotesData = savesData
+        ?.filter(save => save.quotes?.book_id === bookId)
+        .map(save => ({
+          ...save.quotes,
+          save_id: save.id,
+          saved_at: save.created_at,
+          // Only user-created quotes (source='user' and user_id matches) can be edited/deleted
+          canEdit: save.quotes?.source === 'user' && save.quotes?.user_id === user.id
+        }))
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)) || []
+
+      setQuotes(quotesData)
     } catch (error) {
       console.error('Error fetching data:', error)
     } finally {
@@ -70,6 +94,8 @@ export default function BookDetailPage() {
   }
 
   const handleEdit = (quote) => {
+    // Only allow editing user-created quotes
+    if (!quote.canEdit) return
     setEditingQuote(quote.id)
     setEditFormData({
       content: quote.content,
@@ -346,20 +372,26 @@ export default function BookDetailPage() {
                             </div>
                           </div>
 
-                          <div className="flex space-x-2">
-                            <button
-                              onClick={() => handleEdit(quote)}
-                              className="px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-md hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors text-sm"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              onClick={() => setDeleteConfirm(quote.id)}
-                              className="px-3 py-1 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors text-sm"
-                            >
-                              Delete
-                            </button>
-                          </div>
+                          {quote.canEdit ? (
+                            <div className="flex space-x-2">
+                              <button
+                                onClick={() => handleEdit(quote)}
+                                className="px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-md hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors text-sm"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                onClick={() => setDeleteConfirm(quote.id)}
+                                className="px-3 py-1 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors text-sm"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-gray-400 dark:text-gray-500 italic">
+                              Saved from Explore
+                            </span>
+                          )}
                         </div>
                       </>
                     )}

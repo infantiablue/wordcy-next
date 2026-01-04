@@ -58,29 +58,50 @@ export default function BooksPage() {
 
   const fetchBooksWithQuotes = async () => {
     try {
-      const { data, error } = await supabase
-        .from('books')
+      // Query user_saves to get all books from saved quotes
+      // This includes both user-created quotes and saved crawled quotes
+      const { data: saves, error } = await supabase
+        .from('user_saves')
         .select(`
-          *,
-          quotes!inner (
+          quote_id,
+          quotes (
             id,
-            user_id
+            book_id,
+            books (
+              id,
+              title,
+              author,
+              cover_url,
+              thumbnail_url,
+              google_books_id
+            )
           )
         `)
-        .eq('quotes.user_id', user.id)
+        .eq('user_id', user.id)
 
       if (error) {
         console.error('Error fetching books:', error)
         return
       }
 
-      // Count quotes per book (Supabase returns nested quotes array)
-      const booksWithQuoteCounts = data.map(book => ({
-        ...book,
-        quoteCount: book.quotes?.length || 0
-      }))
+      // Aggregate quotes by book
+      const bookMap = new Map()
+      saves.forEach(save => {
+        const book = save.quotes?.books
+        if (!book) return
 
-      // Sort by quote count (descending) then by title
+        if (bookMap.has(book.id)) {
+          bookMap.get(book.id).quoteCount++
+        } else {
+          bookMap.set(book.id, {
+            ...book,
+            quoteCount: 1
+          })
+        }
+      })
+
+      // Convert to array and sort by quote count (descending) then by title
+      const booksWithQuoteCounts = Array.from(bookMap.values())
       booksWithQuoteCounts.sort((a, b) => {
         if (b.quoteCount !== a.quoteCount) {
           return b.quoteCount - a.quoteCount

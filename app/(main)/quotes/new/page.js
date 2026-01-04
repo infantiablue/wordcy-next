@@ -8,6 +8,7 @@ import axios from 'axios'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
+import { DuplicateCheckModal } from '@/components/duplicate-check-modal'
 
 // Initial state for book data - used in multiple places
 const INITIAL_BOOK_DATA = {
@@ -46,6 +47,10 @@ export default function NewQuotePage() {
   const [uploadedCover, setUploadedCover] = useState(null)
   const [uploadingCover, setUploadingCover] = useState(false)
   const [lastSearchQuery, setLastSearchQuery] = useState('') // Track last search to prevent duplicate searches
+  const [showDuplicateModal, setShowDuplicateModal] = useState(false)
+  const [duplicateResults, setDuplicateResults] = useState(null)
+  const [checkingDuplicates, setCheckingDuplicates] = useState(false)
+  const [selectedBookId, setSelectedBookId] = useState(null) // Track actual book ID for duplicate check
 
   // Auto-fill book data from URL parameter
   useEffect(() => {
@@ -79,12 +84,15 @@ export default function NewQuotePage() {
               pageCount: book.page_count || '',
               publisher: book.publisher || ''
             })
-            
+
+            // Set the book ID for duplicate checking
+            setSelectedBookId(book.id)
+
             // Switch to search mode (not manual entry) to show the book as selected
             setManualEntry(false)
             setBookSearchQuery(`${book.title} by ${book.author}`)
             setLastSearchQuery(`${book.title} by ${book.author}`)
-            
+
             // Show success message only once
             showSuccess(`Book "${book.title}" selected automatically`)
             autoFillShownRef.current = true
@@ -204,6 +212,8 @@ export default function NewQuotePage() {
       pageCount: book.pageCount || '',
       publisher: book.publisher || ''
     })
+    // Set book ID if available (from user collection or explore)
+    setSelectedBookId(book.id || null)
     setBookSearchQuery(suggestion.label)
     setLastSearchQuery(suggestion.label) // Update last search to prevent re-searching
     setShowSuggestions(false)
@@ -216,6 +226,7 @@ export default function NewQuotePage() {
     setLastSearchQuery('')
     setShowSuggestions(false)
     setUploadedCover(null)
+    setSelectedBookId(null)
   }
 
   const handleManualEntryToggle = (checked) => {
@@ -235,6 +246,7 @@ export default function NewQuotePage() {
         setLastSearchQuery('')
         setUploadedCover(null)
         setShowSuggestions(false)
+        setSelectedBookId(null)
       }
     }
   }
@@ -257,7 +269,12 @@ export default function NewQuotePage() {
 
     // Check image dimensions
     const img = new Image()
+    const objectUrl = URL.createObjectURL(file)
+
     img.onload = async () => {
+      // Clean up object URL to prevent memory leak
+      URL.revokeObjectURL(objectUrl)
+
       if (img.width < 200 || img.height < 300) {
         showError('Image must be at least 200x300 pixels')
         return
@@ -294,12 +311,14 @@ export default function NewQuotePage() {
         setUploadingCover(false)
       }
     }
-    
+
     img.onerror = () => {
+      // Clean up object URL on error too
+      URL.revokeObjectURL(objectUrl)
       showError('Invalid image file')
     }
-    
-    img.src = URL.createObjectURL(file)
+
+    img.src = objectUrl
   }
 
   const trimQuoteContent = (content) => {
@@ -357,23 +376,12 @@ export default function NewQuotePage() {
     </div>
   )
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    
-    if (!user || !supabase) {
-      showError('Please sign in to create quotes')
-      return
-    }
-
-    const trimmedContent = trimQuoteContent(formData.content)
-    
-    if (!trimmedContent || !bookData.title.trim() || !bookData.author.trim()) {
-      showError('Please fill in all required fields')
-      return
-    }
-
+  // Core save logic extracted for reuse
+  const saveQuote = async () => {
     setSaving(true)
     try {
+      const trimmedContent = trimQuoteContent(formData.content)
+
       // First, insert or get the book
       const { data: existingBook, error: bookCheckError } = await supabase
         .from('books')
@@ -436,6 +444,84 @@ export default function NewQuotePage() {
       showError('Failed to save quote')
     } finally {
       setSaving(false)
+    }
+  }
+
+  // Handler for saving an existing quote instead of creating new
+  const handleSaveExisting = async (quoteId) => {
+    setSaving(true)
+    try {
+      const { error } = await supabase
+        .from('user_saves')
+        .insert({ user_id: user.id, quote_id: quoteId })
+
+      if (error && error.code !== '23505') { // Ignore duplicate key error
+        throw error
+      }
+
+      showSuccess('Quote saved to your collection!')
+      router.push('/quotes')
+    } catch (error) {
+      console.error('Error saving existing quote:', error)
+      showError('Failed to save quote')
+    } finally {
+      setSaving(false)
+      setShowDuplicateModal(false)
+    }
+  }
+
+  // Handler for proceeding with adding user's own version
+  const handleAddAnyway = async () => {
+    setShowDuplicateModal(false)
+    await saveQuote()
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+
+    if (!user || !supabase) {
+      showError('Please sign in to create quotes')
+      return
+    }
+
+    const trimmedContent = trimQuoteContent(formData.content)
+
+    if (!trimmedContent || !bookData.title.trim() || !bookData.author.trim()) {
+      showError('Please fill in all required fields')
+      return
+    }
+
+    // Check for duplicates before saving
+    setCheckingDuplicates(true)
+    try {
+      const response = await fetch('/api/quotes/check-duplicates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: trimmedContent,
+          bookId: selectedBookId,
+          bookTitle: bookData.title,
+          bookAuthor: bookData.author
+        })
+      })
+
+      const results = await response.json()
+
+      if (results.hasDuplicates) {
+        // Show modal with duplicate options
+        setDuplicateResults(results)
+        setShowDuplicateModal(true)
+        return // Don't save yet - wait for user decision
+      }
+
+      // No duplicates found - proceed with save
+      await saveQuote()
+    } catch (error) {
+      console.error('Error checking duplicates:', error)
+      // If duplicate check fails, proceed with save anyway
+      await saveQuote()
+    } finally {
+      setCheckingDuplicates(false)
     }
   }
 
@@ -926,16 +1012,16 @@ export default function NewQuotePage() {
             <div className="flex space-x-4">
               <button
                 type="submit"
-                disabled={saving}
-                className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 
+                disabled={saving || checkingDuplicates}
+                className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700
                          disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
               >
-                {saving ? 'Saving...' : 'Save Quote'}
+                {checkingDuplicates ? 'Checking...' : saving ? 'Saving...' : 'Save Quote'}
               </button>
-              
+
               <Link
                 href="/quotes"
-                className="px-6 py-3 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 
+                className="px-6 py-3 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300
                          rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors font-medium text-center"
               >
                 Cancel
@@ -944,6 +1030,16 @@ export default function NewQuotePage() {
           </form>
         </div>
       </div>
+
+      {/* Duplicate Check Modal */}
+      <DuplicateCheckModal
+        isOpen={showDuplicateModal}
+        results={duplicateResults}
+        onSaveExisting={handleSaveExisting}
+        onAddAnyway={handleAddAnyway}
+        onClose={() => setShowDuplicateModal(false)}
+        isSaving={saving}
+      />
     </div>
   )
 }

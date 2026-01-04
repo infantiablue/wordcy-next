@@ -84,6 +84,24 @@ export async function POST(request) {
         }
       }
 
+      // Build warnings array for missing data
+      const warnings = []
+
+      if (!bookShowUrl) {
+        warnings.push({
+          type: 'book_show_url_missing',
+          message: 'Could not find book/show URL on the Goodreads page. ISBN extraction skipped.'
+        })
+      }
+
+      if (bookShowUrl && !bookDetails.isbn13 && !bookDetails.isbn10) {
+        warnings.push({
+          type: 'isbn_missing_on_goodreads',
+          message: 'Goodreads does not have ISBN data for this book. This is a Goodreads data limitation.',
+          bookShowUrl: bookShowUrl
+        })
+      }
+
       // Return the combined metadata
       return NextResponse.json({
         success: true,
@@ -104,7 +122,8 @@ export async function POST(request) {
           publisher: bookDetails.publisher || null,
           goodreadsBookId: scraper.extractBookId(goodreadsLink),
           bookShowUrl: bookShowUrl || null
-        }
+        },
+        warnings: warnings.length > 0 ? warnings : null
       })
 
     } catch (metadataError) {

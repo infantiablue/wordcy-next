@@ -197,6 +197,7 @@ export default function CrawledContentPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           bulkDelete: {
+            bookId: deletingBook.book_id,
             bookTitle: deletingBook.book_title,
             author: deletingBook.author
           }

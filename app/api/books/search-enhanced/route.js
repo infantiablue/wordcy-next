@@ -34,35 +34,58 @@ export async function GET(request) {
     const searchQuery = query.toLowerCase()
     const sanitizedQuery = sanitizeIlikePattern(searchQuery)
 
-    // 1. Priority 1: User's saved books (if userId provided)
+    // 1. Priority 1: Books in user's collection (own quotes OR saved quotes)
+    const userBookIds = new Set()
     if (userId) {
-      const { data: userBooks, error: userBooksError } = await supabase
-        .from('books')
-        .select('id, title, author, isbn, isbn_13, publication_year, page_count, publisher, cover_url, thumbnail_url, google_books_id')
-        .or(`title.ilike.%${sanitizedQuery}%,author.ilike.%${sanitizedQuery}%`)
-        .limit(maxResults)
+      // Get book IDs from user's own quotes
+      const { data: userQuotes } = await supabase
+        .from('quotes')
+        .select('book_id')
+        .eq('user_id', userId)
 
-      if (!userBooksError && userBooks) {
-        userBooks.forEach(book => {
-          results.push({
-            value: `user-book-${book.id}`,
-            label: `${book.title} by ${book.author}`,
-            book: {
-              id: book.id,
-              googleBooksId: book.google_books_id || `user-book-${book.id}`,
-              title: book.title,
-              author: book.author,
-              isbn: book.isbn,
-              isbn13: book.isbn_13,
-              publicationYear: book.publication_year,
-              pageCount: book.page_count,
-              publisher: book.publisher,
-              coverUrl: convertToHttps(book.cover_url),
-              thumbnailUrl: convertToHttps(book.thumbnail_url),
-              source: 'user_collection'
-            }
+      // Get book IDs from user's saved quotes (via user_saves table)
+      const { data: userSaves } = await supabase
+        .from('user_saves')
+        .select('quotes!inner(book_id)')
+        .eq('user_id', userId)
+
+      // Combine both sources
+      const ownQuoteBookIds = (userQuotes || []).map(q => q.book_id)
+      const savedQuoteBookIds = (userSaves || []).map(s => s.quotes?.book_id).filter(Boolean)
+      const allUserBookIds = [...new Set([...ownQuoteBookIds, ...savedQuoteBookIds])]
+
+      if (allUserBookIds.length > 0) {
+        // Get book details for those books that match the search
+        const { data: userBooks, error: userBooksError } = await supabase
+          .from('books')
+          .select('id, title, author, isbn, isbn_13, publication_year, page_count, publisher, cover_url, thumbnail_url, google_books_id')
+          .or(`title.ilike.%${sanitizedQuery}%,author.ilike.%${sanitizedQuery}%`)
+          .in('id', allUserBookIds)
+          .limit(maxResults)
+
+        if (!userBooksError && userBooks) {
+          userBooks.forEach(book => {
+            userBookIds.add(book.id)
+            results.push({
+              value: `user-book-${book.id}`,
+              label: `${book.title} by ${book.author}`,
+              book: {
+                id: book.id,
+                googleBooksId: book.google_books_id || `user-book-${book.id}`,
+                title: book.title,
+                author: book.author,
+                isbn: book.isbn,
+                isbn13: book.isbn_13,
+                publicationYear: book.publication_year,
+                pageCount: book.page_count,
+                publisher: book.publisher,
+                coverUrl: convertToHttps(book.cover_url),
+                thumbnailUrl: convertToHttps(book.thumbnail_url),
+                source: 'user_collection'
+              }
+            })
           })
-        })
+        }
       }
     }
 
@@ -70,42 +93,48 @@ export async function GET(request) {
     if (results.length < maxResults) {
       const remainingSlots = maxResults - results.length
 
-      // Search books table directly - includes all books (user and crawled)
-      // Filter to books that have crawled quotes by checking if any quote with source='crawled' exists
-      const { data: exploreBooks, error: exploreError } = await supabase
-        .from('books')
-        .select('id, title, author, cover_url, thumbnail_url, isbn, isbn_13, publication_year, google_books_id')
-        .or(`title.ilike.%${sanitizedQuery}%,author.ilike.%${sanitizedQuery}%`)
-        .limit(remainingSlots)
+      // Get distinct book IDs that have crawled quotes (limited to avoid memory issues)
+      // Only fetch enough to fill remaining slots plus buffer for filtering
+      const { data: crawledQuotes } = await supabase
+        .from('quotes')
+        .select('book_id')
+        .eq('source', 'crawled')
+        .limit(500) // Reasonable limit to prevent unbounded query
 
-      if (!exploreError && exploreBooks) {
-        // Add books that aren't already in results (from user collection)
-        const existingKeys = new Set(results.map(r =>
-          `${r.book.title?.toLowerCase()}-${r.book.author?.toLowerCase()}`
-        ))
+      const crawledBookIds = [...new Set((crawledQuotes || []).map(q => q.book_id))]
 
-        exploreBooks.forEach(book => {
-          const key = `${book.title.toLowerCase()}-${book.author.toLowerCase()}`
-          if (!existingKeys.has(key)) {
-            existingKeys.add(key)
-            results.push({
-              value: `explore-book-${book.id}`,
-              label: `${book.title} by ${book.author}`,
-              book: {
-                id: book.id,
-                googleBooksId: book.google_books_id || `explore-${book.id}`,
-                title: book.title,
-                author: book.author,
-                isbn: book.isbn,
-                isbn13: book.isbn_13,
-                publicationYear: book.publication_year,
-                coverUrl: convertToHttps(book.cover_url),
-                thumbnailUrl: convertToHttps(book.thumbnail_url),
-                source: 'explore_collection'
-              }
-            })
-          }
-        })
+      if (crawledBookIds.length > 0) {
+        // Get books that have crawled quotes and match the search
+        const { data: exploreBooks, error: exploreError } = await supabase
+          .from('books')
+          .select('id, title, author, cover_url, thumbnail_url, isbn, isbn_13, publication_year, google_books_id')
+          .or(`title.ilike.%${sanitizedQuery}%,author.ilike.%${sanitizedQuery}%`)
+          .in('id', crawledBookIds)
+          .limit(remainingSlots + userBookIds.size) // Get extra to account for filtering
+
+        if (!exploreError && exploreBooks) {
+          exploreBooks.forEach(book => {
+            // Skip if already in user's collection
+            if (!userBookIds.has(book.id) && results.length < maxResults) {
+              results.push({
+                value: `explore-book-${book.id}`,
+                label: `${book.title} by ${book.author}`,
+                book: {
+                  id: book.id,
+                  googleBooksId: book.google_books_id || `explore-${book.id}`,
+                  title: book.title,
+                  author: book.author,
+                  isbn: book.isbn,
+                  isbn13: book.isbn_13,
+                  publicationYear: book.publication_year,
+                  coverUrl: convertToHttps(book.cover_url),
+                  thumbnailUrl: convertToHttps(book.thumbnail_url),
+                  source: 'explore_collection'
+                }
+              })
+            }
+          })
+        }
       }
     }
 

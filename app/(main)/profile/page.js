@@ -83,24 +83,29 @@ export default function ProfilePage() {
 
   const fetchStats = async () => {
     try {
-      // First get the book IDs from user's quotes
-      const { data: userQuotes, error: quotesError } = await supabase
-        .from('quotes')
-        .select('book_id, is_public')
+      // Fetch user's saved quotes via user_saves (includes both user-created and saved crawled quotes)
+      const { data: savesData, error: savesError } = await supabase
+        .from('user_saves')
+        .select(`
+          quotes (
+            book_id,
+            is_public
+          )
+        `)
         .eq('user_id', user.id)
 
-      if (quotesError) {
-        console.error('Error fetching quotes:', quotesError)
+      if (savesError) {
+        console.error('Error fetching stats:', savesError)
         return
       }
 
-      // Calculate stats from quotes data
-      const uniqueBookIds = [...new Set(userQuotes.map(quote => quote.book_id))]
-      const publicQuotesCount = userQuotes.filter(quote => quote.is_public).length
+      // Calculate stats from saved quotes data
+      const uniqueBookIds = [...new Set(savesData?.map(save => save.quotes?.book_id).filter(Boolean) || [])]
+      const publicQuotesCount = savesData?.filter(save => save.quotes?.is_public).length || 0
 
       setStats({
         books: uniqueBookIds.length,
-        quotes: userQuotes.length,
+        quotes: savesData?.length || 0,
         publicQuotes: publicQuotesCount
       })
     } catch (error) {
