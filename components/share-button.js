@@ -1,7 +1,8 @@
 "use client";
 
+import { useClickOutside } from "@/hooks/useClickOutside";
 import { useShareQuote } from "@/hooks/useShareQuote";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import ShareableQuoteImage from "./shareable-quote-image";
 
 /**
@@ -20,16 +21,9 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 	// Share URL for public quotes
 	const shareUrl = quoteId ? `https://wordcy.com/q/${quoteId}` : null;
 
-	// Close dropdown on outside click
-	useEffect(() => {
-		const handleClickOutside = (event) => {
-			if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-				setIsOpen(false);
-			}
-		};
-		document.addEventListener("mousedown", handleClickOutside);
-		return () => document.removeEventListener("mousedown", handleClickOutside);
-	}, []);
+	// Close dropdown on outside click using shared hook
+	const closeDropdown = useCallback(() => setIsOpen(false), []);
+	useClickOutside(dropdownRef, closeDropdown, isOpen);
 
 	// Copy link to clipboard
 	const copyLink = async () => {

@@ -61,22 +61,23 @@ export async function GET(request) {
 		}
 
 		if (source === 'explore' || source === 'all') {
-			// Fetch random crawled quote using service client (bypass RLS for read)
+			// Fetch random crawled quote from unified quotes table
 			const serviceClient = createServiceClient();
 
 			const quote = await fetchRandomQuote(
 				serviceClient,
-				'crawled_quotes',
-				'id, content, author, book_title, book_cover_url, page_number'
+				'quotes',
+				'id, content, page_number, books!inner(title, author, cover_url)',
+				{ source: 'crawled' }
 			);
 
 			if (quote) {
 				exploreQuote = {
 					id: quote.id,
 					content: quote.content,
-					author: quote.author || 'Unknown',
-					book_title: quote.book_title || 'Unknown',
-					cover_url: quote.book_cover_url,
+					author: quote.books?.author || 'Unknown',
+					book_title: quote.books?.title || 'Unknown',
+					cover_url: quote.books?.cover_url,
 					page_number: quote.page_number,
 					source: 'explore'
 				};

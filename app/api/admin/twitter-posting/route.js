@@ -105,15 +105,19 @@ export async function GET() {
     const successRate = totalPosts > 0 ? Math.round((totalPosts / (totalPosts + failedPosts)) * 100) : 100
 
     // Count unposted quotes (queue size) - parallel queries for performance
+    // User quotes: source != 'crawled' (or null/user), is_public, not posted
+    // Crawled quotes: source = 'crawled', not posted
     const [userQuotesResult, crawledQuotesResult] = await Promise.all([
       service
         .from('quotes')
         .select('*', { count: 'exact', head: true })
         .eq('is_public', true)
-        .is('posted_to_twitter_at', null),
+        .is('posted_to_twitter_at', null)
+        .or('source.is.null,source.eq.user'),
       service
-        .from('crawled_quotes')
+        .from('quotes')
         .select('*', { count: 'exact', head: true })
+        .eq('source', 'crawled')
         .is('posted_to_twitter_at', null)
     ])
 
@@ -309,11 +313,12 @@ export async function POST(request) {
       }
     }
 
-    if (!quote && (configQuoteSource === 'both' || configQuoteSource === 'crawled_quotes')) {
-      // Try crawled quotes
+    if (!quote && (configQuoteSource === 'both' || configQuoteSource === 'crawled_quotes' || configQuoteSource === 'crawled')) {
+      // Try crawled quotes (now unified in quotes table with source='crawled')
       const { data: crawledQuotes } = await service
-        .from('crawled_quotes')
-        .select('id, content, author, book_title')
+        .from('quotes')
+        .select('id, content, books!inner(title, author)')
+        .eq('source', 'crawled')
         .is('posted_to_twitter_at', null)
         .order('created_at', { ascending: false })
         .limit(100)
@@ -324,9 +329,9 @@ export async function POST(request) {
         quote = {
           id: q.id,
           content: q.content,
-          author: q.author,
-          book_title: q.book_title,
-          source: 'crawled_quotes'
+          author: q.books.author,
+          book_title: q.books.title,
+          source: 'crawled'
         }
       }
     }

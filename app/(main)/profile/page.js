@@ -38,7 +38,8 @@ export default function ProfilePage() {
     username: '',
     displayFont: 'Inter',
     quotesPerPage: 10,
-    quoteFontSize: 'medium'
+    quoteFontSize: 'medium',
+    exploreQuotesCount: 10
   })
 
   useEffect(() => {
@@ -69,7 +70,8 @@ export default function ProfilePage() {
           username: data.username || '',
           displayFont: data.display_font || 'Inter',
           quotesPerPage: data.quotes_per_page || 10,
-          quoteFontSize: data.quote_font_size || 'medium'
+          quoteFontSize: data.quote_font_size || 'medium',
+          exploreQuotesCount: data.explore_quotes_count || 10
         })
       }
     } catch (error) {
@@ -191,7 +193,8 @@ export default function ProfilePage() {
       const updateData = {
         display_font: formData.displayFont,
         quotes_per_page: formData.quotesPerPage,
-        quote_font_size: formData.quoteFontSize
+        quote_font_size: formData.quoteFontSize,
+        explore_quotes_count: formData.exploreQuotesCount
       }
 
       // Only include username if it's being changed or set for the first time
@@ -424,7 +427,7 @@ export default function ProfilePage() {
                     <select
                       value={formData.quoteFontSize}
                       onChange={(e) => setFormData({ ...formData, quoteFontSize: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md
                                bg-white dark:bg-gray-700 text-gray-900 dark:text-white
                                focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     >
@@ -434,6 +437,25 @@ export default function ProfilePage() {
                     </select>
                     <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
                       Font size for quote text display
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Explore Random Quotes
+                    </label>
+                    <select
+                      value={formData.exploreQuotesCount}
+                      onChange={(e) => setFormData({ ...formData, exploreQuotesCount: parseInt(e.target.value) })}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md
+                               bg-white dark:bg-gray-700 text-gray-900 dark:text-white
+                               focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option value={10}>10 quotes</option>
+                      <option value={20}>20 quotes</option>
+                    </select>
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                      Number of random quotes shown on the Explore page
                     </p>
                   </div>
                 </div>

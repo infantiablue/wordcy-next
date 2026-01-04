@@ -19,14 +19,15 @@ export async function DELETE(request) {
 
     // Get count before deletion
     const { count: beforeCount } = await serviceSupabase
-      .from('crawled_quotes')
+      .from('quotes')
       .select('*', { count: 'exact', head: true })
+      .eq('source', 'crawled')
 
     // Delete all crawled quotes (Explore section quotes)
     const { error: deleteError } = await serviceSupabase
-      .from('crawled_quotes')
+      .from('quotes')
       .delete()
-      .gte('created_at', '1970-01-01') // Delete all records (matches all dates)
+      .eq('source', 'crawled')
 
     if (deleteError) {
       console.error('Error deleting crawled quotes:', deleteError)
@@ -38,8 +39,9 @@ export async function DELETE(request) {
 
     // Get count after deletion to confirm
     const { count: afterCount } = await serviceSupabase
-      .from('crawled_quotes')
+      .from('quotes')
       .select('*', { count: 'exact', head: true })
+      .eq('source', 'crawled')
 
     return NextResponse.json({
       success: true,
@@ -73,8 +75,9 @@ export async function GET(request) {
 
     // Get current count of crawled quotes
     const { count, error } = await serviceSupabase
-      .from('crawled_quotes')
+      .from('quotes')
       .select('*', { count: 'exact', head: true })
+      .eq('source', 'crawled')
 
     if (error) {
       console.error('Error counting crawled quotes:', error)

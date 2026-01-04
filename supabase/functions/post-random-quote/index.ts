@@ -17,7 +17,7 @@ interface Quote {
   content: string;
   author: string;
   book_title: string;
-  source: "quotes" | "crawled_quotes";
+  source: "quotes" | "crawled";  // 'quotes' for user quotes, 'crawled' for crawler quotes
 }
 
 /**
@@ -109,6 +109,7 @@ async function getRandomUnpostedQuote(
   supabase: ReturnType<typeof createClient>
 ): Promise<Quote | null> {
   // Fetch both sources in parallel for better performance
+  // Fetch both user quotes and crawled quotes from unified quotes table
   const [userQuotesResult, crawledQuotesResult] = await Promise.all([
     supabase
       .from("quotes")
@@ -119,11 +120,17 @@ async function getRandomUnpostedQuote(
       `)
       .eq("is_public", true)
       .is("posted_to_twitter_at", null)
+      .or("source.is.null,source.eq.user")
       .order("created_at", { ascending: false })
       .limit(100),
     supabase
-      .from("crawled_quotes")
-      .select("id, content, author, book_title")
+      .from("quotes")
+      .select(`
+        id,
+        content,
+        books!inner (title, author)
+      `)
+      .eq("source", "crawled")
       .is("posted_to_twitter_at", null)
       .order("created_at", { ascending: false })
       .limit(100),
@@ -149,9 +156,9 @@ async function getRandomUnpostedQuote(
     pool.push({
       id: quote.id,
       content: quote.content,
-      author: quote.author,
-      book_title: quote.book_title,
-      source: "crawled_quotes",
+      author: (quote.books as { author: string }).author,
+      book_title: (quote.books as { title: string }).title,
+      source: "crawled",
     });
   }
 
@@ -235,9 +242,9 @@ async function markQuoteAsPosted(
 ): Promise<void> {
   const now = new Date().toISOString();
 
-  // Update the quote's posted timestamp
+  // Update the quote's posted timestamp (all quotes are now in unified "quotes" table)
   await supabase
-    .from(quote.source)
+    .from("quotes")
     .update({ posted_to_twitter_at: now })
     .eq("id", quote.id);
 
@@ -271,7 +278,7 @@ async function logFailedPost(
 interface PostRequestBody {
   customContent?: string;
   quoteId?: string;
-  quoteSource?: "quotes" | "crawled_quotes";
+  quoteSource?: "quotes" | "crawled";
 }
 
 Deno.serve(async (req) => {

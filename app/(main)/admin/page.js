@@ -65,22 +65,22 @@ export default function AdminPage() {
         .select('*', { count: 'exact', head: true })
         .eq('is_public', true)
 
-      // Fetch crawled quotes count
+      // Fetch crawled quotes count (from unified quotes table)
       const { count: crawledQuotesCount } = await supabase
-        .from('crawled_quotes')
+        .from('quotes')
         .select('*', { count: 'exact', head: true })
+        .eq('source', 'crawled')
 
-      // Fetch unique crawled books count - fetch only distinct combinations
-      // Using a raw count with aggregation would be ideal but Supabase JS client
-      // doesn't support it directly. This approach minimizes data transfer.
+      // Fetch unique crawled books count - count distinct book_ids from crawled quotes
       const { data: crawledBooksData } = await supabase
-        .from('crawled_quotes')
-        .select('book_title, author')
+        .from('quotes')
+        .select('book_id')
+        .eq('source', 'crawled')
         .limit(1000) // Limit to prevent memory issues
 
       const uniqueCrawledBooks = new Set()
       crawledBooksData?.forEach(q => {
-        uniqueCrawledBooks.add(`${q.book_title}|${q.author}`)
+        if (q.book_id) uniqueCrawledBooks.add(q.book_id)
       })
 
       // Fetch recent users (from profiles table)

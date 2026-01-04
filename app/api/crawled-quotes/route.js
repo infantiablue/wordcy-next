@@ -96,7 +96,7 @@ export async function GET(request) {
         countQuery = countQuery.ilike('content', `%${escapedSearch}%`)
       }
 
-      const { count, error: countError } = await countQuery
+      let { count, error: countError } = await countQuery
 
       if (countError) {
         console.error('Count query error:', countError)
@@ -201,35 +201,90 @@ export async function GET(request) {
           finalQuotes = diverseQuotes
         }
       } else {
-        // Regular pagination
-        const offset = (page - 1) * limit
-        const { data: quotes, error: queryError } = await query
-          .range(offset, offset + limit - 1)
+        // Check if we need in-memory filtering for book/author (PostgREST can't filter on joined tables)
+        const needsInMemoryFilter = authorSearch || bookSearch || (author && author !== 'all')
 
-        if (queryError) {
-          console.error('Data query error:', queryError)
-          throw queryError
-        }
+        if (needsInMemoryFilter) {
+          // Fetch larger pool when filtering on joined fields, then paginate filtered results
+          const poolSize = Math.min(500, count || 500)
 
-        // Apply author/book filters in code since they're on relation
-        let filteredQuotes = quotes || []
-        if (author && author !== 'all') {
-          filteredQuotes = filteredQuotes.filter(q => q.books?.author === author)
-        }
-        if (authorSearch) {
-          const lowerSearch = authorSearch.toLowerCase()
-          filteredQuotes = filteredQuotes.filter(q =>
-            q.books?.author?.toLowerCase().includes(lowerSearch)
-          )
-        }
-        if (bookSearch) {
-          const lowerSearch = bookSearch.toLowerCase()
-          filteredQuotes = filteredQuotes.filter(q =>
-            q.books?.title?.toLowerCase().includes(lowerSearch)
-          )
-        }
+          let poolQuery = supabase
+            .from('quotes')
+            .select(`
+              id,
+              content,
+              page_number,
+              category,
+              source,
+              source_url,
+              save_count,
+              like_count,
+              created_at,
+              books (
+                id,
+                title,
+                author,
+                cover_url,
+                thumbnail_url
+              )
+            `)
+            .eq('source', 'crawled')
+            .order('created_at', { ascending: false })
 
-        finalQuotes = filteredQuotes
+          // Apply category and content filters at DB level
+          if (category && category !== 'all') {
+            poolQuery = poolQuery.eq('category', category)
+          }
+          if (search) {
+            const escapedSearch = escapeSqlPattern(search)
+            poolQuery = poolQuery.ilike('content', `%${escapedSearch}%`)
+          }
+
+          const { data: pool, error: poolError } = await poolQuery.limit(poolSize)
+
+          if (poolError) {
+            console.error('Pool query error:', poolError)
+            throw poolError
+          }
+
+          // Apply book/author filters in memory
+          let filtered = pool || []
+          if (author && author !== 'all') {
+            filtered = filtered.filter(q => q.books?.author === author)
+          }
+          if (authorSearch) {
+            const lowerSearch = authorSearch.toLowerCase()
+            filtered = filtered.filter(q =>
+              q.books?.author?.toLowerCase().includes(lowerSearch)
+            )
+          }
+          if (bookSearch) {
+            const lowerSearch = bookSearch.toLowerCase()
+            filtered = filtered.filter(q =>
+              q.books?.title?.toLowerCase().includes(lowerSearch)
+            )
+          }
+
+          // Manual pagination on filtered results
+          const offset = (page - 1) * limit
+          finalQuotes = filtered.slice(offset, offset + limit)
+
+          // Override count with filtered count for accurate pagination
+          // This will be used in response below
+          count = filtered.length
+        } else {
+          // Regular pagination (no book/author filters)
+          const offset = (page - 1) * limit
+          const { data: quotes, error: queryError } = await query
+            .range(offset, offset + limit - 1)
+
+          if (queryError) {
+            console.error('Data query error:', queryError)
+            throw queryError
+          }
+
+          finalQuotes = quotes || []
+        }
       }
 
       // Transform to match expected format (for backward compatibility)

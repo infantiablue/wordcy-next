@@ -66,46 +66,46 @@ export async function GET(request) {
       }
     }
 
-    // 2. Priority 2: Books from crawled quotes (Explore section)
+    // 2. Priority 2: Books from explore collection (books with crawled quotes)
     if (results.length < maxResults) {
       const remainingSlots = maxResults - results.length
-      
-      const { data: crawledBooks, error: crawledError } = await supabase
-        .from('crawled_quotes')
-        .select('book_title, author, book_cover_url, isbn, goodreads_book_id, publication_year')
-        .or(`book_title.ilike.%${sanitizedQuery}%,author.ilike.%${sanitizedQuery}%`)
-        .limit(remainingSlots * 2) // Get more to account for duplicates
 
-      if (!crawledError && crawledBooks) {
-        // Remove duplicates by book title + author combination
-        const uniqueCrawledBooks = new Map()
-        crawledBooks.forEach(book => {
-          const key = `${book.book_title.toLowerCase()}-${book.author.toLowerCase()}`
-          if (!uniqueCrawledBooks.has(key)) {
-            uniqueCrawledBooks.set(key, book)
-          }
-        })
+      // Search books table directly - includes all books (user and crawled)
+      // Filter to books that have crawled quotes by checking if any quote with source='crawled' exists
+      const { data: exploreBooks, error: exploreError } = await supabase
+        .from('books')
+        .select('id, title, author, cover_url, thumbnail_url, isbn, isbn_13, publication_year, google_books_id')
+        .or(`title.ilike.%${sanitizedQuery}%,author.ilike.%${sanitizedQuery}%`)
+        .limit(remainingSlots)
 
-        // Convert to results format and limit
-        Array.from(uniqueCrawledBooks.values())
-          .slice(0, remainingSlots)
-          .forEach(book => {
+      if (!exploreError && exploreBooks) {
+        // Add books that aren't already in results (from user collection)
+        const existingKeys = new Set(results.map(r =>
+          `${r.book.title?.toLowerCase()}-${r.book.author?.toLowerCase()}`
+        ))
+
+        exploreBooks.forEach(book => {
+          const key = `${book.title.toLowerCase()}-${book.author.toLowerCase()}`
+          if (!existingKeys.has(key)) {
+            existingKeys.add(key)
             results.push({
-              value: `crawled-book-${book.goodreads_book_id || book.book_title.replace(/\s+/g, '-').toLowerCase()}`,
-              label: `${book.book_title} by ${book.author}`,
+              value: `explore-book-${book.id}`,
+              label: `${book.title} by ${book.author}`,
               book: {
-                googleBooksId: book.goodreads_book_id || `crawled-${book.book_title.replace(/\s+/g, '-').toLowerCase()}`,
-                title: book.book_title,
+                id: book.id,
+                googleBooksId: book.google_books_id || `explore-${book.id}`,
+                title: book.title,
                 author: book.author,
                 isbn: book.isbn,
-                isbn13: book.isbn, // crawled_quotes stores ISBN-13 in isbn field
+                isbn13: book.isbn_13,
                 publicationYear: book.publication_year,
-                coverUrl: convertToHttps(book.book_cover_url),
-                thumbnailUrl: convertToHttps(book.book_cover_url),
+                coverUrl: convertToHttps(book.cover_url),
+                thumbnailUrl: convertToHttps(book.thumbnail_url),
                 source: 'explore_collection'
               }
             })
-          })
+          }
+        })
       }
     }
 

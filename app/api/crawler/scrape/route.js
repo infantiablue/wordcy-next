@@ -94,24 +94,64 @@ export async function POST(request) {
         }
       }
 
-      // Save each quote to the database
+      // First, create or find the book in the books table
+      let bookId = null
+      const { data: existingBook } = await serviceSupabase
+        .from('books')
+        .select('id')
+        .eq('title', bookData.bookTitle)
+        .eq('author', bookData.author)
+        .maybeSingle()
+
+      if (existingBook) {
+        bookId = existingBook.id
+      } else {
+        // Create new book
+        const { data: newBook, error: bookError } = await serviceSupabase
+          .from('books')
+          .insert({
+            title: bookData.bookTitle,
+            author: bookData.author,
+            cover_url: storedCoverUrl || bookData.coverImageUrl || bookMetadata?.coverImageUrl || null,
+            thumbnail_url: storedCoverUrl || bookData.coverImageUrl || bookMetadata?.coverImageUrl || null,
+            isbn: bookData.isbn || null,
+            isbn_13: bookData.isbn13 || null,
+            publication_year: bookData.publicationYear || bookMetadata?.publicationYear || null
+          })
+          .select('id')
+          .single()
+
+        if (bookError) {
+          throw new Error(`Failed to create book: ${bookError.message}`)
+        }
+        bookId = newBook.id
+      }
+
+      // Save each quote to the unified quotes table
       for (const quote of quotes) {
         try {
+          // Check for duplicate content
+          const { data: existingQuote } = await serviceSupabase
+            .from('quotes')
+            .select('id')
+            .eq('book_id', bookId)
+            .eq('content', quote.content)
+            .maybeSingle()
+
+          if (existingQuote) {
+            // Skip duplicate
+            continue
+          }
+
           const { error: insertError } = await serviceSupabase
-            .from('crawled_quotes')
+            .from('quotes')
             .insert({
               content: quote.content,
-              author: bookData.author,
-              book_title: bookData.bookTitle,
-              book_cover_url: storedCoverUrl || bookData.coverImageUrl || bookMetadata?.coverImageUrl || null,
-              category: 'general', // Default category since it's still required by DB
-              goodreads_book_id: goodreadsBookId,
-              // Prefer form data (which may include user edits), fallback to scraped metadata
-              isbn: bookData.isbn13 || bookData.isbn || bookMetadata?.isbn || null,
-              page_number: quote.page_number || null,
-              rating: quote.rating || null,
-              // Use form data first (user may have edited), then scraped metadata
-              publication_year: bookData.publicationYear || bookMetadata?.publicationYear || null
+              book_id: bookId,
+              category: 'general',
+              source: 'crawled',
+              source_url: goodreadsLink,
+              page_number: quote.page_number || null
             })
 
           if (insertError) {

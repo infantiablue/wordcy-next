@@ -23,18 +23,31 @@ export async function GET(request) {
 
     const service = createServiceClient()
 
+    // Query crawled quotes from unified quotes table with book join
     let query = service
-      .from('crawled_quotes')
-      .select('*')
+      .from('quotes')
+      .select(`
+        id,
+        content,
+        page_number,
+        category,
+        source_url,
+        created_at,
+        books!inner (
+          id,
+          title,
+          author,
+          cover_url,
+          isbn,
+          isbn_13,
+          publication_year,
+          google_books_id
+        )
+      `)
+      .eq('source', 'crawled')
       .order('created_at', { ascending: false })
 
-    if (search) {
-      // Sanitize search input to prevent query syntax issues
-      // Escape special characters used in ilike patterns
-      const sanitizedSearch = search.replace(/[%_\\]/g, '\\$&')
-      query = query.or(`book_title.ilike.%${sanitizedSearch}%,author.ilike.%${sanitizedSearch}%,content.ilike.%${sanitizedSearch}%`)
-    }
-
+    // Note: Search on joined tables requires in-memory filtering
     const { data: quotes, error } = await query
 
     if (error) {
@@ -45,28 +58,46 @@ export async function GET(request) {
       )
     }
 
+    // Apply search filter in memory (PostgREST can't filter on joined tables)
+    let filteredQuotes = quotes || []
+    if (search) {
+      const searchLower = search.toLowerCase()
+      filteredQuotes = filteredQuotes.filter(q =>
+        q.books?.title?.toLowerCase().includes(searchLower) ||
+        q.books?.author?.toLowerCase().includes(searchLower) ||
+        q.content?.toLowerCase().includes(searchLower)
+      )
+    }
+
     // Group quotes by book
     const groupedByBook = {}
-    for (const quote of quotes) {
-      const key = `${quote.book_title}|${quote.author}`
+    for (const quote of filteredQuotes) {
+      const book = quote.books
+      if (!book) continue
+
+      const key = `${book.title}|${book.author}`
       if (!groupedByBook[key]) {
         groupedByBook[key] = {
-          book_title: quote.book_title,
-          author: quote.author,
-          book_cover_url: quote.book_cover_url,
-          goodreads_book_id: quote.goodreads_book_id,
-          isbn: quote.isbn,
-          publication_year: quote.publication_year,
+          book_id: book.id,
+          book_title: book.title,
+          author: book.author,
+          book_cover_url: book.cover_url,
+          goodreads_book_id: book.google_books_id,
+          isbn: book.isbn || book.isbn_13,
+          publication_year: book.publication_year,
           quotes: [],
           quoteCount: 0
         }
       }
-      groupedByBook[key].quotes.push(quote)
+      groupedByBook[key].quotes.push({
+        id: quote.id,
+        content: quote.content,
+        page_number: quote.page_number,
+        category: quote.category,
+        source_url: quote.source_url,
+        created_at: quote.created_at
+      })
       groupedByBook[key].quoteCount++
-      // Use the most recent cover URL if available
-      if (quote.book_cover_url && !groupedByBook[key].book_cover_url) {
-        groupedByBook[key].book_cover_url = quote.book_cover_url
-      }
     }
 
     const books = Object.values(groupedByBook)
@@ -84,7 +115,7 @@ export async function GET(request) {
     return NextResponse.json({
       success: true,
       books,
-      totalQuotes: quotes.length,
+      totalQuotes: filteredQuotes.length,
       totalBooks: books.length
     })
 
@@ -112,35 +143,77 @@ export async function PUT(request) {
 
     const service = createServiceClient()
 
-    // Bulk update - update all quotes for a book
+    // Bulk update - update all quotes for a book (by book_id)
     if (bulkUpdate) {
-      const { bookTitle, author, newData } = bulkUpdate
-      if (!bookTitle || !author || !newData) {
+      const { bookId, newData } = bulkUpdate
+      if (!bookId || !newData) {
         return NextResponse.json(
-          { error: 'bookTitle, author, and newData are required for bulk update' },
+          { error: 'bookId and newData are required for bulk update' },
           { status: 400 }
         )
       }
 
-      const { data, error } = await service
-        .from('crawled_quotes')
-        .update(newData)
-        .eq('book_title', bookTitle)
-        .eq('author', author)
-        .select()
+      // Only allow updating quote-level fields
+      const allowedQuoteFields = ['category', 'page_number']
+      const quoteUpdateData = {}
+      for (const field of allowedQuoteFields) {
+        if (newData[field] !== undefined) {
+          quoteUpdateData[field] = newData[field]
+        }
+      }
 
-      if (error) {
-        console.error('Error bulk updating quotes:', error)
-        return NextResponse.json(
-          { error: 'Failed to update quotes' },
-          { status: 500 }
-        )
+      if (Object.keys(quoteUpdateData).length > 0) {
+        const { data, error } = await service
+          .from('quotes')
+          .update(quoteUpdateData)
+          .eq('book_id', bookId)
+          .eq('source', 'crawled')
+          .select()
+
+        if (error) {
+          console.error('Error bulk updating quotes:', error)
+          return NextResponse.json(
+            { error: 'Failed to update quotes' },
+            { status: 500 }
+          )
+        }
+
+        return NextResponse.json({
+          success: true,
+          message: `Updated ${data.length} quotes`,
+          updatedCount: data.length
+        })
+      }
+
+      // If updating book-level fields, update the book itself
+      const allowedBookFields = ['cover_url', 'isbn', 'isbn_13', 'publication_year']
+      const bookUpdateData = {}
+      // Map old field names to new book field names
+      if (newData.book_cover_url !== undefined) bookUpdateData.cover_url = newData.book_cover_url
+      for (const field of allowedBookFields) {
+        if (newData[field] !== undefined) {
+          bookUpdateData[field] = newData[field]
+        }
+      }
+
+      if (Object.keys(bookUpdateData).length > 0) {
+        const { error: bookError } = await service
+          .from('books')
+          .update(bookUpdateData)
+          .eq('id', bookId)
+
+        if (bookError) {
+          console.error('Error updating book:', bookError)
+          return NextResponse.json(
+            { error: 'Failed to update book' },
+            { status: 500 }
+          )
+        }
       }
 
       return NextResponse.json({
         success: true,
-        message: `Updated ${data.length} quotes`,
-        updatedCount: data.length
+        message: 'Updated successfully'
       })
     }
 
@@ -153,9 +226,10 @@ export async function PUT(request) {
     }
 
     const { data, error } = await service
-      .from('crawled_quotes')
+      .from('quotes')
       .update(updateData)
       .eq('id', quoteId)
+      .eq('source', 'crawled')
       .select()
       .single()
 
@@ -197,28 +271,28 @@ export async function DELETE(request) {
 
     const service = createServiceClient()
 
-    // Bulk delete - delete all quotes for a book
+    // Bulk delete - delete all crawled quotes for a book
     if (bulkDelete) {
-      const { bookTitle, author } = bulkDelete
-      if (!bookTitle || !author) {
+      const { bookId, bookTitle } = bulkDelete
+      if (!bookId) {
         return NextResponse.json(
-          { error: 'bookTitle and author are required for bulk delete' },
+          { error: 'bookId is required for bulk delete' },
           { status: 400 }
         )
       }
 
       // First count how many will be deleted
       const { count } = await service
-        .from('crawled_quotes')
+        .from('quotes')
         .select('*', { count: 'exact', head: true })
-        .eq('book_title', bookTitle)
-        .eq('author', author)
+        .eq('book_id', bookId)
+        .eq('source', 'crawled')
 
       const { error } = await service
-        .from('crawled_quotes')
+        .from('quotes')
         .delete()
-        .eq('book_title', bookTitle)
-        .eq('author', author)
+        .eq('book_id', bookId)
+        .eq('source', 'crawled')
 
       if (error) {
         console.error('Error bulk deleting quotes:', error)
@@ -230,7 +304,7 @@ export async function DELETE(request) {
 
       return NextResponse.json({
         success: true,
-        message: `Deleted ${count} quotes for "${bookTitle}"`,
+        message: `Deleted ${count} quotes for "${bookTitle || 'book'}"`,
         deletedCount: count
       })
     }
@@ -244,9 +318,10 @@ export async function DELETE(request) {
     }
 
     const { data, error } = await service
-      .from('crawled_quotes')
+      .from('quotes')
       .delete()
       .eq('id', quoteId)
+      .eq('source', 'crawled')
       .select()
       .single()
 

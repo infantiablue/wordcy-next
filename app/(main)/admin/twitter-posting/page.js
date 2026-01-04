@@ -374,7 +374,7 @@ export default function TwitterPostingPage() {
                 >
                   <option value="both">Both (User + Crawled)</option>
                   <option value="quotes">User Quotes Only</option>
-                  <option value="crawled_quotes">Crawled Quotes Only</option>
+                  <option value="crawled">Crawled Quotes Only</option>
                 </select>
               </div>
 
