@@ -2,95 +2,14 @@
 
 import { useAuth } from "@/components/auth-provider";
 import DefaultBookCover from "@/components/default-book-cover";
+import { useDashboardData } from "@/hooks/useDashboardData";
 import { getBookCoverUrl } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 
 export default function DashboardPage() {
 	const { user, supabase } = useAuth();
-	const [stats, setStats] = useState({ books: 0, quotes: 0, publicQuotes: 0 });
-	const [recentQuotes, setRecentQuotes] = useState([]);
-	const [recentBooks, setRecentBooks] = useState([]);
-	const [loading, setLoading] = useState(true);
-
-	useEffect(() => {
-		if (user && supabase) {
-			fetchDashboardData();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [user, supabase]);
-
-	const fetchDashboardData = async () => {
-		try {
-			// Fetch all saved quotes via user_saves (includes both user-created and saved crawled quotes)
-			const { data: savesData } = await supabase
-				.from("user_saves")
-				.select(
-					`
-          id,
-          created_at,
-          quotes (
-            id,
-            is_public,
-            content,
-            book_id,
-            books (
-              id,
-              title,
-              author,
-              thumbnail_url,
-              cover_url
-            )
-          )
-        `
-				)
-				.eq("user_id", user.id)
-				.order("created_at", { ascending: false });
-
-			// Calculate stats from saved quotes
-			const uniqueBooks = new Set();
-			let publicQuotesCount = 0;
-
-			savesData?.forEach((save) => {
-				if (save.quotes?.book_id) {
-					uniqueBooks.add(save.quotes.book_id);
-				}
-				if (save.quotes?.is_public) {
-					publicQuotesCount++;
-				}
-			});
-
-			setStats({
-				books: uniqueBooks.size,
-				quotes: savesData?.length || 0,
-				publicQuotes: publicQuotesCount,
-			});
-
-			// Get recent quotes (first 4)
-			const recentQuotesData =
-				savesData?.slice(0, 4).map((save) => ({
-					...save.quotes,
-					saved_at: save.created_at,
-				})) || [];
-			setRecentQuotes(recentQuotesData);
-
-			// Extract unique books from all saved quotes for recent books section
-			if (savesData && savesData.length > 0) {
-				const booksMap = new Map();
-				savesData.forEach((save) => {
-					if (save.quotes?.books && !booksMap.has(save.quotes.books.id)) {
-						booksMap.set(save.quotes.books.id, save.quotes.books);
-					}
-				});
-				setRecentBooks(Array.from(booksMap.values()).slice(0, 6));
-			}
-		} catch (error) {
-			console.error("Error fetching dashboard data:", error);
-		} finally {
-			setLoading(false);
-		}
-	};
+	const { stats, recentQuotes, recentBooks, isLoading: loading } = useDashboardData(user, supabase);
 
 	if (!user) {
 		return (

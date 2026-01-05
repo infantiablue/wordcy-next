@@ -1,49 +1,99 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { unstable_cache } from 'next/cache'
 import { OptimizedBookCover } from '@/components/optimized-masonry'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import RandomQuote from '@/components/random-quote'
 
-// Force dynamic rendering to ensure fresh session check on every request
-// Without this, Vercel may cache the page and show stale auth state
+// CACHING STRATEGY:
+// - dynamic = 'force-dynamic': Required for fresh auth check on every request
+//   (prevents Vercel from caching stale session state)
+// - unstable_cache: Caches the quotes DATABASE QUERY for 1 hour to reduce DB load
+//   The random selection happens OUTSIDE the cache, so each page load shows different quotes
 export const dynamic = 'force-dynamic'
 
-async function getPublicQuotes() {
-  const supabase = createServiceClient()
-  const limit = 5
+// Cache the raw quotes data for 1 hour (3600 seconds)
+// Random selection happens in getPublicQuotes() which is NOT cached
+const getCachedQuotesData = unstable_cache(
+  async () => {
+    const supabase = createServiceClient()
 
-  let { data: quotes } = await supabase
-    .from('quotes')
-    .select(`
-      id,
-      content,
-      page_number,
-      created_at,
-      user_id,
-      books!inner (
+    // Fetch quotes with book and profile data
+    const { data: quotes } = await supabase
+      .from('quotes')
+      .select(`
         id,
-        title,
-        author,
-        cover_url,
-        thumbnail_url
-      )
-    `)
-    .eq('is_public', true)
-    .order('created_at', { ascending: false })
-    .limit(limit)
+        content,
+        page_number,
+        created_at,
+        user_id,
+        book_id,
+        books!inner (
+          id,
+          title,
+          author,
+          cover_url,
+          thumbnail_url
+        )
+      `)
+      .eq('is_public', true)
+      .order('created_at', { ascending: false })
+      .limit(500)
 
-  quotes = quotes || []
+    if (!quotes || quotes.length === 0) return { quotes: [], profiles: [] }
+
+    // Fetch all relevant profiles
+    const userIds = [...new Set(quotes.map(q => q.user_id))]
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, username, avatar_url')
+      .in('id', userIds)
+
+    return { quotes, profiles: profiles || [] }
+  },
+  ['landing-page-quotes'],
+  { revalidate: 3600 } // Cache for 1 hour
+)
+
+async function getPublicQuotes() {
+  const targetCount = 5
+  const { quotes, profiles } = await getCachedQuotesData()
+
   if (quotes.length === 0) return []
 
-  const userIds = [...new Set(quotes.map(q => q.user_id))]
-  const { data: profiles } = await supabase
-    .from('profiles')
-    .select('id, username, avatar_url')
-    .in('id', userIds)
-  const profilesMap = new Map((profiles || []).map(p => [p.id, p]))
+  const profilesMap = new Map(profiles.map(p => [p.id, p]))
 
-  return quotes.map(q => ({
+  // Group quotes by book_id
+  const quotesByBook = new Map()
+  for (const quote of quotes) {
+    const bookId = quote.book_id
+    if (!quotesByBook.has(bookId)) {
+      quotesByBook.set(bookId, [])
+    }
+    quotesByBook.get(bookId).push(quote)
+  }
+
+  // Randomly select one quote from each book
+  const selectedQuotes = []
+  const bookIds = Array.from(quotesByBook.keys())
+
+  // Shuffle book IDs for random selection
+  for (let i = bookIds.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[bookIds[i], bookIds[j]] = [bookIds[j], bookIds[i]]
+  }
+
+  // Take up to targetCount quotes from different books
+  for (const bookId of bookIds) {
+    if (selectedQuotes.length >= targetCount) break
+    const bookQuotes = quotesByBook.get(bookId)
+    // Randomly pick one quote from this book
+    const randomQuote = bookQuotes[Math.floor(Math.random() * bookQuotes.length)]
+    selectedQuotes.push(randomQuote)
+  }
+
+  return selectedQuotes.map(q => ({
     id: q.id,
     content: q.content,
     author: q.books.author,

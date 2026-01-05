@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
+import { useUserStats } from '@/hooks/useUserStats'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -26,10 +27,10 @@ const GOOGLE_FONTS = [
 export default function ProfilePage() {
   const { user, supabase, refreshProfile } = useAuth()
   const { showSuccess, showError } = useToast()
+  const { stats } = useUserStats(user, supabase)
   const fileInputRef = useRef(null)
-  
+
   const [profile, setProfile] = useState(null)
-  const [stats, setStats] = useState({ books: 0, quotes: 0, publicQuotes: 0 })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
@@ -45,7 +46,6 @@ export default function ProfilePage() {
   useEffect(() => {
     if (user && supabase) {
       fetchProfile()
-      fetchStats()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, supabase])
@@ -78,38 +78,6 @@ export default function ProfilePage() {
       console.error('Error fetching profile:', error)
     } finally {
       setLoading(false)
-    }
-  }
-
-  const fetchStats = async () => {
-    try {
-      // Fetch user's saved quotes via user_saves (includes both user-created and saved crawled quotes)
-      const { data: savesData, error: savesError } = await supabase
-        .from('user_saves')
-        .select(`
-          quotes (
-            book_id,
-            is_public
-          )
-        `)
-        .eq('user_id', user.id)
-
-      if (savesError) {
-        console.error('Error fetching stats:', savesError)
-        return
-      }
-
-      // Calculate stats from saved quotes data
-      const uniqueBookIds = [...new Set(savesData?.map(save => save.quotes?.book_id).filter(Boolean) || [])]
-      const publicQuotesCount = savesData?.filter(save => save.quotes?.is_public).length || 0
-
-      setStats({
-        books: uniqueBookIds.length,
-        quotes: savesData?.length || 0,
-        publicQuotes: publicQuotesCount
-      })
-    } catch (error) {
-      console.error('Error fetching stats:', error)
     }
   }
 
@@ -267,8 +235,14 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-amber-500"></div>
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center px-4">
+        <div className="text-center">
+          <div className="relative">
+            <div className="w-16 h-16 border-4 border-amber-200 dark:border-amber-800 rounded-full animate-spin border-t-amber-600 dark:border-t-amber-400 mx-auto"></div>
+            <div className="absolute inset-0 w-16 h-16 border-4 border-transparent rounded-full animate-ping border-t-amber-400 mx-auto"></div>
+          </div>
+          <p className="text-gray-600 dark:text-gray-400 mt-6 text-lg">Loading your profile...</p>
+        </div>
       </div>
     )
   }

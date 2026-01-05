@@ -80,8 +80,8 @@ className="accent-amber-600"
 
 #### Active Nav Item
 ```jsx
-className="bg-amber-50 dark:bg-amber-900/20
-           text-amber-700 dark:text-amber-300"
+className="bg-amber-50 dark:bg-amber-900/30
+           text-amber-700 dark:text-amber-400"
 ```
 
 #### Active Indicator (underline/dot)
@@ -211,7 +211,7 @@ When updating legacy purple/blue/green colors, use this mapping:
 | Element | Light | Dark |
 |---------|-------|------|
 | Primary text link | `text-amber-600` | `text-amber-400` |
-| Active nav background | `bg-amber-50` | `bg-amber-900/20` |
+| Active nav background | `bg-amber-50` | `bg-amber-900/30` |
 | Stats number | `text-amber-600` | `text-amber-400` |
 | Border accent | `border-amber-200` | `border-amber-800` |
 | Muted badge bg | `bg-amber-100` | `bg-amber-900/30` |
