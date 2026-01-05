@@ -123,7 +123,7 @@ export default async function PublicProfilePage({ params }) {
                 {/* Stats */}
                 <div className="flex flex-wrap gap-6 justify-center md:justify-start">
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                    <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">
                       {stats.quotes}
                     </div>
                     <div className="text-sm text-gray-600 dark:text-gray-400">
@@ -132,7 +132,7 @@ export default async function PublicProfilePage({ params }) {
                   </div>
 
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+                    <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
                       {stats.books}
                     </div>
                     <div className="text-sm text-gray-600 dark:text-gray-400">
@@ -158,7 +158,7 @@ export default async function PublicProfilePage({ params }) {
                 >
                   {/* Book Cover Header */}
                   {quote.books?.thumbnail_url ? (
-                    <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600">
+                    <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100">
                       <div className="absolute bottom-0 left-4">
                         {isSupabaseImage(quote.books.thumbnail_url) ? (
                           <Image
@@ -179,9 +179,9 @@ export default async function PublicProfilePage({ params }) {
                       </div>
                     </div>
                   ) : (
-                    <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600">
+                    <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100">
                       <div className="absolute bottom-0 left-4">
-                        <div className="w-20 h-30 bg-gradient-to-br from-gray-600 via-purple-600 to-indigo-700 text-white rounded-lg shadow-lg flex items-center justify-center text-xs font-bold" style={{ width: '80px', height: '120px' }}>
+                        <div className="w-20 h-30 bg-gradient-to-br from-amber-300 via-amber-200 to-orange-100 text-gray-800 rounded-lg shadow-lg flex items-center justify-center text-xs font-bold" style={{ width: '80px', height: '120px' }}>
                           <div className="text-center">
                             <div>BOOK</div>
                             <div className="text-[10px] opacity-75">{quote.books?.title?.slice(0, 10) || 'Quote'}</div>
@@ -281,7 +281,7 @@ export default async function PublicProfilePage({ params }) {
               Powered by{' '}
               <Link
                 href="/"
-                className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                className="text-amber-600 dark:text-amber-400 hover:underline font-medium"
               >
                 Wordcy
               </Link>

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { OptimizedBookCover } from '@/components/optimized-masonry'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
+import RandomQuote from '@/components/random-quote'
 
 // Force dynamic rendering to ensure fresh session check on every request
 // Without this, Vercel may cache the page and show stale auth state
@@ -52,18 +53,6 @@ async function getPublicQuotes() {
   }))
 }
 
-const StaticHeroContent = () => (
-  <div className="mb-8 lg:mb-12 text-center px-2">
-    <blockquote className="text-lg md:text-xl lg:text-2xl xl:text-3xl font-light text-white mb-4 lg:mb-6 leading-relaxed">
-      &ldquo;A room without books is like a body without a soul.&rdquo;
-    </blockquote>
-    <div className="text-white/80">
-      <div className="font-semibold text-sm md:text-base">Marcus Tullius Cicero</div>
-      <div className="text-xs md:text-sm">Featured Quote</div>
-      <div className="text-xs text-white/60 mt-1">Discover thousands of inspiring quotes</div>
-    </div>
-  </div>
-)
 
 export default async function Home() {
   // Server-side auth check and redirect
@@ -79,13 +68,14 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen relative overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900">
-        <div className="absolute inset-0 opacity-10">
+      {/* Paper/cream background */}
+      <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50">
+        <div className="absolute inset-0 opacity-30">
           <div
             className="w-full h-full"
             style={{
               backgroundImage:
-                'radial-gradient(circle at 25% 25%, white 2px, transparent 2px), radial-gradient(circle at 75% 75%, white 1px, transparent 1px)',
+                'radial-gradient(circle at 25% 25%, rgba(217, 119, 6, 0.15) 2px, transparent 2px), radial-gradient(circle at 75% 75%, rgba(245, 158, 11, 0.1) 1px, transparent 1px)',
               backgroundSize: '50px 50px, 30px 30px',
             }}
           />
@@ -95,8 +85,8 @@ export default async function Home() {
       <div className="relative z-10 min-h-screen flex flex-col lg:flex-row">
         <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col">
           <div className="mb-6 lg:mb-8">
-            <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-white mb-4">Discover inspiring quotes</h1>
-            <p className="text-white/80 text-sm md:text-base">Explore random quotes from our community&apos;s favorite books</p>
+            <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 mb-4">Discover inspiring quotes</h1>
+            <p className="text-gray-700 text-sm md:text-base">Explore random quotes from our community&apos;s favorite books</p>
           </div>
 
           <div className="flex-1 max-h-96 lg:max-h-none overflow-y-auto lg:overflow-visible">
@@ -146,20 +136,22 @@ export default async function Home() {
         </div>
 
         <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col justify-center min-h-96 lg:min-h-screen">
-          <StaticHeroContent />
+          <div className="text-center lg:text-left px-2">
+            <RandomQuote variant="light" />
+          </div>
           <div className="text-center px-4">
-            <h2 className="text-xl md:text-2xl font-bold text-white mb-3 md:mb-4">Save memorable quotes</h2>
-            <p className="text-white/90 mb-6 md:mb-8 text-sm md:text-base">and discover inspiring ones from your favorite books</p>
+            <h2 className="text-xl md:text-2xl font-bold text-gray-900 mb-3 md:mb-4">Save memorable quotes</h2>
+            <p className="text-gray-700 mb-6 md:mb-8 text-sm md:text-base">and discover inspiring ones from your favorite books</p>
             <div className="max-w-xs md:max-w-sm mx-auto">
-              <Link href="/auth/login" className="w-full bg-white text-gray-900 py-3 md:py-4 px-6 md:px-8 rounded-lg font-semibold hover:bg-gray-100 transition-colors flex items-center justify-center space-x-2 text-base md:text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
+              <Link href="/auth/login" className="w-full bg-amber-600 text-white py-3 md:py-4 px-6 md:px-8 rounded-lg font-semibold hover:bg-amber-700 transition-all flex items-center justify-center space-x-2 text-base md:text-lg shadow-lg hover:shadow-xl transform hover:scale-105 duration-200">
                 <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                 </svg>
                 <span>Sign In</span>
               </Link>
             </div>
-            <div className="mt-6 pt-6 border-t border-white/20">
-              <Link href="/explore" className="text-white/80 hover:text-white text-sm transition-colors duration-200 underline">
+            <div className="mt-6 pt-6 border-t border-amber-200">
+              <Link href="/explore" className="text-amber-700 hover:text-amber-800 text-sm transition-colors duration-200 underline">
                 Explore public quotes without signing in →
               </Link>
             </div>

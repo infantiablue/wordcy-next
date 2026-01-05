@@ -94,7 +94,7 @@ export default function Navigation() {
 						<div className='flex items-center'>
 							<Link href='/' className='flex items-center space-x-3 group'>
 								<div className='relative'>
-									<div className='w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/25 group-hover:shadow-blue-500/40 transition-all duration-300'>
+									<div className='w-8 h-8 bg-gradient-to-r from-amber-500 to-orange-500 rounded-lg flex items-center justify-center shadow-lg shadow-amber-500/25 group-hover:shadow-amber-500/40 transition-all duration-300'>
 										<svg className='w-4 h-4 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 											<path
 												strokeLinecap='round'
@@ -104,7 +104,7 @@ export default function Navigation() {
 											/>
 										</svg>
 									</div>
-									<div className='absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg blur opacity-30 group-hover:opacity-50 transition duration-300'></div>
+									<div className='absolute -inset-1 bg-gradient-to-r from-amber-500 to-orange-500 rounded-lg blur opacity-30 group-hover:opacity-50 transition duration-300'></div>
 								</div>
 								<span className='text-xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 dark:from-slate-100 dark:to-slate-300 bg-clip-text text-transparent'>
 									Wordcy
@@ -125,7 +125,7 @@ export default function Navigation() {
 
 							<Link
 								href='/auth/login'
-								className='bg-gradient-to-r from-blue-600 to-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:from-blue-700 hover:to-purple-700 transition-all duration-200 shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-105'
+								className='bg-gradient-to-r from-amber-600 to-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:from-amber-700 hover:to-orange-700 transition-all duration-200 shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105'
 							>
 								Sign In
 							</Link>
@@ -145,7 +145,7 @@ export default function Navigation() {
 					{/* Logo */}
 					<Link href='/dashboard' className='flex items-center space-x-3 group'>
 						<div className='relative'>
-							<div className='w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25 group-hover:shadow-blue-500/40 transition-all duration-300'>
+							<div className='w-10 h-10 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/25 group-hover:shadow-amber-500/40 transition-all duration-300'>
 								<svg className='w-6 h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 									<path
 										strokeLinecap='round'
@@ -155,7 +155,7 @@ export default function Navigation() {
 									/>
 								</svg>
 							</div>
-							<div className='absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl blur opacity-30 group-hover:opacity-50 transition duration-300'></div>
+							<div className='absolute -inset-1 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl blur opacity-30 group-hover:opacity-50 transition duration-300'></div>
 						</div>
 						<div className='flex flex-col'>
 							<span className='text-xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 dark:from-slate-100 dark:to-slate-300 bg-clip-text text-transparent'>
@@ -177,7 +177,7 @@ export default function Navigation() {
 											? "bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400"
 											: "text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20"
 										: isActive(item.href)
-										? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
+										? "bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"
 										: "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800"
 								}`}
 							>
@@ -188,7 +188,7 @@ export default function Navigation() {
 									<span>{item.label}</span>
 								</div>
 								{isActive(item.href) && (
-									<div className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full ${item.isAdmin ? "bg-red-500" : "bg-blue-500"}`} />
+									<div className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full ${item.isAdmin ? "bg-red-500" : "bg-amber-500"}`} />
 								)}
 							</Link>
 						))}
@@ -201,7 +201,7 @@ export default function Navigation() {
 						{/* Add Quote Button */}
 						<Link
 							href='/quotes/new'
-							className='hidden sm:inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all duration-200 text-sm font-medium shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-105'
+							className='hidden sm:inline-flex items-center px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-lg hover:from-amber-700 hover:to-orange-700 transition-all duration-200 text-sm font-medium shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105'
 						>
 							<svg className='w-4 h-4 mr-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 								<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 4v16m8-8H4' />
@@ -223,7 +223,7 @@ export default function Navigation() {
 						aria-controls='user-menu'
 						className='flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200'
 					>
-								<div className='w-8 h-8 rounded-lg overflow-hidden bg-gradient-to-r from-blue-600 to-purple-600 ring-2 ring-white shadow-lg'>
+								<div className='w-8 h-8 rounded-lg overflow-hidden bg-gradient-to-r from-amber-500 to-orange-500 ring-2 ring-white shadow-lg'>
 									{profile?.avatar_url || user.user_metadata?.avatar_url ? (
 										<Image
 											src={profile?.avatar_url || user.user_metadata?.avatar_url}
@@ -352,7 +352,7 @@ export default function Navigation() {
 												? "bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400"
 												: "text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20"
 											: isActive(item.href)
-											? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
+											? "bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"
 											: "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800"
 									}`}
 									onClick={() => setIsMobileMenuOpen(false)}
@@ -366,7 +366,7 @@ export default function Navigation() {
 
 							<Link
 								href='/quotes/new'
-								className='flex items-center px-4 py-3 rounded-lg text-base font-medium bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 transition-all duration-200 shadow-lg shadow-blue-500/25'
+								className='flex items-center px-4 py-3 rounded-lg text-base font-medium bg-gradient-to-r from-amber-600 to-orange-600 text-white hover:from-amber-700 hover:to-orange-700 transition-all duration-200 shadow-lg shadow-amber-500/25'
 								onClick={() => setIsMobileMenuOpen(false)}
 							>
 								<svg className='w-5 h-5 mr-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>

@@ -225,7 +225,7 @@ export const OptimizedMasonry = ({
               }}
             >
               {/* Book Cover Header - Fixed height to prevent layout shift */}
-              <div className="relative h-32 bg-gradient-to-r from-blue-500 to-purple-600 rounded-t-lg overflow-hidden">
+              <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100 rounded-t-lg overflow-hidden">
                 <div className="absolute bottom-0 left-4">
                   <OptimizedBookCover
                     src={bookData.thumbnail_url || bookData.cover_url}
@@ -247,7 +247,7 @@ export const OptimizedMasonry = ({
                       value={editFormData.content}
                       onChange={(e) => onEditFormChange({ ...editFormData, content: e.target.value })}
                       rows={4}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                     />
                     
                     <div className="flex space-x-4">
@@ -256,7 +256,7 @@ export const OptimizedMasonry = ({
                         placeholder="Page number"
                         value={editFormData.pageNumber}
                         onChange={(e) => onEditFormChange({ ...editFormData, pageNumber: e.target.value })}
-                        className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                       />
                       
                       <label className="flex items-center">
@@ -264,7 +264,7 @@ export const OptimizedMasonry = ({
                           type="checkbox"
                           checked={editFormData.isPublic}
                           onChange={(e) => onEditFormChange({ ...editFormData, isPublic: e.target.checked })}
-                          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                          className="h-4 w-4 text-amber-600 focus:ring-amber-500 border-gray-300 rounded"
                         />
                         <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">Public</span>
                       </label>
@@ -273,7 +273,7 @@ export const OptimizedMasonry = ({
                     <div className="flex space-x-2">
                       <button
                         onClick={() => onEditSubmit(quote.id)}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                        className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700 transition-colors"
                       >
                         Save
                       </button>
@@ -327,10 +327,10 @@ export const OptimizedMasonry = ({
                           {!isPublicView && quote.canEdit && (
                             <button
                               onClick={() => onEdit(quote)}
-                              className="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-blue-100 dark:hover:bg-blue-900/30 group transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-amber-100 dark:hover:bg-amber-900/30 group transition-colors cursor-pointer"
                               title="Edit quote"
                             >
-                              <svg className="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-blue-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                              <svg className="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-amber-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                               </svg>
                             </button>
@@ -374,7 +374,7 @@ export const OptimizedMasonry = ({
       {/* Loading more indicator */}
       {loadingMore && (
         <div className="flex justify-center items-center py-8">
-          <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-blue-500"></div>
+          <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-amber-500"></div>
           <span className="ml-2 text-sm text-gray-600 dark:text-gray-400">Loading more quotes...</span>
         </div>
       )}

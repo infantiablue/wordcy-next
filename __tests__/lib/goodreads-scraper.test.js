@@ -244,7 +244,8 @@ describe('GoodreadsScraper', () => {
         text: () => Promise.resolve(mockHtml)
       })
 
-      const result = await scraper.scrapeQuotes('https://www.goodreads.com/work/quotes/123456')
+      // Pass minLikes: 0 to disable likes filtering for test (mock HTML has no likes metadata)
+      const result = await scraper.scrapeQuotes('https://www.goodreads.com/work/quotes/123456', { minLikes: 0 })
 
       expect(result.success).toBe(true)
       expect(result.bookId).toBe('123456')
@@ -278,7 +279,7 @@ describe('GoodreadsScraper', () => {
 
       const result = await scraper.scrapeQuotes(
         'https://www.goodreads.com/work/quotes/123456',
-        { maxQuotes: 1 }
+        { maxQuotes: 1, minLikes: 0 }
       )
 
       expect(result.quotes).toHaveLength(1)

@@ -239,7 +239,7 @@ export default function ExplorePage() {
 													onClick={() => updateQuotesCount(10)}
 													className={`flex-1 px-3 py-1.5 text-sm rounded-md transition-colors ${
 														exploreQuotesCount === 10
-															? "bg-blue-600 text-white"
+															? "bg-amber-600 text-white"
 															: "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
 													}`}
 												>
@@ -249,7 +249,7 @@ export default function ExplorePage() {
 													onClick={() => updateQuotesCount(20)}
 													className={`flex-1 px-3 py-1.5 text-sm rounded-md transition-colors ${
 														exploreQuotesCount === 20
-															? "bg-blue-600 text-white"
+															? "bg-amber-600 text-white"
 															: "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
 													}`}
 												>
@@ -272,7 +272,7 @@ export default function ExplorePage() {
 							onClick={() => setActiveTab("random")}
 							className={`px-4 py-3 font-medium text-sm transition-colors ${
 								activeTab === "random"
-									? "border-b-2 border-blue-500 text-blue-600 dark:text-blue-400"
+									? "border-b-2 border-amber-500 text-amber-600 dark:text-amber-400"
 									: "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
 							}`}
 						>
@@ -282,7 +282,7 @@ export default function ExplorePage() {
 							onClick={() => setActiveTab("search")}
 							className={`px-4 py-3 font-medium text-sm transition-colors ${
 								activeTab === "search"
-									? "border-b-2 border-blue-500 text-blue-600 dark:text-blue-400"
+									? "border-b-2 border-amber-500 text-amber-600 dark:text-amber-400"
 									: "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
 							}`}
 						>
@@ -300,7 +300,7 @@ export default function ExplorePage() {
 								<button
 									onClick={loadRandomQuotes}
 									disabled={randomLoading}
-									className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-sm flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+									className="text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 text-sm flex items-center gap-1.5 disabled:opacity-50 transition-colors"
 								>
 									<svg className={`w-4 h-4 ${randomLoading ? "animate-spin" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
 										<path
@@ -350,7 +350,7 @@ export default function ExplorePage() {
 											placeholder="Search quotes..."
 											value={searchQuery}
 											onChange={(e) => setSearchQuery(e.target.value)}
-											className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+											className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
 										/>
 									</div>
 
@@ -362,7 +362,7 @@ export default function ExplorePage() {
 											placeholder="Search by book title..."
 											value={bookSearch}
 											onChange={(e) => setBookSearch(e.target.value)}
-											className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+											className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
 										/>
 									</div>
 
@@ -374,7 +374,7 @@ export default function ExplorePage() {
 											placeholder="Search by author..."
 											value={authorSearch}
 											onChange={(e) => setAuthorSearch(e.target.value)}
-											className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+											className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
 										/>
 									</div>
 								</div>
@@ -454,7 +454,7 @@ export default function ExplorePage() {
 											</p>
 											<button
 												onClick={clearFilters}
-												className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+												className="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
 											>
 												Clear Filters
 											</button>

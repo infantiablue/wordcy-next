@@ -37,8 +37,8 @@ export function SimilarQuoteCard({
               }}
             />
           ) : (
-            <div className="w-[40px] h-[60px] bg-gradient-to-br from-blue-500 to-purple-600 rounded shadow-sm flex items-center justify-center">
-              <svg className="w-4 h-4 text-white/70" fill="currentColor" viewBox="0 0 20 20">
+            <div className="w-[40px] h-[60px] bg-gradient-to-br from-amber-200 to-orange-100 rounded shadow-sm flex items-center justify-center">
+              <svg className="w-4 h-4 text-amber-600/70" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z" />
               </svg>
             </div>
@@ -73,7 +73,7 @@ export function SimilarQuoteCard({
 
             {/* Source badge */}
             {quote.source === 'crawled' && (
-              <span className="text-xs text-purple-500 dark:text-purple-400">
+              <span className="text-xs text-amber-600 dark:text-amber-400">
                 from Explore
               </span>
             )}
@@ -101,7 +101,7 @@ export function SimilarQuoteCard({
         {showSaveButton && !quote.isOwnQuote && (
           <button
             onClick={() => onSave(quote.id)}
-            className="flex-shrink-0 px-3 py-1.5 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+            className="flex-shrink-0 px-3 py-1.5 text-sm bg-amber-600 text-white rounded-md hover:bg-amber-700 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
           >
             Save this
           </button>

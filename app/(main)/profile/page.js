@@ -256,7 +256,7 @@ export default function ProfilePage() {
           </h1>
           <Link
             href="/auth/login"
-            className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="inline-block px-6 py-3 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
           >
             Sign In
           </Link>
@@ -268,7 +268,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-amber-500"></div>
       </div>
     )
   }
@@ -325,7 +325,7 @@ export default function ProfilePage() {
                     <button
                       onClick={() => fileInputRef.current?.click()}
                       disabled={uploadingAvatar}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                       {uploadingAvatar ? 'Uploading...' : 'Change Avatar'}
                     </button>
@@ -376,7 +376,7 @@ export default function ProfilePage() {
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
                                bg-white dark:bg-gray-700 text-gray-900 dark:text-white
                                disabled:bg-gray-50 disabled:text-gray-500 dark:disabled:bg-gray-600 dark:disabled:text-gray-400
-                               focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                               focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                     />
                     {profile?.username && (
                       <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
@@ -392,9 +392,9 @@ export default function ProfilePage() {
                     <select
                       value={formData.displayFont}
                       onChange={(e) => setFormData({ ...formData, displayFont: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md
                                bg-white dark:bg-gray-700 text-gray-900 dark:text-white
-                               focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                               focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                     >
                       {GOOGLE_FONTS.map((font) => (
                         <option key={font.value} value={font.value}>
@@ -411,9 +411,9 @@ export default function ProfilePage() {
                     <select
                       value={formData.quotesPerPage}
                       onChange={(e) => setFormData({ ...formData, quotesPerPage: parseInt(e.target.value) })}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md
                                bg-white dark:bg-gray-700 text-gray-900 dark:text-white
-                               focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                               focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                     >
                       <option value={10}>10 quotes</option>
                       <option value={20}>20 quotes</option>
@@ -434,7 +434,7 @@ export default function ProfilePage() {
                       onChange={(e) => setFormData({ ...formData, quoteFontSize: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md
                                bg-white dark:bg-gray-700 text-gray-900 dark:text-white
-                               focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                               focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                     >
                       <option value="medium">Medium</option>
                       <option value="large">Large</option>
@@ -454,7 +454,7 @@ export default function ProfilePage() {
                       onChange={(e) => setFormData({ ...formData, exploreQuotesCount: parseInt(e.target.value) })}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md
                                bg-white dark:bg-gray-700 text-gray-900 dark:text-white
-                               focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                               focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                     >
                       <option value={10}>10 quotes</option>
                       <option value={20}>20 quotes</option>
@@ -469,7 +469,7 @@ export default function ProfilePage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 
+                    className="px-6 py-3 bg-amber-600 text-white rounded-lg hover:bg-amber-700
                              disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
                   >
                     {saving ? 'Saving...' : 'Save Changes'}
@@ -510,7 +510,7 @@ export default function ProfilePage() {
                     <div className="flex space-x-3">
                       <Link
                         href={`/u/${profile.username}`}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                        className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700 transition-colors"
                       >
                         View Public Profile
                       </Link>
@@ -530,21 +530,21 @@ export default function ProfilePage() {
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600 dark:text-gray-400">Books</span>
-                    <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                    <span className="text-2xl font-bold text-orange-600 dark:text-orange-400">
                       {stats.books}
                     </span>
                   </div>
-                  
+
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600 dark:text-gray-400">Total Quotes</span>
-                    <span className="text-2xl font-bold text-green-600 dark:text-green-400">
+                    <span className="text-2xl font-bold text-amber-600 dark:text-amber-400">
                       {stats.quotes}
                     </span>
                   </div>
-                  
+
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600 dark:text-gray-400">Public Quotes</span>
-                    <span className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                    <span className="text-2xl font-bold text-amber-600 dark:text-amber-400">
                       {stats.publicQuotes}
                     </span>
                   </div>
@@ -559,24 +559,24 @@ export default function ProfilePage() {
                 <div className="space-y-2">
                   <Link
                     href="/quotes/new"
-                    className="block w-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 
-                             rounded-md hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors text-center"
+                    className="block w-full px-4 py-2 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400
+                             rounded-md hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors text-center"
                   >
                     Add New Quote
                   </Link>
-                  
+
                   <Link
                     href="/explore"
-                    className="block w-full px-4 py-2 bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 
-                             rounded-md hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors text-center"
+                    className="block w-full px-4 py-2 bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400
+                             rounded-md hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-colors text-center"
                   >
                     Explore Quotes
                   </Link>
-                  
+
                   <Link
                     href="/quotes"
-                    className="block w-full px-4 py-2 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 
-                             rounded-md hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors text-center"
+                    className="block w-full px-4 py-2 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400
+                             rounded-md hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors text-center"
                   >
                     View My Quotes
                   </Link>

@@ -96,7 +96,7 @@ describe('Navigation', () => {
       render(<Navigation />)
 
       const signInButton = screen.getByTestId('link-/auth/login')
-      expect(signInButton).toHaveClass('bg-gradient-to-r', 'from-blue-600', 'to-purple-600')
+      expect(signInButton).toHaveClass('bg-gradient-to-r', 'from-amber-600', 'to-orange-600')
     })
   })
 
@@ -203,11 +203,11 @@ describe('Navigation', () => {
 
       const dashboardLinks = screen.getAllByTestId('link-/dashboard')
       // Should find the navigation dashboard link (not the logo) with active styles
-      const navDashboardLink = dashboardLinks.find(link => 
-        link.className.includes('bg-blue-50')
+      const navDashboardLink = dashboardLinks.find(link =>
+        link.className.includes('bg-amber-50')
       )
       expect(navDashboardLink).toBeInTheDocument()
-      expect(navDashboardLink).toHaveClass('bg-blue-50', 'dark:bg-blue-900/30')
+      expect(navDashboardLink).toHaveClass('bg-amber-50', 'dark:bg-amber-900/30')
     })
 
     it('should mark dashboard as active when on dashboard path', () => {
@@ -216,11 +216,11 @@ describe('Navigation', () => {
 
       const dashboardLinks = screen.getAllByTestId('link-/dashboard')
       // Should find the navigation dashboard link (not the logo) with active styles
-      const navDashboardLink = dashboardLinks.find(link => 
-        link.className.includes('bg-blue-50')
+      const navDashboardLink = dashboardLinks.find(link =>
+        link.className.includes('bg-amber-50')
       )
       expect(navDashboardLink).toBeInTheDocument()
-      expect(navDashboardLink).toHaveClass('bg-blue-50', 'dark:bg-blue-900/30')
+      expect(navDashboardLink).toHaveClass('bg-amber-50', 'dark:bg-amber-900/30')
     })
 
     it('should mark explore as active when on explore path', () => {
@@ -228,7 +228,7 @@ describe('Navigation', () => {
       render(<Navigation />)
 
       const exploreLink = screen.getByTestId('link-/explore')
-      expect(exploreLink).toHaveClass('bg-blue-50', 'dark:bg-blue-900/30')
+      expect(exploreLink).toHaveClass('bg-amber-50', 'dark:bg-amber-900/30')
     })
 
     it('should mark quotes as active when on quotes subpath', () => {
@@ -236,7 +236,7 @@ describe('Navigation', () => {
       render(<Navigation />)
 
       const quotesLink = screen.getByTestId('link-/quotes')
-      expect(quotesLink).toHaveClass('bg-blue-50', 'dark:bg-blue-900/30')
+      expect(quotesLink).toHaveClass('bg-amber-50', 'dark:bg-amber-900/30')
     })
 
     it('should mark admin as active when on admin path', () => {

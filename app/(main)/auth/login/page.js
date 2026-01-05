@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import RandomQuote from '@/components/random-quote'
 
 // Skeleton loading component for form interactions
 const ButtonSkeleton = () => (
@@ -24,18 +25,6 @@ const FormSkeleton = () => (
   </div>
 )
 
-// Static inspirational content - loads immediately
-const StaticInspirationalContent = () => (
-  <div className="mb-8 lg:mb-12 p-6 bg-white/10 backdrop-blur-sm rounded-lg border border-white/20">
-    <blockquote className="text-lg md:text-xl font-light text-white mb-4 leading-relaxed italic">
-      &ldquo;A reader lives a thousand lives before he dies. The man who never reads lives only one.&rdquo;
-    </blockquote>
-    <div className="text-white/80 text-sm md:text-base">
-      <div className="font-semibold">George R.R. Martin</div>
-      <div className="text-xs md:text-sm opacity-75">A Dance with Dragons</div>
-    </div>
-  </div>
-)
 
 // Optimized Social Login Buttons Component
 const SocialLoginButtons = ({ onSocialLogin, loading }) => (
@@ -123,7 +112,7 @@ const LoginForm = ({ onEmailLogin, email, setEmail, password, setPassword, loadi
     <button
       type="submit"
       disabled={loading}
-      className="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:scale-[1.01]"
+      className="w-full bg-amber-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:scale-[1.01]"
     >
       {loading ? (
         <div className="flex items-center justify-center space-x-2">
@@ -194,29 +183,29 @@ export default function OptimizedLoginPage() {
 
   return (
     <div className="min-h-screen relative overflow-hidden">
-      {/* Optimized CSS-only background - no external images */}
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900">
-        {/* Enhanced pattern overlay for login aesthetics */}
-        <div className="absolute inset-0 opacity-20">
-          <div 
+      {/* Paper/cream background */}
+      <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50">
+        {/* Enhanced pattern overlay */}
+        <div className="absolute inset-0 opacity-30">
+          <div
             className="w-full h-full"
             style={{
               backgroundImage: `
-                radial-gradient(circle at 20% 20%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
-                radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
-                radial-gradient(circle at 40% 40%, rgba(120, 119, 198, 0.2) 0%, transparent 50%),
-                linear-gradient(135deg, transparent 40%, rgba(255, 255, 255, 0.05) 50%, transparent 60%)
+                radial-gradient(circle at 20% 20%, rgba(217, 119, 6, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(251, 191, 36, 0.1) 0%, transparent 50%),
+                linear-gradient(135deg, transparent 40%, rgba(217, 119, 6, 0.03) 50%, transparent 60%)
               `,
               backgroundSize: '400px 400px, 300px 300px, 200px 200px, 100% 100%'
             }}
           />
         </div>
-        
-        {/* Floating geometric shapes for visual interest */}
+
+        {/* Floating geometric shapes */}
         <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-1/4 left-1/4 w-32 h-32 bg-white/5 rounded-full blur-xl"></div>
-          <div className="absolute bottom-1/4 right-1/4 w-48 h-48 bg-purple-300/10 rounded-full blur-2xl"></div>
-          <div className="absolute top-3/4 left-1/3 w-24 h-24 bg-blue-300/10 rounded-full blur-lg"></div>
+          <div className="absolute top-1/4 left-1/4 w-32 h-32 bg-amber-200/20 rounded-full blur-xl"></div>
+          <div className="absolute bottom-1/4 right-1/4 w-48 h-48 bg-yellow-200/20 rounded-full blur-2xl"></div>
+          <div className="absolute top-3/4 left-1/3 w-24 h-24 bg-orange-200/20 rounded-full blur-lg"></div>
         </div>
       </div>
 
@@ -225,20 +214,20 @@ export default function OptimizedLoginPage() {
         {/* Left Side - Welcome Message */}
         <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col justify-center">
           <div className="text-center lg:text-left px-2">
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4 lg:mb-6 leading-tight">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-4 lg:mb-6 leading-tight">
               Welcome back to Wordcy
             </h1>
-            <p className="text-lg md:text-xl text-white/90 mb-6 md:mb-8 leading-relaxed">
+            <p className="text-lg md:text-xl text-gray-700 mb-6 md:mb-8 leading-relaxed">
               Continue your journey of collecting and sharing memorable quotes from your favorite books.
             </p>
-            
-            {/* Static Inspirational Quote - loads immediately */}
-            <StaticInspirationalContent />
+
+            {/* Random Quote from different books */}
+            <RandomQuote variant="light" />
 
             {/* Back to Home Link */}
-            <Link 
-              href="/" 
-              className="inline-flex items-center text-white/80 hover:text-white transition-colors duration-200 text-sm md:text-base group"
+            <Link
+              href="/"
+              className="inline-flex items-center text-amber-700 hover:text-amber-800 transition-colors duration-200 text-sm md:text-base group"
             >
               <svg className="w-4 h-4 mr-2 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -310,9 +299,9 @@ export default function OptimizedLoginPage() {
                 <span className="text-gray-600">
                   Don&apos;t have an account?{' '}
                 </span>
-                <Link 
-                  href="/auth/signup" 
-                  className="font-medium text-blue-600 hover:text-blue-700 transition-colors duration-200 hover:underline"
+                <Link
+                  href="/auth/signup"
+                  className="font-medium text-amber-600 hover:text-amber-700 transition-colors duration-200 hover:underline"
                 >
                   Sign up
                 </Link>

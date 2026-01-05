@@ -7,7 +7,7 @@
 export default function DefaultBookCover({ title, author, width = 80, height = 120 }) {
   return (
     <div
-      className="flex flex-col justify-between p-2 bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 text-white rounded-lg shadow-lg relative overflow-hidden"
+      className="flex flex-col justify-between p-2 bg-gradient-to-br from-amber-300 via-amber-200 to-orange-100 text-gray-800 rounded-lg shadow-lg relative overflow-hidden"
       style={{ width, height, minWidth: width, minHeight: height }}
     >
       {/* Decorative pattern overlay */}

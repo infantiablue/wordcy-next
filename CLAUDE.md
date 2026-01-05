@@ -31,34 +31,53 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 
 ## Project Structure
 
-- `/app` - Next.js 13+ app directory containing pages and layouts
-  - `/admin` - Administrator section
-    - `/admin/books-management` - Manage user-saved books
-    - `/admin/crawled-content` - Manage crawled quotes from Goodreads
-    - `/admin/crawler` - Goodreads quote crawler interface
-  - `/auth` - Authentication pages (login, signup, callback)
-  - `/dashboard` - Main user dashboard
-  - `/books` - Display quotes for each individual book
-  - `/explore` - Display quotes from crawled data (from Goodreads) for users to explore and save to their personal collection
-  - `/profile` - User's profile and personal settings
-  - `/quotes` - Display user's quotes
-  - `/u` - User's public profile
-- `/app/api/admin` - Admin API routes (protected with verifyAdminAccess)
-  - `crawled-quotes` - CRUD for crawled quotes
-  - `delete-book` - Delete books (bypasses RLS)
-  - `clear-explore` - Clear all crawled quotes
+- `/app` - Next.js 13+ app directory with route groups
+  - `/(main)` - Main app route group with Navigation
+    - `/admin` - Administrator section
+      - `/admin/books-management` - Manage user-saved books
+      - `/admin/crawled-content` - Manage crawled quotes from Goodreads
+      - `/admin/crawler` - Goodreads quote crawler interface
+      - `/admin/twitter-posting` - Automated Twitter/X posting management
+    - `/auth` - Authentication pages (login, signup, callback)
+    - `/dashboard` - Main user dashboard
+    - `/books` - Display quotes for each individual book
+    - `/explore` - Display quotes with Random Picks and Search tabs
+    - `/profile` - User's profile and personal settings
+    - `/quotes` - Display user's quotes
+    - `/u` - User's public profile
+  - `/(zen)` - Zen mode route group (distraction-free layout)
+    - `/zen` - Immersive quote reading experience
+- `/app/api` - API routes
+  - `/admin` - Admin API routes (protected with verifyAdminAccess)
+    - `crawled-quotes` - CRUD for crawled quotes
+    - `delete-book` - Delete books (bypasses RLS)
+    - `clear-explore` - Clear all crawled quotes
+    - `twitter-posting` - Twitter posting configuration and control
+  - `/quotes/check-duplicates` - Duplicate quote detection API
+  - `/zen` - Zen mode API routes
+    - `random-quote` - Efficient random quote fetching
+    - `unsplash` - Random nature photos for backgrounds
 - `/components` - Reusable React components
   - `auth-provider.js` - Authentication context provider
   - `theme-provider.js` - Dark/light mode theme provider
+  - `/zen` - Zen mode UI components (ZenBackground, ZenControls, ZenQuoteDisplay, ZenAudioPlayer)
 - `/hooks` - React hooks
+  - `useClickOutside.js` - Click outside detection for dropdowns
+  - `useFetchUserLikes.js` - Shared liked quotes state across pages
+  - `useShareQuote.js` - Quote sharing functionality
+  - `useToast.js` - Toast notifications
 - `/lib` - Utility functions and API clients
   - `/supabase` - Supabase client configurations
   - `admin.js` - Centralized admin authentication utilities
   - `google-books.js` - Google Books API integration
   - `goodreads-scraper.js` - Goodreads crawler to fetch quotes from books
+  - `quote-similarity.js` - Quote similarity/duplicate detection utilities
+  - `string-similarity.js` - Text normalization and fuzzy matching
+  - `twitter-utils.js` - Twitter posting utilities and tweet composition
 - `/utils` - Helper functions and constants
 - `/public` - Static assets
-- `/supabase` - Database schema and migrations
+- `/supabase` - Database schema, migrations, and Edge Functions
+  - `/functions/post-random-quote` - Edge Function for automated Twitter posting
 
 ## Key Files
 
@@ -66,6 +85,54 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 - `next.config.js` - Next.js configuration with image domains
 - `tailwind.config.js` - Tailwind CSS configuration with dark mode
 - `.env.local` - Environment variables (Supabase, Google Books API)
+
+## Design System
+
+- `/docs/color-theme-system.md` - Color theme documentation with amber/orange palette, component patterns, and dark mode guidelines
+
+## Data Architecture
+
+### Unified Quotes Model
+
+All quotes (user-created and crawled) are stored in the unified `quotes` table:
+
+- `source='user'` - User-created quotes
+- `source='crawled'` - Quotes imported from Goodreads
+
+User collections are tracked via the `user_saves` table which links users to quotes.
+
+### Duplicate Detection
+
+- Uses PostgreSQL pg_trgm extension for fuzzy text matching
+- `find_similar_quotes` RPC function with configurable similarity threshold
+- `content_normalized` generated column with GIN index for fast lookups
+
+## Key Features
+
+### Zen Mode (`/zen`)
+
+Immersive, distraction-free quote reading with:
+
+- Auto-play quotes (configurable interval)
+- Keyboard shortcuts (Space for audio, F for fullscreen, N/Arrow for next, Esc to exit)
+- Multiple background modes (animated gradient, Unsplash photos)
+- Ambient audio player
+- Quote sources: Explore (public), Personal (saved), All
+
+### Duplicate Quote Detection
+
+When adding new quotes, the system detects similar existing quotes:
+
+- Match types: same_book, same_edition, same_author, other
+- Users can save existing quote instead of creating duplicate
+- Uses trigram-based fuzzy matching (pg_trgm)
+
+### Automated Twitter/X Posting
+
+- Schedule posts at configurable times via pg_cron
+- Admin dashboard for configuration and manual posting
+- Tracks posted quotes to prevent duplicates
+- Edge Function handles OAuth 1.0a authentication with X API v2
 
 ## Admin Authentication Pattern
 
