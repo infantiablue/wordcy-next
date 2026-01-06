@@ -145,10 +145,9 @@ export default function ZenPage() {
 	const handleNextQuote = useCallback(() => {
 		fetchQuote();
 		if (backgroundMode === "unsplash") {
-			setUnsplashPhoto(null);
-			fetchUnsplashPhoto();
+			setUnsplashPhoto(null); // useEffect will trigger fetchUnsplashPhoto
 		}
-	}, [fetchQuote, fetchUnsplashPhoto, backgroundMode]);
+	}, [fetchQuote, backgroundMode]);
 
 	// Auto-play quotes every 15 seconds
 	useEffect(() => {
