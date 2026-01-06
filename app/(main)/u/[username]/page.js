@@ -9,14 +9,14 @@ import ShareButton from '@/components/share-button'
 import { LikeButton } from '@/components/like-button'
 import { SaveButton } from '@/components/save-button'
 
+const QUOTES_PER_PAGE = 12
+
 /**
- * Fetch user profile and public quotes
- * Wrapped with cache() to dedupe calls across generateMetadata and page render
+ * Fetch user profile data (cached for metadata and page render)
  */
-const getProfileData = cache(async (username) => {
+const getProfile = cache(async (username) => {
   const supabase = await createClient()
 
-  // Fetch user profile by username (select only needed columns for performance)
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('id, username, avatar_url, display_font, updated_at')
@@ -27,31 +27,72 @@ const getProfileData = cache(async (username) => {
     return null
   }
 
-  // Fetch public quotes with book information
-  const { data: quotes } = await supabase
-    .from('quotes')
+  return profile
+})
+
+/**
+ * Fetch total count of public quotes for stats
+ */
+const getTotalCount = cache(async (userId) => {
+  const supabase = await createClient()
+
+  const { count } = await supabase
+    .from('user_saves')
+    .select('id, quotes!inner(id)', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('quotes.is_public', true)
+
+  return count || 0
+})
+
+/**
+ * Fetch paginated public quotes
+ */
+const getQuotes = cache(async (userId, page = 1) => {
+  const supabase = await createClient()
+  const offset = (page - 1) * QUOTES_PER_PAGE
+
+  const { data: saves } = await supabase
+    .from('user_saves')
     .select(`
-      *,
-      books (
+      id,
+      created_at,
+      quotes!inner (
         id,
-        title,
-        author,
-        cover_url,
-        thumbnail_url
+        content,
+        page_number,
+        like_count,
+        save_count,
+        is_public,
+        books (id, title, author, cover_url, thumbnail_url)
       )
     `)
-    .eq('user_id', profile.id)
-    .eq('is_public', true)
+    .eq('user_id', userId)
+    .eq('quotes.is_public', true)
     .order('created_at', { ascending: false })
+    .range(offset, offset + QUOTES_PER_PAGE - 1)
 
-  // Calculate stats
-  const uniqueBooks = new Set(quotes?.map(quote => quote.book_id) || [])
-  const stats = {
-    books: uniqueBooks.size,
-    quotes: quotes?.length || 0
-  }
+  // Transform to match existing structure
+  return saves?.map(save => ({
+    ...save.quotes,
+    saved_at: save.created_at
+  })).filter(q => q?.id) || []
+})
 
-  return { profile, quotes: quotes || [], stats }
+/**
+ * Get unique books count from total quotes
+ */
+const getBooksCount = cache(async (userId) => {
+  const supabase = await createClient()
+
+  const { data: saves } = await supabase
+    .from('user_saves')
+    .select('quotes!inner(book_id)')
+    .eq('user_id', userId)
+    .eq('quotes.is_public', true)
+
+  const uniqueBooks = new Set(saves?.map(s => s.quotes?.book_id).filter(Boolean) || [])
+  return uniqueBooks.size
 })
 
 /**
@@ -59,41 +100,60 @@ const getProfileData = cache(async (username) => {
  */
 export async function generateMetadata({ params }) {
   const { username } = await params
-  const data = await getProfileData(username)
+  const profile = await getProfile(username)
 
-  if (!data) {
+  if (!profile) {
     return { title: 'Profile Not Found' }
   }
 
+  const [totalQuotes, totalBooks] = await Promise.all([
+    getTotalCount(profile.id),
+    getBooksCount(profile.id)
+  ])
+
   return {
-    title: `@${data.profile.username} - Wordcy`,
-    description: `View ${data.stats.quotes} public quotes from @${data.profile.username} on Wordcy`,
+    title: `@${profile.username} - Wordcy`,
+    description: `View ${totalQuotes} public quotes from @${profile.username} on Wordcy`,
     alternates: {
-      canonical: `${BASE_URL}/u/${data.profile.username}`,
+      canonical: `${BASE_URL}/u/${profile.username}`,
     },
     openGraph: {
-      title: `@${data.profile.username} on Wordcy`,
-      description: `${data.stats.quotes} quotes from ${data.stats.books} books`,
+      title: `@${profile.username} on Wordcy`,
+      description: `${totalQuotes} quotes from ${totalBooks} books`,
       type: 'profile',
-      url: `${BASE_URL}/u/${data.profile.username}`,
+      url: `${BASE_URL}/u/${profile.username}`,
     },
     twitter: {
       card: 'summary',
-      title: `@${data.profile.username} on Wordcy`,
-      description: `${data.stats.quotes} quotes from ${data.stats.books} books`,
+      title: `@${profile.username} on Wordcy`,
+      description: `${totalQuotes} quotes from ${totalBooks} books`,
     },
   }
 }
 
-export default async function PublicProfilePage({ params }) {
+export default async function PublicProfilePage({ params, searchParams }) {
   const { username } = await params
-  const data = await getProfileData(username)
+  const resolvedSearchParams = await searchParams
 
-  if (!data) {
+  // Parse and validate page parameter
+  const pageParam = resolvedSearchParams?.page
+  const currentPage = Math.max(1, parseInt(pageParam) || 1)
+
+  const profile = await getProfile(username)
+
+  if (!profile) {
     notFound()
   }
 
-  const { profile, quotes, stats } = data
+  // Fetch data in parallel
+  const [quotes, totalQuotes, totalBooks] = await Promise.all([
+    getQuotes(profile.id, currentPage),
+    getTotalCount(profile.id),
+    getBooksCount(profile.id)
+  ])
+
+  const totalPages = Math.ceil(totalQuotes / QUOTES_PER_PAGE)
+  const stats = { quotes: totalQuotes, books: totalBooks }
 
   // JSON-LD structured data for rich snippets
   const jsonLd = {
@@ -179,6 +239,7 @@ export default async function PublicProfilePage({ params }) {
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">
           {quotes.length > 0 ? (
+            <>
             <div className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6">
               {quotes.map((quote) => (
                 <div
@@ -276,6 +337,42 @@ export default async function PublicProfilePage({ params }) {
                 </div>
               ))}
             </div>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="flex justify-center items-center gap-4 mt-8">
+                {currentPage > 1 ? (
+                  <Link
+                    href={`/u/${profile.username}${currentPage > 2 ? `?page=${currentPage - 1}` : ''}`}
+                    className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+                  >
+                    Previous
+                  </Link>
+                ) : (
+                  <span className="px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 rounded-lg cursor-not-allowed">
+                    Previous
+                  </span>
+                )}
+
+                <span className="text-gray-600 dark:text-gray-400">
+                  Page {currentPage} of {totalPages}
+                </span>
+
+                {currentPage < totalPages ? (
+                  <Link
+                    href={`/u/${profile.username}?page=${currentPage + 1}`}
+                    className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+                  >
+                    Next
+                  </Link>
+                ) : (
+                  <span className="px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 rounded-lg cursor-not-allowed">
+                    Next
+                  </span>
+                )}
+              </div>
+            )}
+            </>
           ) : (
             <div className="text-center py-12">
               <svg
@@ -303,7 +400,7 @@ export default async function PublicProfilePage({ params }) {
       </div>
 
       {/* Footer */}
-      <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-16">
+      <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-8">
         <div className="container mx-auto px-4 py-6">
           <div className="text-center">
             <p className="text-gray-600 dark:text-gray-400">

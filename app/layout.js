@@ -76,20 +76,16 @@ export default function RootLayout({ children }) {
 				<link rel='preconnect' href='https://fonts.gstatic.com' crossOrigin='anonymous' />
 				<link rel='dns-prefetch' href='https://zmzktpseroqnyogliobw.supabase.co' />
 				<link rel='dns-prefetch' href='https://books.googleapis.com' />
-				<meta name='theme-color' content='#3b82f6' />
+				<meta name='theme-color' content='#f59e0b' />
 				<link rel='icon' href='/icon.svg' type='image/svg+xml' />
-				<link rel='icon' type='image/png' sizes='32x32' href='/icon?size=32' />
-				<link rel='icon' type='image/png' sizes='16x16' href='/icon?size=16' />
-				<link rel='apple-touch-icon' sizes='180x180' href='/icon?size=180&rounded=1' />
-				<link rel='mask-icon' href='/icon.svg' color='#3b82f6' />
+				<link rel='apple-touch-icon' href='/icon.svg' />
+				<link rel='mask-icon' href='/icon.svg' color='#f59e0b' />
 				<link rel='manifest' href='/manifest.json' />
 			</head>
 			<body className={`${inter.className} ${inter.variable} font-sans antialiased transition-theme`}>
 				<ThemeProvider>
 					<AuthProvider>
-						<ToastProvider>
-							{children}
-						</ToastProvider>
+						<ToastProvider>{children}</ToastProvider>
 					</AuthProvider>
 				</ThemeProvider>
 			</body>
