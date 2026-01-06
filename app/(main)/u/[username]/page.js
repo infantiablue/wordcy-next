@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { BASE_URL } from '@/lib/constants'
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -15,10 +16,10 @@ import { SaveButton } from '@/components/save-button'
 const getProfileData = cache(async (username) => {
   const supabase = await createClient()
 
-  // Fetch user profile by username
+  // Fetch user profile by username (select only needed columns for performance)
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('*')
+    .select('id, username, avatar_url, display_font, updated_at')
     .eq('username', username)
     .single()
 
@@ -67,10 +68,19 @@ export async function generateMetadata({ params }) {
   return {
     title: `@${data.profile.username} - Wordcy`,
     description: `View ${data.stats.quotes} public quotes from @${data.profile.username} on Wordcy`,
+    alternates: {
+      canonical: `${BASE_URL}/u/${data.profile.username}`,
+    },
     openGraph: {
       title: `@${data.profile.username} on Wordcy`,
       description: `${data.stats.quotes} quotes from ${data.stats.books} books`,
       type: 'profile',
+      url: `${BASE_URL}/u/${data.profile.username}`,
+    },
+    twitter: {
+      card: 'summary',
+      title: `@${data.profile.username} on Wordcy`,
+      description: `${data.stats.quotes} quotes from ${data.stats.books} books`,
     },
   }
 }
@@ -85,8 +95,27 @@ export default async function PublicProfilePage({ params }) {
 
   const { profile, quotes, stats } = data
 
+  // JSON-LD structured data for rich snippets
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    mainEntity: {
+      "@type": "Person",
+      name: profile.username,
+      url: `${BASE_URL}/u/${profile.username}`,
+      ...(profile.avatar_url && { image: profile.avatar_url }),
+    },
+    name: `@${profile.username} on Wordcy`,
+    description: `${stats.quotes} quotes from ${stats.books} books`,
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
       <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
         <div className="container mx-auto px-4 py-8">
@@ -290,6 +319,7 @@ export default async function PublicProfilePage({ params }) {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   )
 }

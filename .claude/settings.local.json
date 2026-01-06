@@ -31,7 +31,10 @@
       "Bash(git push:*)",
       "Bash(git -C /Users/truong/repos/wordcy-next log --oneline --all)",
       "Bash(git -C /Users/truong/repos/wordcy-next show 2509b5a --stat)",
-      "Bash(xargs cat:*)"
+      "Bash(xargs cat:*)",
+      "Bash(git -C /Users/truong/repos/wordcy-next status)",
+      "Bash(git -C /Users/truong/repos/wordcy-next log:*)",
+      "Bash(git -C /Users/truong/repos/wordcy-next diff --stat)"
     ],
     "deny": []
   },

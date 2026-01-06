@@ -1,6 +1,7 @@
 import ShareButton from "@/components/share-button";
 import { LikeButton } from "@/components/like-button";
 import { SaveButton } from "@/components/save-button";
+import { BASE_URL } from "@/lib/constants";
 import { fetchQuoteById } from "@/lib/queries/quotes";
 import { createClient } from "@/lib/supabase/server";
 import { getBookCoverUrl, getWordCount } from "@/lib/utils";
@@ -37,10 +38,14 @@ export async function generateMetadata({ params }) {
   return {
     title: `"${truncatedQuote}" - ${quote.books.author}`,
     description: `From "${quote.books.title}" by ${quote.books.author}`,
+    alternates: {
+      canonical: `${BASE_URL}/q/${id}`,
+    },
     openGraph: {
       type: "article",
       title: `"${truncatedQuote}"`,
       description: `From "${quote.books.title}" by ${quote.books.author} | wordcy.com`,
+      url: `${BASE_URL}/q/${id}`,
       images: [
         {
           url: `/api/og/quote?id=${id}`,
@@ -78,9 +83,33 @@ export default async function QuoteDetailPage({ params }) {
   const quote = result;
   const coverUrl = getBookCoverUrl(quote.books);
 
+  // JSON-LD structured data for rich snippets
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Quotation",
+    text: quote.content,
+    author: {
+      "@type": "Person",
+      name: quote.books.author,
+    },
+    isPartOf: {
+      "@type": "Book",
+      name: quote.books.title,
+      author: {
+        "@type": "Person",
+        name: quote.books.author,
+      },
+    },
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="max-w-2xl w-full">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="max-w-2xl w-full">
         {/* Quote Card */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 md:p-12">
           {/* Book Cover */}
@@ -177,6 +206,7 @@ export default async function QuoteDetailPage({ params }) {
           </Link>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
