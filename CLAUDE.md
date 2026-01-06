@@ -63,9 +63,11 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
   - `/zen` - Zen mode UI components (ZenBackground, ZenControls, ZenQuoteDisplay, ZenAudioPlayer)
 - `/hooks` - React hooks
   - `useClickOutside.js` - Click outside detection for dropdowns
+  - `useDashboardData.js` - Dashboard data fetching with shared stats calculation
   - `useFetchUserLikes.js` - Shared liked quotes state across pages
   - `useShareQuote.js` - Quote sharing functionality
   - `useToast.js` - Toast notifications
+  - `useUserStats.js` - Lightweight user statistics (books, quotes count)
 - `/lib` - Utility functions and API clients
   - `/supabase` - Supabase client configurations
   - `admin.js` - Centralized admin authentication utilities
@@ -74,6 +76,7 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
   - `quote-similarity.js` - Quote similarity/duplicate detection utilities
   - `string-similarity.js` - Text normalization and fuzzy matching
   - `twitter-utils.js` - Twitter posting utilities and tweet composition
+  - `utils.js` - Shared utility functions (devError, getBookCoverUrl, etc.)
 - `/utils` - Helper functions and constants
 - `/public` - Static assets
 - `/supabase` - Database schema, migrations, and Edge Functions
@@ -152,6 +155,68 @@ if (!authorized) { /* return 401 */ }
 ```
 
 Admin routes should use `createServiceClient()` from `@/lib/supabase/service` for privileged operations that bypass RLS.
+
+## Development Patterns
+
+### Error Logging
+
+Use the `devError` utility function from `lib/utils.js` for client-side error logging. This ensures errors are only logged in development mode, keeping production logs clean.
+
+```javascript
+import { devError } from '@/lib/utils'
+
+// Instead of:
+console.error('Error message:', error)
+
+// Use:
+devError('Error message:', error)
+```
+
+The `devError` function only logs when `process.env.NODE_ENV === 'development'`.
+
+**When to use `devError`:**
+
+- Catch blocks in hooks and components
+- Error handling in data fetching functions
+- Non-critical errors that don't need production visibility
+
+**When NOT to use `devError` (use `console.error` instead):**
+
+- Server-side API routes (server logs are not exposed to users)
+- Critical errors that need production monitoring
+
+### Shared Utility Functions
+
+The `lib/utils.js` file contains shared utilities:
+
+```javascript
+import { devError, getBookCoverUrl, escapeSqlPattern, getFontClass } from '@/lib/utils'
+
+// Development-only error logging
+devError('Error:', error)
+
+// Get book cover with fallback (thumbnail_url → cover_url → null)
+const coverUrl = getBookCoverUrl(book)
+
+// Escape special chars for SQL ILIKE patterns
+const safePattern = escapeSqlPattern(userInput)
+
+// Map font name to Tailwind class
+const fontClass = getFontClass('Merriweather') // → 'font-serif'
+```
+
+### Stats Calculation (DRY Pattern)
+
+Use the shared `calculateStatsFromSaves` function for user statistics:
+
+```javascript
+import { calculateStatsFromSaves } from '@/hooks/useDashboardData'
+
+// Returns { books: number, quotes: number, publicQuotes: number }
+const stats = calculateStatsFromSaves(savesData)
+```
+
+This function is used by both `useDashboardData` (full dashboard) and `useUserStats` (lightweight stats only).
 
 ## Security Guidelines
 

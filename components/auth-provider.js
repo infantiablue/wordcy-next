@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { devError } from '@/lib/utils'
 
 const AuthContext = createContext({})
 
@@ -24,13 +25,13 @@ export function AuthProvider({ children }) {
         .single()
 
       if (error && error.code !== 'PGRST116') {
-        console.error('Error fetching profile:', error)
+        devError('Error fetching profile:', error)
         return null
       }
 
       return data
     } catch (error) {
-      console.error('Error fetching profile:', error)
+      devError('Error fetching profile:', error)
       return null
     }
   }, [])
@@ -49,7 +50,7 @@ export function AuthProvider({ children }) {
         const { data: { session }, error: sessionError } = await client.auth.getSession()
 
         if (sessionError) {
-          console.error('Session error:', sessionError)
+          devError('Session error:', sessionError)
           setUser(null)
           setProfile(null)
           setLoading(false)
@@ -65,7 +66,7 @@ export function AuthProvider({ children }) {
           setProfile(null)
         }
       } catch (error) {
-        console.error('Error checking user:', error)
+        devError('Error checking user:', error)
         setUser(null)
         setProfile(null)
       } finally {

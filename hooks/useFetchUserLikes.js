@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { devError } from "@/lib/utils";
 
 /**
  * Hook to fetch and track user's liked quote IDs
@@ -24,7 +25,7 @@ export function useFetchUserLikes(user, supabase) {
         setUserLikedQuoteIds(new Set(likes.map((l) => l.quote_id)));
       }
     } catch (error) {
-      console.error("Error fetching user likes:", error);
+      devError("Error fetching user likes:", error);
     } finally {
       setIsLoading(false);
     }

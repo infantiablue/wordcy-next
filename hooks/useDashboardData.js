@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { devError } from "@/lib/utils";
 
 /**
  * Helper function to calculate stats from saved quotes data
@@ -69,7 +70,7 @@ export function useDashboardData(user, supabase) {
         .order("created_at", { ascending: false });
 
       if (error) {
-        console.error("Error fetching dashboard data:", error);
+        devError("Error fetching dashboard data:", error);
         return;
       }
 
@@ -95,7 +96,7 @@ export function useDashboardData(user, supabase) {
         setRecentBooks(Array.from(booksMap.values()).slice(0, 6));
       }
     } catch (error) {
-      console.error("Error fetching dashboard data:", error);
+      devError("Error fetching dashboard data:", error);
     } finally {
       setIsLoading(false);
     }

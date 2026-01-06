@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
 import { useUserStats } from '@/hooks/useUserStats'
+import { devError } from '@/lib/utils'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -60,7 +61,7 @@ export default function ProfilePage() {
         .single()
 
       if (error && error.code !== 'PGRST116') {
-        console.error('Error fetching profile:', error)
+        devError('Error fetching profile:', error)
         return
       }
 
@@ -75,7 +76,7 @@ export default function ProfilePage() {
         })
       }
     } catch (error) {
-      console.error('Error fetching profile:', error)
+      devError('Error fetching profile:', error)
     } finally {
       setLoading(false)
     }
@@ -108,7 +109,7 @@ export default function ProfilePage() {
         .upload(filePath, file)
 
       if (uploadError) {
-        console.error('Error uploading avatar:', uploadError)
+        devError('Error uploading avatar:', uploadError)
         showError('Failed to upload avatar')
         return
       }
@@ -124,7 +125,7 @@ export default function ProfilePage() {
         .eq('id', user.id)
 
       if (updateError) {
-        console.error('Error updating profile:', updateError)
+        devError('Error updating profile:', updateError)
         showError('Failed to update profile')
         return
       }
@@ -137,7 +138,7 @@ export default function ProfilePage() {
       }
       showSuccess('Avatar updated successfully!')
     } catch (error) {
-      console.error('Error uploading avatar:', error)
+      devError('Error uploading avatar:', error)
       showError('Failed to upload avatar')
     } finally {
       setUploadingAvatar(false)
@@ -185,7 +186,7 @@ export default function ProfilePage() {
         if (error.code === '23505') {
           showError('Username is already taken')
         } else {
-          console.error('Error updating profile:', error)
+          devError('Error updating profile:', error)
           showError(`Failed to update profile: ${error.message || 'Unknown error'}`)
         }
         return
@@ -195,7 +196,7 @@ export default function ProfilePage() {
       setProfile(prev => ({ ...prev, ...updateData }))
       showSuccess('Profile updated successfully!')
     } catch (error) {
-      console.error('Error updating profile:', error)
+      devError('Error updating profile:', error)
       showError(`Failed to update profile: ${error.message || 'Unknown error'}`)
     } finally {
       setSaving(false)

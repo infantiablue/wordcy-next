@@ -150,8 +150,6 @@ describe('AuthProvider', () => {
   })
 
   it('should handle session errors gracefully', async () => {
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation()
-
     mockSupabaseClient.auth.getSession.mockResolvedValue({
       data: { session: null },
       error: { message: 'Session error' }
@@ -167,14 +165,11 @@ describe('AuthProvider', () => {
       expect(screen.getByTestId('loading')).toHaveTextContent('not-loading')
     })
 
-    expect(consoleSpy).toHaveBeenCalledWith('Session error:', { message: 'Session error' })
+    // Error is handled gracefully - user should be null
     expect(screen.getByTestId('user')).toHaveTextContent('no-user')
-
-    consoleSpy.mockRestore()
   })
 
   it('should handle profile fetch errors gracefully', async () => {
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation()
     const mockUser = { id: 'user-123', email: 'test@example.com' }
 
     mockSupabaseClient.auth.getSession.mockResolvedValue({
@@ -185,9 +180,9 @@ describe('AuthProvider', () => {
     mockSupabaseClient.from.mockReturnValue({
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({ 
-        data: null, 
-        error: { code: 'SOME_ERROR', message: 'Profile fetch error' } 
+      single: jest.fn().mockResolvedValue({
+        data: null,
+        error: { code: 'SOME_ERROR', message: 'Profile fetch error' }
       })
     })
 
@@ -201,10 +196,8 @@ describe('AuthProvider', () => {
       expect(screen.getByTestId('loading')).toHaveTextContent('not-loading')
     })
 
+    // Error is handled gracefully - user should still be set, profile is null
     expect(screen.getByTestId('user')).toHaveTextContent('user-123')
-    expect(consoleSpy).toHaveBeenCalledWith('Error fetching profile:', expect.any(Object))
-
-    consoleSpy.mockRestore()
   })
 
   it('should ignore PGRST116 errors (no profile found)', async () => {
@@ -372,7 +365,6 @@ describe('AuthProvider', () => {
   })
 
   it('should handle refresh profile errors', async () => {
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation()
     const mockUser = { id: 'user-123', email: 'test@example.com' }
 
     mockSupabaseClient.auth.getSession.mockResolvedValue({
@@ -389,9 +381,9 @@ describe('AuthProvider', () => {
       .mockReturnValueOnce({
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue({ 
-          data: null, 
-          error: { code: 'ERROR', message: 'Refresh error' } 
+        single: jest.fn().mockResolvedValue({
+          data: null,
+          error: { code: 'ERROR', message: 'Refresh error' }
         })
       })
 
@@ -411,11 +403,10 @@ describe('AuthProvider', () => {
       refreshButton.click()
     })
 
+    // Error is handled gracefully - profile should remain null after failed refresh
     await waitFor(() => {
-      expect(consoleSpy).toHaveBeenCalledWith('Error fetching profile:', expect.any(Object))
+      expect(screen.getByTestId('profile')).toHaveTextContent('no-profile')
     })
-
-    consoleSpy.mockRestore()
   })
 
   it('should not refresh profile when no user or supabase client', async () => {

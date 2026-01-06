@@ -4,6 +4,7 @@ import { useAuth } from "@/components/auth-provider";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { useFetchUserLikes } from "@/hooks/useFetchUserLikes";
 import { OptimizedMasonry } from "@/components/optimized-masonry";
+import { devError } from "@/lib/utils";
 import { useEffect, useState, useRef, useCallback } from "react";
 
 export default function ExplorePage() {
@@ -30,6 +31,7 @@ export default function ExplorePage() {
 	const [bookSearch, setBookSearch] = useState("");
 	const [page, setPage] = useState(1);
 	const [totalPages, setTotalPages] = useState(1);
+	const [totalCount, setTotalCount] = useState(0);
 	const searchTimeoutRef = useRef(null);
 
 	// Track user's liked quotes using shared hook
@@ -68,7 +70,7 @@ export default function ExplorePage() {
 					localStorage.setItem("exploreQuotesCount", data.explore_quotes_count.toString());
 				}
 			} catch (error) {
-				console.error("Error fetching user settings:", error);
+				devError("Error fetching user settings:", error);
 			}
 		};
 
@@ -132,7 +134,7 @@ export default function ExplorePage() {
 				setRandomQuotes(data.quotes || []);
 			}
 		} catch (error) {
-			console.error("Error loading random quotes:", error);
+			devError("Error loading random quotes:", error);
 		} finally {
 			setRandomLoading(false);
 		}
@@ -144,7 +146,7 @@ export default function ExplorePage() {
 		try {
 			const params = new URLSearchParams({
 				page: page.toString(),
-				limit: "12",
+				limit: exploreQuotesCount.toString(),
 			});
 
 			if (authorSearch.trim()) {
@@ -165,13 +167,16 @@ export default function ExplorePage() {
 			if (response.ok) {
 				setSearchResults(data.quotes || []);
 				setTotalPages(data.totalPages || 1);
+				setTotalCount(data.totalCount || 0);
 			} else {
-				console.error("Error loading quotes:", data.error);
+				devError("Error loading quotes:", data.error);
 				setSearchResults([]);
+				setTotalCount(0);
 			}
 		} catch (error) {
-			console.error("Error loading quotes:", error);
+			devError("Error loading quotes:", error);
 			setSearchResults([]);
+			setTotalCount(0);
 		} finally {
 			setSearchLoading(false);
 		}
@@ -201,7 +206,7 @@ export default function ExplorePage() {
 					.update({ explore_quotes_count: newCount })
 					.eq("id", user.id);
 			} catch (error) {
-				console.error("Error saving setting:", error);
+				devError("Error saving setting:", error);
 			}
 		}
 	};
@@ -382,7 +387,7 @@ export default function ExplorePage() {
 								{/* Filter Actions */}
 								<div className="flex justify-between items-center">
 									<div className="text-sm text-gray-600 dark:text-gray-400">
-										{searchLoading ? "Searching..." : hasSearched ? `${searchResults.length} quotes found` : "Enter search terms above"}
+										{searchLoading ? "Searching..." : hasSearched ? `${totalCount} quotes found` : "Enter search terms above"}
 									</div>
 
 									{(searchQuery || authorSearch || bookSearch) && (

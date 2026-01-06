@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useRouter } from 'next/navigation'
+import { devError } from '@/lib/utils'
 
 /**
  * Heart-shaped like button with optimistic updates
@@ -56,7 +57,7 @@ export function LikeButton({ quoteId, initialCount = 0, initialLiked = false, si
       }
     } catch (error) {
       // Revert optimistic update on error
-      console.error('Error toggling like:', error)
+      devError('Error toggling like:', error)
       setLiked(!newLiked)
       setCount(prev => newLiked ? prev - 1 : prev + 1)
     }

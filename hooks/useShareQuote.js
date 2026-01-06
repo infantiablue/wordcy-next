@@ -2,6 +2,7 @@
 
 import { useRef, useCallback, useState } from 'react'
 import html2canvas from 'html2canvas'
+import { devError } from '@/lib/utils'
 
 /**
  * Hook for generating shareable quote images
@@ -29,7 +30,7 @@ export function useShareQuote() {
 
       return canvas.toDataURL('image/png')
     } catch (error) {
-      console.error('Failed to generate image:', error)
+      devError('Failed to generate image:', error)
       return null
     } finally {
       setIsGenerating(false)

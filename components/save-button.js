@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useRouter } from 'next/navigation'
+import { devError } from '@/lib/utils'
 
 /**
  * Bookmark-shaped save button with optimistic updates
@@ -87,7 +88,7 @@ export function SaveButton({ quoteId, initialCount = 0, initialSaved = false, si
       }
     } catch (error) {
       // Revert optimistic update on error
-      console.error('Error toggling save:', error)
+      devError('Error toggling save:', error)
       setSaved(!newSaved)
       setCount(prev => newSaved ? prev - 1 : prev + 1)
     }

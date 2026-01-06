@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { devError } from '@/lib/utils'
 
 // Skeleton component for loading state - supports light/dark variants
 const QuoteSkeleton = ({ variant = 'dark' }) => {
@@ -42,7 +43,7 @@ export default function RandomQuote({ variant = 'dark' }) {
           setQuote(data.quotes[randomIndex])
         }
       } catch (error) {
-        console.error('Failed to fetch quote:', error)
+        devError('Failed to fetch quote:', error)
       } finally {
         setLoading(false)
       }

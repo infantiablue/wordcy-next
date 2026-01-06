@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { calculateStatsFromSaves } from "./useDashboardData";
+import { devError } from "@/lib/utils";
 
 /**
  * Hook to fetch user statistics (books, quotes, public quotes)
@@ -32,14 +33,14 @@ export function useUserStats(user, supabase) {
         .eq("user_id", user.id);
 
       if (error) {
-        console.error("Error fetching user stats:", error);
+        devError("Error fetching user stats:", error);
         return;
       }
 
       // Use shared calculation function
       setStats(calculateStatsFromSaves(savesData));
     } catch (error) {
-      console.error("Error fetching user stats:", error);
+      devError("Error fetching user stats:", error);
     } finally {
       setIsLoading(false);
     }
