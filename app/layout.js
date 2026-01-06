@@ -1,4 +1,5 @@
 import { AuthProvider } from "@/components/auth-provider";
+import { CookieConsentProvider } from "@/components/cookie-consent";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ToastProvider } from "@/components/toast-provider";
 import { Inter } from "next/font/google";
@@ -85,7 +86,9 @@ export default function RootLayout({ children }) {
 			<body className={`${inter.className} ${inter.variable} font-sans antialiased transition-theme`}>
 				<ThemeProvider>
 					<AuthProvider>
-						<ToastProvider>{children}</ToastProvider>
+						<ToastProvider>
+							<CookieConsentProvider>{children}</CookieConsentProvider>
+						</ToastProvider>
 					</AuthProvider>
 				</ThemeProvider>
 			</body>
