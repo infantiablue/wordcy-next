@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { CookieBanner } from './cookie-banner'
 import { CookieModal } from './cookie-modal'
 
@@ -69,9 +69,11 @@ export function CookieConsentProvider({ children }) {
   const [showBanner, setShowBanner] = useState(initialState.showBanner)
   const [showModal, setShowModal] = useState(false)
 
-  const GA4_ID = typeof window !== 'undefined'
-    ? window.APP_CONFIG?.GA4_ID || process.env.NEXT_PUBLIC_GA4_ID || ''
-    : ''
+  // Memoize GA4_ID to avoid re-computation on every render
+  const GA4_ID = useMemo(() => {
+    if (typeof window === 'undefined') return ''
+    return window.APP_CONFIG?.GA4_ID || process.env.NEXT_PUBLIC_GA4_ID || ''
+  }, [])
 
   // Handle client-side mounting and GA4 loading
   // This is a standard pattern for SSR hydration - setState in effect is intentional here

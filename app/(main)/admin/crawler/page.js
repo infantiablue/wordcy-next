@@ -1,12 +1,23 @@
 "use client";
 
+import { CrawlerProgressCard } from "@/components/admin/crawler-progress-card";
 import { useAuth } from "@/components/auth-provider";
 import Spinner from "@/components/spinner";
 import { useToast } from "@/hooks/useToast";
 import { isAdmin } from "@/lib/admin";
+import { devError } from "@/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+
+// Status messages for crawling progress (module-level constant to avoid re-creation)
+const STATUS_MESSAGES = [
+	"Connecting to Goodreads...",
+	"Fetching quotes page...",
+	"Extracting quote content...",
+	"Checking for duplicates...",
+	"Saving to database...",
+];
 
 export default function CrawlerPage() {
 	const { user, supabase } = useAuth();
@@ -43,6 +54,8 @@ export default function CrawlerPage() {
 	const [uploadingCover, setUploadingCover] = useState(false);
 	const [duplicateInfo, setDuplicateInfo] = useState(null);
 	const [metadataWarnings, setMetadataWarnings] = useState(null);
+	const [crawlPhase, setCrawlPhase] = useState(null); // 'connecting' | 'extracting' | 'saving' | null
+	const [statusMessageIndex, setStatusMessageIndex] = useState(0);
 
 	const fetchCrawlingSessions = useCallback(
 		async (limit = sessionsLimit) => {
@@ -53,7 +66,7 @@ export default function CrawlerPage() {
 					setCrawlingSessions(data.sessions || []);
 				}
 			} catch (error) {
-				console.error("Error fetching crawling sessions:", error);
+				devError("Error fetching crawling sessions:", error);
 			}
 		},
 		[sessionsLimit]
@@ -74,6 +87,18 @@ export default function CrawlerPage() {
 		fetchCrawlingSessions();
 		fetchExploreQuotesCount();
 	}, [user, router, fetchCrawlingSessions]);
+
+	// Rotate status messages during crawling
+	useEffect(() => {
+		if (!crawlerLoading) {
+			setStatusMessageIndex(0);
+			return;
+		}
+		const interval = setInterval(() => {
+			setStatusMessageIndex((i) => (i + 1) % STATUS_MESSAGES.length);
+		}, 3000);
+		return () => clearInterval(interval);
+	}, [crawlerLoading, STATUS_MESSAGES.length]);
 
 	// Handle sessions limit change
 	const handleSessionsLimitChange = (newLimit) => {
@@ -103,7 +128,7 @@ export default function CrawlerPage() {
 				setExploreQuotesCount(data.totalCount || 0);
 			}
 		} catch (error) {
-			console.error("Error fetching explore quotes count:", error);
+			devError("Error fetching explore quotes count:", error);
 		}
 	};
 
@@ -130,7 +155,7 @@ export default function CrawlerPage() {
 				showError(`Failed to clear explore section: ${error.error}`);
 			}
 		} catch (error) {
-			console.error("Error clearing explore section:", error);
+			devError("Error clearing explore section:", error);
 			showError("Failed to clear explore section");
 		} finally {
 			setClearingExplore(false);
@@ -225,7 +250,7 @@ export default function CrawlerPage() {
 				throw new Error("No metadata found");
 			}
 		} catch (error) {
-			console.error("Metadata fetch error:", error);
+			devError("Metadata fetch error:", error);
 			setCrawlerMessage(`⚠️ Could not fetch book info: ${error.message}. Please enter manually.`);
 		} finally {
 			setFetchingMetadata(false);
@@ -255,7 +280,7 @@ export default function CrawlerPage() {
 				return await response.json(); // { isDuplicate, quotesCount, matchedBy }
 			}
 		} catch (error) {
-			console.error("Error checking for duplicate:", error);
+			devError("Error checking for duplicate:", error);
 		}
 		return null;
 	};
@@ -283,7 +308,7 @@ export default function CrawlerPage() {
 			const { error: uploadError } = await supabase.storage.from("book-covers").upload(filePath, file);
 
 			if (uploadError) {
-				console.error("Error uploading cover:", uploadError);
+				devError("Error uploading cover:", uploadError);
 				showError("Failed to upload cover image");
 				return null;
 			}
@@ -294,7 +319,7 @@ export default function CrawlerPage() {
 
 			return publicUrl;
 		} catch (error) {
-			console.error("Error uploading cover:", error);
+			devError("Error uploading cover:", error);
 			showError("Failed to upload cover image");
 			return null;
 		} finally {
@@ -318,6 +343,7 @@ export default function CrawlerPage() {
 
 		setCrawlerLoading(true);
 		setCrawlerMessage("");
+		setCrawlPhase("connecting");
 
 		try {
 			// Step 1: Upload cover image if provided
@@ -352,7 +378,7 @@ export default function CrawlerPage() {
 			}
 
 			const sessionData = await response.json();
-			setCrawlerMessage("Crawling session created successfully!");
+			setCrawlPhase("extracting");
 
 			// Step 3: Start the actual scraping
 			const scrapeResponse = await fetch("/api/crawler/scrape", {
@@ -383,6 +409,7 @@ export default function CrawlerPage() {
 			}
 
 			const scrapeData = await scrapeResponse.json();
+			setCrawlPhase("saving");
 			setCrawlerMessage(`Scraping completed! Found ${scrapeData.results.quotesFound} quotes, saved ${scrapeData.results.quotesSaved}.`);
 
 			// Reset form, duplicate info, and warnings
@@ -416,10 +443,11 @@ export default function CrawlerPage() {
 			// Refresh sessions
 			await fetchCrawlingSessions();
 		} catch (error) {
-			console.error("Crawler error:", error);
+			devError("Crawler error:", error);
 			setCrawlerMessage(`Error: ${error.message}`);
 		} finally {
 			setCrawlerLoading(false);
+			setCrawlPhase(null);
 		}
 	};
 
@@ -691,7 +719,7 @@ export default function CrawlerPage() {
 											? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20 focus:ring-red-500"
 											: "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-blue-500"
 									}`}
-									placeholder='https://www.goodreads.com/work/quotes/123456/book-title'
+									placeholder='https://www.goodreads.com/work/quotes/123456'
 									disabled={crawlerLoading || fetchingMetadata}
 								/>
 								{crawlerForm.goodreadsLink && !/^https:\/\/www\.goodreads\.com\/work\/quotes\/\d+/.test(crawlerForm.goodreadsLink) ? (
@@ -700,7 +728,7 @@ export default function CrawlerPage() {
 									</p>
 								) : (
 									<p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-										⚠️ Only work/quotes URLs are accepted. Format: https://www.goodreads.com/work/quotes/[id]/[title]
+										⚠️ Only work/quotes URLs are accepted. Format: https://www.goodreads.com/work/quotes/[id]
 									</p>
 								)}
 							</div>
@@ -832,29 +860,17 @@ export default function CrawlerPage() {
 									Preview
 								</button>
 							</div>
-
-							{/* Instructions */}
-							<div className='bg-amber-50 dark:bg-amber-900/20 rounded-lg p-3 mt-4'>
-								<div className='flex items-start space-x-2'>
-									<span className='text-amber-600 dark:text-amber-400 text-sm'>💡</span>
-									<div className='text-xs text-amber-800 dark:text-amber-200'>
-										<p className='font-medium mb-1'>How it works:</p>
-										<ol className='list-decimal list-inside space-y-1 text-amber-700 dark:text-amber-300'>
-											<li>
-												Paste a Goodreads work/quotes URL:{" "}
-												<code className='bg-amber-100 dark:bg-amber-800 px-1 rounded'>https://www.goodreads.com/work/quotes/[id]/[title]</code>
-											</li>
-											<li>Book title and author will be automatically extracted</li>
-											<li>Optionally upload a book cover image</li>
-											<li>Click &ldquo;Start Crawling&rdquo; to extract quotes from the page</li>
-										</ol>
-										<p className='mt-2 text-amber-600 dark:text-amber-400 font-medium'>
-											⚠️ Only work/quotes URLs are supported. Book/show URLs are not accepted.
-										</p>
-									</div>
-								</div>
-							</div>
 						</form>
+
+						{/* Progress Card - shown during crawling */}
+						{crawlerLoading && (
+							<CrawlerProgressCard
+								phase={crawlPhase}
+								statusMessage={STATUS_MESSAGES[statusMessageIndex]}
+								maxQuotes={crawlerForm.options.maxQuotes}
+								minLikes={crawlerForm.options.minLikes}
+							/>
+						)}
 					</div>
 
 					{/* Explore Section Management */}

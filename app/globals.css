@@ -53,4 +53,19 @@
   .dark .book-cover {
     box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.3);
   }
+
+  /* Indeterminate progress bar animation */
+  @keyframes indeterminate-progress {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(250%);
+    }
+  }
+
+  .animate-indeterminate-progress {
+    width: 40%;
+    animation: indeterminate-progress 1.5s ease-in-out infinite;
+  }
 }
