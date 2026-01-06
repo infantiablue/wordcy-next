@@ -25,8 +25,8 @@ export default function DashboardPage() {
 							/>
 						</svg>
 					</div>
-					<h2 className='text-3xl font-bold text-slate-900 dark:text-white mb-4'>Welcome to Wordcy</h2>
-					<p className='text-slate-600 dark:text-slate-400 mb-8 text-lg'>Sign in to start collecting your favorite book quotes</p>
+					<h2 className='text-3xl font-bold text-gray-900 dark:text-white mb-4'>Welcome to Wordcy</h2>
+					<p className='text-gray-600 dark:text-gray-400 mb-8 text-lg'>Sign in to start collecting your favorite book quotes</p>
 					<Link
 						href='/auth/login'
 						className='inline-flex items-center px-6 py-3 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-xl hover:from-amber-700 hover:to-orange-700 transition-all duration-200 font-medium shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105'
@@ -49,7 +49,7 @@ export default function DashboardPage() {
 						<div className='w-16 h-16 border-4 border-amber-200 dark:border-amber-800 rounded-full animate-spin border-t-amber-600 dark:border-t-amber-400 mx-auto'></div>
 						<div className='absolute inset-0 w-16 h-16 border-4 border-transparent rounded-full animate-ping border-t-amber-400 mx-auto'></div>
 					</div>
-					<p className='text-slate-600 dark:text-slate-400 mt-6 text-lg'>Loading your dashboard...</p>
+					<p className='text-gray-600 dark:text-gray-400 mt-6 text-lg'>Loading your dashboard...</p>
 				</div>
 			</div>
 		);
@@ -62,17 +62,17 @@ export default function DashboardPage() {
 				<div className='mb-6'>
 					<div className='flex items-center space-x-4 mb-6 pl-2'>
 						<div>
-							<h1 className='text-2xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-300 bg-clip-text text-transparent'>
+							<h1 className='text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent'>
 								Welcome back!
 							</h1>
-							<p className='text-slate-600 dark:text-slate-400 text-lg'>Here&apos;s what&apos;s happening with your quote collection</p>
+							<p className='text-gray-600 dark:text-gray-400 text-lg'>Here&apos;s what&apos;s happening with your quote collection</p>
 						</div>
 					</div>
 				</div>
 
 				{/* Stats Cards */}
 				<div className='grid grid-cols-1 md:grid-cols-3 gap-6 mb-12'>
-					<div className='group relative bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-2xl p-6 shadow-lg shadow-amber-500/5 dark:shadow-amber-500/5 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-amber-500/10 transition-all duration-300'>
+					<div className='group relative bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl p-6 shadow-lg shadow-amber-500/5 dark:shadow-amber-500/5 border border-gray-200/50 dark:border-gray-700/50 hover:shadow-xl hover:shadow-amber-500/10 transition-all duration-300'>
 						<div className='flex items-center'>
 							<div className='relative'>
 								<div className='w-12 h-12 bg-gradient-to-r from-amber-500 to-amber-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/25'>
@@ -88,13 +88,13 @@ export default function DashboardPage() {
 								<div className='absolute -inset-1 bg-gradient-to-r from-amber-500 to-amber-600 rounded-xl blur opacity-20 group-hover:opacity-30 transition duration-300'></div>
 							</div>
 							<div className='ml-6'>
-								<p className='text-3xl font-bold text-slate-900 dark:text-white mb-1'>{stats.quotes}</p>
-								<p className='text-slate-600 dark:text-slate-400 font-medium'>Total Quotes</p>
+								<p className='text-3xl font-bold text-gray-900 dark:text-white mb-1'>{stats.quotes}</p>
+								<p className='text-gray-600 dark:text-gray-400 font-medium'>Total Quotes</p>
 							</div>
 						</div>
 					</div>
 
-					<div className='group relative bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-2xl p-6 shadow-lg shadow-orange-500/5 dark:shadow-orange-500/5 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-orange-500/10 transition-all duration-300'>
+					<div className='group relative bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl p-6 shadow-lg shadow-orange-500/5 dark:shadow-orange-500/5 border border-gray-200/50 dark:border-gray-700/50 hover:shadow-xl hover:shadow-orange-500/10 transition-all duration-300'>
 						<div className='flex items-center'>
 							<div className='relative'>
 								<div className='w-12 h-12 bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/25'>
@@ -110,13 +110,13 @@ export default function DashboardPage() {
 								<div className='absolute -inset-1 bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl blur opacity-20 group-hover:opacity-30 transition duration-300'></div>
 							</div>
 							<div className='ml-6'>
-								<p className='text-3xl font-bold text-slate-900 dark:text-white mb-1'>{stats.books}</p>
-								<p className='text-slate-600 dark:text-slate-400 font-medium'>Books</p>
+								<p className='text-3xl font-bold text-gray-900 dark:text-white mb-1'>{stats.books}</p>
+								<p className='text-gray-600 dark:text-gray-400 font-medium'>Books</p>
 							</div>
 						</div>
 					</div>
 
-					<div className='group relative bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-2xl p-6 shadow-lg shadow-amber-500/5 dark:shadow-amber-500/5 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-amber-500/10 transition-all duration-300'>
+					<div className='group relative bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl p-6 shadow-lg shadow-amber-500/5 dark:shadow-amber-500/5 border border-gray-200/50 dark:border-gray-700/50 hover:shadow-xl hover:shadow-amber-500/10 transition-all duration-300'>
 						<div className='flex items-center'>
 							<div className='relative'>
 								<div className='w-12 h-12 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/25'>
@@ -132,8 +132,8 @@ export default function DashboardPage() {
 								<div className='absolute -inset-1 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl blur opacity-20 group-hover:opacity-30 transition duration-300'></div>
 							</div>
 							<div className='ml-6'>
-								<p className='text-3xl font-bold text-slate-900 dark:text-white mb-1'>{stats.publicQuotes}</p>
-								<p className='text-slate-600 dark:text-slate-400 font-medium'>Public Quotes</p>
+								<p className='text-3xl font-bold text-gray-900 dark:text-white mb-1'>{stats.publicQuotes}</p>
+								<p className='text-gray-600 dark:text-gray-400 font-medium'>Public Quotes</p>
 							</div>
 						</div>
 					</div>
@@ -141,9 +141,9 @@ export default function DashboardPage() {
 
 				<div className='grid lg:grid-cols-2 gap-8'>
 					{/* Recent Quotes */}
-					<div className='bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50'>
+					<div className='bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl p-8 shadow-lg border border-gray-200/50 dark:border-gray-700/50'>
 						<div className='flex justify-between items-center mb-6'>
-							<h2 className='text-2xl font-bold text-slate-900 dark:text-white'>Recent Quotes</h2>
+							<h2 className='text-2xl font-bold text-gray-900 dark:text-white'>Recent Quotes</h2>
 							<Link
 								href='/quotes'
 								className='text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 text-sm font-semibold transition-colors'
@@ -156,11 +156,11 @@ export default function DashboardPage() {
 							<div className='space-y-6'>
 								{recentQuotes.map((quote) => (
 									<div key={quote.id} className='relative pl-6 border-l-4 border-amber-200 dark:border-amber-800'>
-										<blockquote className='text-slate-700 dark:text-slate-300 italic text-lg leading-relaxed mb-3'>
+										<blockquote className='text-gray-700 dark:text-gray-300 italic text-lg leading-relaxed mb-3'>
 											&ldquo;{quote.content.substring(0, 120)}
 											{quote.content.length > 120 ? "..." : ""}&rdquo;
 										</blockquote>
-										<p className='text-sm text-slate-600 dark:text-slate-400 font-medium'>
+										<p className='text-sm text-gray-600 dark:text-gray-400 font-medium'>
 											— {quote.books?.author} • {quote.books?.title}
 										</p>
 									</div>
@@ -178,7 +178,7 @@ export default function DashboardPage() {
 										/>
 									</svg>
 								</div>
-								<p className='text-slate-500 dark:text-slate-400 mb-4'>No quotes yet</p>
+								<p className='text-gray-500 dark:text-gray-400 mb-4'>No quotes yet</p>
 								<Link
 									href='/quotes/new'
 									className='inline-flex items-center px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-lg hover:from-amber-700 hover:to-orange-700 transition-all duration-200 text-sm font-medium shadow-lg shadow-amber-500/25'
@@ -190,9 +190,9 @@ export default function DashboardPage() {
 					</div>
 
 					{/* Recent Books */}
-					<div className='bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50'>
+					<div className='bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl p-8 shadow-lg border border-gray-200/50 dark:border-gray-700/50'>
 						<div className='flex justify-between items-center mb-6'>
-							<h2 className='text-2xl font-bold text-slate-900 dark:text-white'>Recent Books</h2>
+							<h2 className='text-2xl font-bold text-gray-900 dark:text-white'>Recent Books</h2>
 							<Link
 								href='/books'
 								className='text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 text-sm font-semibold transition-colors'
@@ -207,7 +207,7 @@ export default function DashboardPage() {
 									<Link key={book.id} href={`/books/${book.id}`} className='group block'>
 										<div className='mb-3 group-hover:scale-105 transition-transform duration-300'>
 											{getBookCoverUrl(book) ? (
-												<div className='aspect-[2/3] bg-slate-100 dark:bg-slate-700 rounded-xl overflow-hidden shadow-lg'>
+												<div className='aspect-[2/3] bg-gray-100 dark:bg-gray-700 rounded-xl overflow-hidden shadow-lg'>
 													<Image
 														src={getBookCoverUrl(book)}
 														alt={book.title}
@@ -228,10 +228,10 @@ export default function DashboardPage() {
 											)}
 										</div>
 										<div>
-											<p className='text-sm font-semibold text-slate-900 dark:text-white line-clamp-2 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors'>
+											<p className='text-sm font-semibold text-gray-900 dark:text-white line-clamp-2 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors'>
 												{book.title}
 											</p>
-											<p className='text-xs text-slate-600 dark:text-slate-400 line-clamp-1 mt-1'>{book.author}</p>
+											<p className='text-xs text-gray-600 dark:text-gray-400 line-clamp-1 mt-1'>{book.author}</p>
 										</div>
 									</Link>
 								))}
@@ -248,7 +248,7 @@ export default function DashboardPage() {
 										/>
 									</svg>
 								</div>
-								<p className='text-slate-500 dark:text-slate-400 mb-4'>No books yet</p>
+								<p className='text-gray-500 dark:text-gray-400 mb-4'>No books yet</p>
 								<Link
 									href='/explore'
 									className='inline-flex items-center px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-lg hover:from-amber-700 hover:to-orange-700 transition-all duration-200 text-sm font-medium shadow-lg shadow-amber-500/25'

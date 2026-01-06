@@ -34,7 +34,9 @@
       "Bash(xargs cat:*)",
       "Bash(git -C /Users/truong/repos/wordcy-next status)",
       "Bash(git -C /Users/truong/repos/wordcy-next log:*)",
-      "Bash(git -C /Users/truong/repos/wordcy-next diff --stat)"
+      "Bash(git -C /Users/truong/repos/wordcy-next diff --stat)",
+      "Bash(git -C /Users/truong/repos/wordcy-next diff HEAD --stat)",
+      "Bash(git -C /Users/truong/repos/wordcy-next diff HEAD)"
     ],
     "deny": []
   },

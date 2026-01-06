@@ -13,13 +13,30 @@ This document defines the color theme system used throughout Wordcy. The design 
 | Orange 500 | `orange-500` | `#f97316` | Logo gradient end, secondary accents |
 | Orange 600 | `orange-600` | `#ea580c` | Secondary buttons, hover states |
 
+### Neutral Colors
+
+**IMPORTANT**: Always use `gray` for neutral colors. Never use `slate`, `zinc`, or `neutral`.
+
+| Color Token | Tailwind Class | Usage |
+|-------------|----------------|-------|
+| Gray 50 | `gray-50` | Light mode page backgrounds |
+| Gray 100 | `gray-100` | Light mode hover states, subtle backgrounds |
+| Gray 200 | `gray-200` | Light mode borders |
+| Gray 400 | `gray-400` | Muted text, icons |
+| Gray 500 | `gray-500` | Secondary text |
+| Gray 600 | `gray-600` | Light mode secondary text |
+| Gray 700 | `gray-700` | Dark mode borders |
+| Gray 800 | `gray-800` | Dark mode card backgrounds |
+| Gray 900 | `gray-900` | Dark mode page backgrounds, light mode primary text |
+
 ### Background Colors
 
 | Context | Light Mode | Dark Mode |
 |---------|------------|-----------|
 | Page background | `bg-gray-50` | `bg-gray-900` |
-| Paper/Landing background | `from-amber-50 via-yellow-50 to-orange-50` | `from-gray-900 via-gray-800 to-gray-900` |
-| Card background | `bg-white` | `bg-gray-800` |
+| Main layout gradient | `from-gray-50 via-amber-50/30 to-orange-50/20` | `from-gray-900 via-gray-800 to-gray-900` |
+| Landing page gradient | `from-amber-50 via-yellow-50 to-orange-50` | `from-gray-900 via-gray-800 to-gray-900` |
+| Card background | `bg-white` or `bg-white/80` | `bg-gray-800` or `bg-gray-800/80` |
 | Quote card header | `from-amber-200 to-orange-100` | Same (decorative) |
 
 ### Text Colors
@@ -187,14 +204,17 @@ className="text-amber-600 dark:text-amber-400"
 
 ## Color Migration Reference
 
-When updating legacy purple/blue/green colors, use this mapping:
+When updating legacy colors, use this mapping:
 
 | Old Color | New Color | Usage Context |
 |-----------|-----------|---------------|
+| `slate-*` | `gray-*` | All neutral colors (backgrounds, text, borders) |
 | `blue-500/600` | `amber-500/600` | Primary actions, links |
 | `purple-500/600` | `amber-600/orange-600` | Accents, tertiary elements |
 | `emerald-500/600` | `orange-500/600` | Secondary stats, success states |
 | `indigo-*` | `amber-*` | Focus rings, active states |
+
+**Note**: The `slate` to `gray` migration was completed. All components now use `gray` for consistency.
 
 ---
 
