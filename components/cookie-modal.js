@@ -8,13 +8,8 @@ import { useToast } from './toast-provider'
 export function CookieModal() {
   const { consent, savePreferences, closePreferences } = useCookieConsent()
   const { showSuccess } = useToast()
-  const [analyticsEnabled, setAnalyticsEnabled] = useState(false)
+  const [analyticsEnabled, setAnalyticsEnabled] = useState(() => consent?.analytics ?? false)
   const modalRef = useRef(null)
-
-  // Set initial toggle state from current consent
-  useEffect(() => {
-    setAnalyticsEnabled(consent?.analytics ?? false)
-  }, [consent])
 
   // Handle ESC key to close modal
   useEffect(() => {

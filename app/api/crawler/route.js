@@ -52,6 +52,7 @@ export async function POST(request) {
         category: 'general', // Default category since it's still required by DB
         status: 'pending',
         total_books: 1,
+        book_title: bookTitle,
         created_by: user.id
       })
       .select()

@@ -10,50 +10,79 @@ const STORAGE_KEY = 'cookieConsent'
 const CONSENT_VERSION = 1
 const RELOAD_DELAY_MS = 1500
 
+// Helper function to load consent from localStorage (pure function, no hooks)
+function loadConsentFromStorage() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (!stored) return null
+
+    const parsed = JSON.parse(stored)
+    if (parsed.version !== CONSENT_VERSION) {
+      return null
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+// Helper function to load GA4 script (pure function, no hooks)
+function loadGA4Script(ga4Id, gaLoadedRef) {
+  if (gaLoadedRef.current || !ga4Id) return
+
+  const script = document.createElement('script')
+  script.async = true
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${ga4Id}`
+  document.head.appendChild(script)
+
+  window.dataLayer = window.dataLayer || []
+  window.gtag = function() {
+    window.dataLayer.push(arguments)
+  }
+  window.gtag('js', new Date())
+  window.gtag('config', ga4Id)
+
+  gaLoadedRef.current = true
+}
+
 /**
  * Cookie Consent Provider
  * GDPR-compliant consent management for GA4
  */
 export function CookieConsentProvider({ children }) {
-  const [consent, setConsent] = useState(null)
-  const [showBanner, setShowBanner] = useState(false)
-  const [showModal, setShowModal] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const gaLoadedRef = useRef(false)
+  const [mounted, setMounted] = useState(false)
+
+  // Initialize state from localStorage (runs once, client-side only)
+  const [initialState] = useState(() => {
+    if (typeof window === 'undefined') {
+      return { consent: null, showBanner: false }
+    }
+    const stored = loadConsentFromStorage()
+    return {
+      consent: stored,
+      showBanner: stored === null
+    }
+  })
+
+  const [consent, setConsent] = useState(initialState.consent)
+  const [showBanner, setShowBanner] = useState(initialState.showBanner)
+  const [showModal, setShowModal] = useState(false)
 
   const GA4_ID = typeof window !== 'undefined'
     ? window.APP_CONFIG?.GA4_ID || process.env.NEXT_PUBLIC_GA4_ID || ''
     : ''
 
-  // Load consent from localStorage on mount
+  // Handle client-side mounting and GA4 loading
+  // This is a standard pattern for SSR hydration - setState in effect is intentional here
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Required for SSR hydration
     setMounted(true)
-    const stored = loadConsent()
-    if (stored === null) {
-      setShowBanner(true)
-    } else {
-      setConsent(stored)
-      if (stored.analytics) {
-        loadGA4()
-      }
-    }
-  }, [])
 
-  // Load consent from localStorage
-  const loadConsent = useCallback(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (!stored) return null
-
-      const parsed = JSON.parse(stored)
-      if (parsed.version !== CONSENT_VERSION) {
-        return null
-      }
-      return parsed
-    } catch {
-      return null
+    if (initialState.consent?.analytics) {
+      loadGA4Script(GA4_ID, gaLoadedRef)
     }
-  }, [])
+  }, [GA4_ID, initialState.consent])
 
   // Save consent to localStorage
   const saveConsent = useCallback((analyticsEnabled) => {
@@ -71,23 +100,9 @@ export function CookieConsentProvider({ children }) {
     }
   }, [])
 
-  // Dynamically load GA4 script
+  // Wrapper to load GA4 using the helper
   const loadGA4 = useCallback(() => {
-    if (gaLoadedRef.current || !GA4_ID) return
-
-    const script = document.createElement('script')
-    script.async = true
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`
-    document.head.appendChild(script)
-
-    window.dataLayer = window.dataLayer || []
-    window.gtag = function() {
-      window.dataLayer.push(arguments)
-    }
-    window.gtag('js', new Date())
-    window.gtag('config', GA4_ID)
-
-    gaLoadedRef.current = true
+    loadGA4Script(GA4_ID, gaLoadedRef)
   }, [GA4_ID])
 
   // Clear GA cookies

@@ -1,9 +1,9 @@
 "use client";
 
 import { useAuth } from "@/components/auth-provider";
+import Spinner from "@/components/spinner";
 import { useToast } from "@/hooks/useToast";
 import { isAdmin } from "@/lib/admin";
-import Spinner from "@/components/spinner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -29,7 +29,7 @@ export default function CrawlerPage() {
 			overrideData: true,
 			downloadCover: true,
 			includePageNumbers: false,
-			minLikes: 10,
+			minLikes: 20,
 			maxQuotes: 20,
 		},
 	});
@@ -44,17 +44,20 @@ export default function CrawlerPage() {
 	const [duplicateInfo, setDuplicateInfo] = useState(null);
 	const [metadataWarnings, setMetadataWarnings] = useState(null);
 
-	const fetchCrawlingSessions = useCallback(async (limit = sessionsLimit) => {
-		try {
-			const response = await fetch(`/api/crawler?limit=${limit}`);
-			if (response.ok) {
-				const data = await response.json();
-				setCrawlingSessions(data.sessions || []);
+	const fetchCrawlingSessions = useCallback(
+		async (limit = sessionsLimit) => {
+			try {
+				const response = await fetch(`/api/crawler?limit=${limit}`);
+				if (response.ok) {
+					const data = await response.json();
+					setCrawlingSessions(data.sessions || []);
+				}
+			} catch (error) {
+				console.error("Error fetching crawling sessions:", error);
 			}
-		} catch (error) {
-			console.error("Error fetching crawling sessions:", error);
-		}
-	}, [sessionsLimit]);
+		},
+		[sessionsLimit]
+	);
 
 	useEffect(() => {
 		if (!user) {
@@ -397,7 +400,7 @@ export default function CrawlerPage() {
 					overrideData: true,
 					downloadCover: true,
 					includePageNumbers: false,
-					minLikes: 10,
+					minLikes: 20,
 					maxQuotes: 20,
 				},
 			});
@@ -484,22 +487,26 @@ export default function CrawlerPage() {
 						)}
 
 						{metadataWarnings && metadataWarnings.length > 0 && (
-							<div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg mb-4">
-								<div className="flex items-start space-x-2">
-									<svg className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-										<path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+							<div className='p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg mb-4'>
+								<div className='flex items-start space-x-2'>
+									<svg className='w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0' fill='currentColor' viewBox='0 0 20 20'>
+										<path
+											fillRule='evenodd'
+											d='M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z'
+											clipRule='evenodd'
+										/>
 									</svg>
 									<div>
-										<h4 className="text-sm font-medium text-amber-800 dark:text-amber-200">Metadata Warning</h4>
+										<h4 className='text-sm font-medium text-amber-800 dark:text-amber-200'>Metadata Warning</h4>
 										{metadataWarnings.map((warning, index) => (
-											<p key={index} className="text-sm text-amber-700 dark:text-amber-300 mt-1">
+											<p key={index} className='text-sm text-amber-700 dark:text-amber-300 mt-1'>
 												{warning.message}
 												{warning.bookShowUrl && (
 													<a
 														href={warning.bookShowUrl}
-														target="_blank"
-														rel="noopener noreferrer"
-														className="ml-1 underline hover:text-amber-900 dark:hover:text-amber-100"
+														target='_blank'
+														rel='noopener noreferrer'
+														className='ml-1 underline hover:text-amber-900 dark:hover:text-amber-100'
 													>
 														View on Goodreads
 													</a>
@@ -514,7 +521,7 @@ export default function CrawlerPage() {
 						<form onSubmit={handleCrawlerSubmit} className='space-y-4'>
 							{fetchingMetadata && (
 								<div className='flex items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-md text-blue-700 dark:text-blue-300 text-sm'>
-									<Spinner size="sm" />
+									<Spinner size='sm' />
 									Fetching book details from Goodreads...
 								</div>
 							)}
@@ -745,7 +752,7 @@ export default function CrawlerPage() {
 											id='minLikes'
 											min='0'
 											value={crawlerForm.options.minLikes}
-											onChange={(e) => handleCrawlerOptionChange("minLikes", parseInt(e.target.value) || 0)}
+											onChange={(e) => handleCrawlerOptionChange("minLikes", isNaN(e.target.valueAsNumber) ? 20 : e.target.valueAsNumber)}
 											className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm'
 											disabled={crawlerLoading}
 										/>
@@ -761,7 +768,7 @@ export default function CrawlerPage() {
 											min='1'
 											max='500'
 											value={crawlerForm.options.maxQuotes}
-											onChange={(e) => handleCrawlerOptionChange("maxQuotes", parseInt(e.target.value) || 20)}
+											onChange={(e) => handleCrawlerOptionChange("maxQuotes", isNaN(e.target.valueAsNumber) ? 20 : e.target.valueAsNumber)}
 											className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm'
 											disabled={crawlerLoading}
 										/>
@@ -910,10 +917,9 @@ export default function CrawlerPage() {
 									<thead>
 										<tr className='border-b border-gray-200 dark:border-gray-700'>
 											<th className='text-left py-2 px-3 font-medium text-gray-900 dark:text-white'>Status</th>
-											<th className='text-left py-2 px-3 font-medium text-gray-900 dark:text-white'>Category</th>
-											<th className='text-left py-2 px-3 font-medium text-gray-900 dark:text-white'>Books</th>
-											<th className='text-left py-2 px-3 font-medium text-gray-900 dark:text-white'>Quotes Found</th>
-											<th className='text-left py-2 px-3 font-medium text-gray-900 dark:text-white'>Quotes Saved</th>
+											<th className='text-left py-2 px-3 font-medium text-gray-900 dark:text-white'>Book Title</th>
+											<th className='text-left py-2 px-3 font-medium text-gray-900 dark:text-white'>Found</th>
+											<th className='text-left py-2 px-3 font-medium text-gray-900 dark:text-white'>Saved</th>
 											<th className='text-left py-2 px-3 font-medium text-gray-900 dark:text-white'>Created (GMT+7)</th>
 										</tr>
 									</thead>
@@ -935,11 +941,18 @@ export default function CrawlerPage() {
 														{session.status}
 													</span>
 												</td>
-												<td className='py-2 px-3 text-gray-900 dark:text-white'>{session.category}</td>
-												<td className='py-2 px-3 text-gray-900 dark:text-white'>{session.total_books}</td>
+												<td className='py-2 px-3 text-gray-900 dark:text-white'>
+													<span className='block' title={session.book_title || "-"}>
+														{session.book_title
+															? session.book_title.length > 50
+																? session.book_title.slice(0, 50) + "..."
+																: session.book_title
+															: "-"}
+													</span>
+												</td>
 												<td className='py-2 px-3 text-gray-900 dark:text-white'>{session.total_quotes_found || 0}</td>
 												<td className='py-2 px-3 text-gray-900 dark:text-white'>{session.total_quotes_saved || 0}</td>
-												<td className='py-2 px-3 text-gray-900 dark:text-white'>{formatDateGMT7(session.created_at)}</td>
+												<td className='py-2 px-3 text-gray-900 dark:text-white whitespace-nowrap'>{formatDateGMT7(session.created_at)}</td>
 											</tr>
 										))}
 									</tbody>
