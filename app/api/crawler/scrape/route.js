@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import GoodreadsScraper, { INVALID_URL_ERROR_MESSAGE } from '@/lib/goodreads-scraper'
 import { verifyAdminAccess } from '@/lib/admin'
 import ensureCoverInStorage from '@/lib/storage/covers'
+import { findBestMatch } from '@/lib/book-similarity'
 
 export async function POST(request) {
   try {
@@ -99,7 +100,7 @@ export async function POST(request) {
         }
       }
 
-      // Find existing book with priority: ISBN-13 → source_url → title+author
+      // Find existing book with priority: ISBN-13 → source_url → fuzzy match
       let bookId = null
       let existingBook = null
 
@@ -123,7 +124,7 @@ export async function POST(request) {
         existingBook = data
       }
 
-      // 3. Fall back to title+author
+      // 3. Try exact title+author match
       if (!existingBook) {
         const { data } = await serviceSupabase
           .from('books')
@@ -132,6 +133,21 @@ export async function POST(request) {
           .eq('author', bookData.author)
           .maybeSingle()
         existingBook = data
+      }
+
+      // 4. Try fuzzy matching for different editions (e.g., "Nudge" vs "Nudge: Improving...")
+      if (!existingBook) {
+        const fuzzyResult = await findBestMatch(
+          serviceSupabase,
+          { title: bookData.bookTitle, author: bookData.author },
+          { threshold: 0.85 }
+        )
+        if (fuzzyResult.match) {
+          existingBook = { id: fuzzyResult.match.id }
+          if (process.env.NODE_ENV === 'development') {
+            console.log(`[Scrape] Fuzzy matched to existing book: "${fuzzyResult.match.title}" by ${fuzzyResult.match.author}`)
+          }
+        }
       }
 
       if (existingBook) {

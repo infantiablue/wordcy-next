@@ -127,6 +127,7 @@ export default function ExplorePage() {
 			const params = new URLSearchParams({
 				limit: exploreQuotesCount.toString(),
 				random: "true",
+				t: Date.now().toString(),
 			});
 			const response = await fetch(`/api/crawled-quotes?${params}`);
 			const data = await response.json();

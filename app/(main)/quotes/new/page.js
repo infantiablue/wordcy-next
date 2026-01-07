@@ -9,6 +9,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { DuplicateCheckModal } from '@/components/duplicate-check-modal'
+import { SimilarBookModal } from '@/components/similar-book-modal'
+import { devError } from '@/lib/utils'
 
 // Initial state for book data - used in multiple places
 const INITIAL_BOOK_DATA = {
@@ -51,6 +53,55 @@ export default function NewQuotePage() {
   const [duplicateResults, setDuplicateResults] = useState(null)
   const [checkingDuplicates, setCheckingDuplicates] = useState(false)
   const [selectedBookId, setSelectedBookId] = useState(null) // Track actual book ID for duplicate check
+  const [showSimilarBookModal, setShowSimilarBookModal] = useState(false)
+  const [similarBooks, setSimilarBooks] = useState([])
+  const [pendingQuoteContent, setPendingQuoteContent] = useState(null) // Store quote content while waiting for book selection
+
+  // Helper: Insert book into database
+  const insertBook = async (bookDataToInsert) => {
+    const { data, error } = await supabase
+      .from('books')
+      .insert([{
+        title: bookDataToInsert.title,
+        author: bookDataToInsert.author,
+        cover_url: bookDataToInsert.coverUrl,
+        thumbnail_url: bookDataToInsert.thumbnailUrl,
+        google_books_id: bookDataToInsert.googleBooksId,
+        isbn: bookDataToInsert.isbn?.trim() || null,
+        isbn_13: bookDataToInsert.isbn13?.trim() || null,
+        publication_year: bookDataToInsert.publicationYear ? parseInt(bookDataToInsert.publicationYear) : null,
+        page_count: bookDataToInsert.pageCount ? parseInt(bookDataToInsert.pageCount) : null,
+        publisher: bookDataToInsert.publisher?.trim() || null
+      }])
+      .select()
+      .single()
+    return { data, error }
+  }
+
+  // Helper: Insert quote and add to user's collection
+  const insertQuoteWithSave = async (bookId, content, pageNumber, isPublic) => {
+    const { data: newQuote, error: quoteError } = await supabase
+      .from('quotes')
+      .insert([{
+        user_id: user.id,
+        book_id: bookId,
+        content,
+        page_number: pageNumber ? parseInt(pageNumber) : null,
+        is_public: isPublic
+      }])
+      .select('id')
+      .single()
+
+    if (quoteError) return { data: null, error: quoteError }
+
+    const { error: saveError } = await supabase
+      .from('user_saves')
+      .insert({ user_id: user.id, quote_id: newQuote.id })
+
+    if (saveError) devError('Error saving to collection:', saveError)
+
+    return { data: newQuote, error: null }
+  }
 
   // Auto-fill book data from URL parameter
   useEffect(() => {
@@ -376,71 +427,133 @@ export default function NewQuotePage() {
     </div>
   )
 
-  // Core save logic extracted for reuse
-  const saveQuote = async () => {
+  // Core save logic - can accept an optional book ID to use instead of creating new
+  const saveQuote = async (overrideBookId = null) => {
     setSaving(true)
     try {
-      const trimmedContent = trimQuoteContent(formData.content)
+      const trimmedContent = pendingQuoteContent || trimQuoteContent(formData.content)
 
-      // First, insert or get the book
-      const { data: existingBook, error: bookCheckError } = await supabase
-        .from('books')
-        .select('*')
-        .eq('title', bookData.title)
-        .eq('author', bookData.author)
-        .single()
+      let bookId = overrideBookId
 
-      let bookId
-      if (existingBook) {
-        bookId = existingBook.id
-      } else {
-        const { data: newBook, error: bookInsertError } = await supabase
+      if (!bookId) {
+        // First, check for exact book match
+        const { data: existingBook } = await supabase
           .from('books')
-          .insert([{
-            title: bookData.title,
-            author: bookData.author,
-            cover_url: bookData.coverUrl,
-            thumbnail_url: bookData.thumbnailUrl,
-            google_books_id: bookData.googleBooksId,
-            isbn: bookData.isbn?.trim() || null,
-            // New metadata fields
-            isbn_13: bookData.isbn13?.trim() || null,
-            publication_year: bookData.publicationYear ? parseInt(bookData.publicationYear) : null,
-            page_count: bookData.pageCount ? parseInt(bookData.pageCount) : null,
-            publisher: bookData.publisher?.trim() || null
-          }])
-          .select()
+          .select('*')
+          .eq('title', bookData.title)
+          .eq('author', bookData.author)
           .single()
 
-        if (bookInsertError) {
-          console.error('Error inserting book:', bookInsertError)
-          showError('Failed to save book information')
-          return
+        if (existingBook) {
+          bookId = existingBook.id
+        } else {
+          // Check for similar books before creating a new one
+          try {
+            const response = await fetch('/api/books/find-similar', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                title: bookData.title,
+                author: bookData.author,
+                autoMerge: false // Always show modal to let user choose
+              })
+            })
+            const result = await response.json()
+
+            // Show modal for user to choose if similar books found
+            if (result.similarBooks && result.similarBooks.length > 0) {
+              setSimilarBooks(result.similarBooks)
+              setPendingQuoteContent(trimmedContent)
+              setShowSimilarBookModal(true)
+              setSaving(false)
+              return // Wait for user decision
+            }
+          } catch (err) {
+            // If similar book check fails, proceed with creating new book
+            console.warn('Similar book check failed, proceeding with new book:', err)
+          }
+
+          // No similar books found or API failed - create new book
+          if (!bookId) {
+            const { data: newBook, error: bookInsertError } = await insertBook(bookData)
+
+            if (bookInsertError) {
+              devError('Error inserting book:', bookInsertError)
+              showError('Failed to save book information')
+              return
+            }
+            bookId = newBook.id
+          }
         }
-        bookId = newBook.id
       }
 
-      // Insert the quote
-      const { error: quoteError } = await supabase
-        .from('quotes')
-        .insert([{
-          user_id: user.id,
-          book_id: bookId,
-          content: trimmedContent,
-          page_number: formData.pageNumber ? parseInt(formData.pageNumber) : null,
-          is_public: formData.isPublic
-        }])
+      // Insert the quote and add to user's collection
+      const { error: quoteError } = await insertQuoteWithSave(
+        bookId,
+        trimmedContent,
+        formData.pageNumber,
+        formData.isPublic
+      )
 
       if (quoteError) {
-        console.error('Error inserting quote:', quoteError)
+        devError('Error inserting quote:', quoteError)
         showError('Failed to save quote')
         return
       }
 
+      // Clear pending state
+      setPendingQuoteContent(null)
       showSuccess('Quote saved successfully!')
       router.push('/quotes')
     } catch (error) {
-      console.error('Error saving quote:', error)
+      devError('Error saving quote:', error)
+      showError('Failed to save quote')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Handler for selecting a similar book from the modal
+  const handleSelectSimilarBook = async (book) => {
+    setShowSimilarBookModal(false)
+    await saveQuote(book.id)
+  }
+
+  // Handler for creating a new book despite similar ones existing
+  const handleCreateNewBook = async () => {
+    setShowSimilarBookModal(false)
+    setSaving(true)
+    try {
+      const trimmedContent = pendingQuoteContent || trimQuoteContent(formData.content)
+
+      // Create the new book directly
+      const { data: newBook, error: bookInsertError } = await insertBook(bookData)
+
+      if (bookInsertError) {
+        devError('Error inserting book:', bookInsertError)
+        showError('Failed to save book information')
+        return
+      }
+
+      // Insert the quote and add to user's collection
+      const { error: quoteError } = await insertQuoteWithSave(
+        newBook.id,
+        trimmedContent,
+        formData.pageNumber,
+        formData.isPublic
+      )
+
+      if (quoteError) {
+        devError('Error inserting quote:', quoteError)
+        showError('Failed to save quote')
+        return
+      }
+
+      setPendingQuoteContent(null)
+      showSuccess('Quote saved successfully!')
+      router.push('/quotes')
+    } catch (error) {
+      devError('Error saving quote:', error)
       showError('Failed to save quote')
     } finally {
       setSaving(false)
@@ -1038,6 +1151,20 @@ export default function NewQuotePage() {
         onSaveExisting={handleSaveExisting}
         onAddAnyway={handleAddAnyway}
         onClose={() => setShowDuplicateModal(false)}
+        isSaving={saving}
+      />
+
+      {/* Similar Book Modal */}
+      <SimilarBookModal
+        isOpen={showSimilarBookModal}
+        similarBooks={similarBooks}
+        newBookData={bookData}
+        onSelectBook={handleSelectSimilarBook}
+        onCreateNew={handleCreateNewBook}
+        onClose={() => {
+          setShowSimilarBookModal(false)
+          setPendingQuoteContent(null)
+        }}
         isSaving={saving}
       />
     </div>
