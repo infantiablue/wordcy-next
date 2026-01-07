@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import GoodreadsScraper from '@/lib/goodreads-scraper'
+import GoodreadsScraper, { INVALID_URL_ERROR_MESSAGE } from '@/lib/goodreads-scraper'
 import { verifyAdminAccess } from '@/lib/admin'
 
 export async function POST(request) {
@@ -37,7 +37,7 @@ export async function POST(request) {
     const scraper = new GoodreadsScraper()
     if (!scraper.isValidGoodreadsUrl(goodreadsLink)) {
       return NextResponse.json(
-        { error: 'Invalid Goodreads URL format. Must be exactly: https://www.goodreads.com/work/quotes/[book-id]/[book-title]' },
+        { error: INVALID_URL_ERROR_MESSAGE },
         { status: 400 }
       )
     }

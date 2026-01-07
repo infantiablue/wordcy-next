@@ -63,10 +63,22 @@ describe('GoodreadsScraper', () => {
       })
     })
 
+    it('should validate correct book/show URLs', () => {
+      const validUrls = [
+        'https://www.goodreads.com/book/show/123456',
+        'https://www.goodreads.com/book/show/123456-book-title'
+      ]
+
+      validUrls.forEach(url => {
+        expect(scraper.isValidGoodreadsUrl(url)).toBe(true)
+      })
+    })
+
     it('should reject invalid URLs', () => {
       const invalidUrls = [
-        'https://www.goodreads.com/book/show/123456',
-        'https://goodreads.com/work/quotes/123456',
+        'https://goodreads.com/work/quotes/123456', // Missing www.
+        'https://goodreads.com/book/show/123456',   // Missing www.
+        'https://www.goodreads.com/author/123456',  // Wrong path
         'invalid-url',
         null,
         undefined
@@ -75,6 +87,36 @@ describe('GoodreadsScraper', () => {
       invalidUrls.forEach(url => {
         expect(scraper.isValidGoodreadsUrl(url)).toBe(false)
       })
+    })
+  })
+
+  describe('getUrlType', () => {
+    it('should return work_quotes for work/quotes URLs', () => {
+      expect(scraper.getUrlType('https://www.goodreads.com/work/quotes/123456')).toBe('work_quotes')
+      expect(scraper.getUrlType('https://www.goodreads.com/work/quotes/123456-title')).toBe('work_quotes')
+    })
+
+    it('should return book_show for book/show URLs', () => {
+      expect(scraper.getUrlType('https://www.goodreads.com/book/show/123456')).toBe('book_show')
+      expect(scraper.getUrlType('https://www.goodreads.com/book/show/123456-title')).toBe('book_show')
+    })
+
+    it('should return null for invalid URLs', () => {
+      expect(scraper.getUrlType('https://goodreads.com/work/quotes/123456')).toBeNull()
+      expect(scraper.getUrlType('invalid-url')).toBeNull()
+      expect(scraper.getUrlType(null)).toBeNull()
+    })
+  })
+
+  describe('extractBookShowId', () => {
+    it('should extract book ID from book/show URL', () => {
+      expect(scraper.extractBookShowId('https://www.goodreads.com/book/show/123456')).toBe('123456')
+      expect(scraper.extractBookShowId('https://www.goodreads.com/book/show/789012-title')).toBe('789012')
+    })
+
+    it('should return null for non-book/show URLs', () => {
+      expect(scraper.extractBookShowId('https://www.goodreads.com/work/quotes/123456')).toBeNull()
+      expect(scraper.extractBookShowId('invalid-url')).toBeNull()
     })
   })
 

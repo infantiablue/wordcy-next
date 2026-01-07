@@ -175,7 +175,18 @@ export default function BooksPage() {
         return
       }
 
-      showSuccess(`Merged ${data.mergedQuotesCount} quote${data.mergedQuotesCount !== 1 ? 's' : ''} into "${data.targetBook.title}"`)
+      // Build success message with merged quote details
+      const totalProcessed = (data.movedQuotes || 0) + (data.relinkedQuotes || 0)
+      const parts = []
+      if (data.movedQuotes > 0) parts.push(`${data.movedQuotes} moved`)
+      if (data.relinkedQuotes > 0) parts.push(`${data.relinkedQuotes} relinked`)
+      if (data.skippedDuplicates > 0) parts.push(`${data.skippedDuplicates} skipped (duplicates)`)
+
+      const message = totalProcessed > 0
+        ? `Merged ${totalProcessed} quote${totalProcessed !== 1 ? 's' : ''} into "${data.targetBook.title}"${parts.length ? ` (${parts.join(', ')})` : ''}`
+        : `Books consolidated into "${data.targetBook.title}"`
+
+      showSuccess(message)
 
       // Refresh data
       setShowMergeModal(false)

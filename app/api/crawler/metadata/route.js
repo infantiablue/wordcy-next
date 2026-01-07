@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import GoodreadsScraper from '@/lib/goodreads-scraper'
+import GoodreadsScraper, { INVALID_URL_ERROR_MESSAGE } from '@/lib/goodreads-scraper'
 import { verifyAdminAccess } from '@/lib/admin'
 
 export async function POST(request) {
@@ -28,66 +28,110 @@ export async function POST(request) {
     const scraper = new GoodreadsScraper()
     if (!scraper.isValidGoodreadsUrl(goodreadsLink)) {
       return NextResponse.json(
-        { error: 'Invalid Goodreads URL format. Must be exactly: https://www.goodreads.com/work/quotes/[book-id]/[book-title]' },
+        { error: INVALID_URL_ERROR_MESSAGE },
         { status: 400 }
       )
     }
 
+    const urlType = scraper.getUrlType(goodreadsLink)
+
     try {
-      // Step 1: Fetch the work/quotes page to get title, author, cover, and book/show link
+      // Fetch the provided URL
       const response = await fetch(goodreadsLink, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          'Accept-Language': 'en-US,en;q=0.5',
-        }
+        headers: scraper.getFetchHeaders()
       })
 
       if (!response.ok) {
         throw new Error(`Failed to fetch Goodreads page: ${response.status}`)
       }
 
-      const quotesPageHtml = await response.text()
+      const pageHtml = await response.text()
 
-      // Extract book metadata from work/quotes page (pass prefetched HTML to avoid duplicate fetch)
-      const metadataResult = await scraper.scrapeBookMetadata(goodreadsLink, quotesPageHtml)
-
-      if (!metadataResult.success) {
-        throw new Error('Failed to scrape book metadata')
-      }
-
-      // Step 2: Find the book/show URL from the quotes page
-      const bookShowUrl = scraper.extractBookShowUrl(quotesPageHtml)
-
-      // Step 3: If we found a book/show URL, fetch additional details (ISBN, publication year, etc.)
+      let metadataResult
       let bookDetails = {
         isbn13: null,
         isbn10: null,
-        publicationYear: metadataResult.publicationYear || null,
-        pageCount: metadataResult.pageCount || null,
+        publicationYear: null,
+        pageCount: null,
         publisher: null
       }
+      let bookShowUrl = null
+      let workQuotesUrl = null
 
-      if (bookShowUrl) {
+      if (urlType === 'book_show') {
+        // For book/show URLs: extract metadata directly, then find work/quotes URL
         if (process.env.NODE_ENV === 'development') {
-          console.log('Found book/show URL:', bookShowUrl)
+          console.log('[Metadata] Processing book/show URL')
         }
-        const detailsResult = await scraper.scrapeBookDetails(bookShowUrl)
-        if (detailsResult.success) {
-          bookDetails = {
-            isbn13: detailsResult.isbn13 || null,
-            isbn10: detailsResult.isbn10 || null,
-            publicationYear: detailsResult.publicationYear || metadataResult.publicationYear || null,
-            pageCount: detailsResult.pageCount || metadataResult.pageCount || null,
-            publisher: detailsResult.publisher || null
+
+        // Extract edition-specific details from JSON-LD (ISBN, page count, cover, etc.)
+        const jsonLdDetails = scraper.parseBookDetailsFromJsonLD(pageHtml)
+        bookDetails = {
+          isbn13: jsonLdDetails.isbn13 || null,
+          isbn10: jsonLdDetails.isbn10 || null,
+          publicationYear: jsonLdDetails.publicationYear || null,
+          pageCount: jsonLdDetails.pageCount || null,
+          publisher: jsonLdDetails.publisher || null
+        }
+
+        // Scrape basic metadata (title, author, cover) from book/show page
+        metadataResult = await scraper.scrapeBookMetadata(goodreadsLink, pageHtml)
+
+        // Use JSON-LD cover as primary source (more reliable for book/show pages)
+        if (jsonLdDetails.coverImageUrl) {
+          metadataResult.coverImageUrl = jsonLdDetails.coverImageUrl
+        }
+
+        // Find the work/quotes URL for later quote scraping
+        workQuotesUrl = scraper.extractWorkQuotesUrl(pageHtml)
+        bookShowUrl = goodreadsLink
+
+      } else {
+        // For work/quotes URLs: use existing flow
+        if (process.env.NODE_ENV === 'development') {
+          console.log('[Metadata] Processing work/quotes URL')
+        }
+
+        // Extract book metadata from work/quotes page
+        metadataResult = await scraper.scrapeBookMetadata(goodreadsLink, pageHtml)
+
+        // Find the book/show URL from the quotes page
+        bookShowUrl = scraper.extractBookShowUrl(pageHtml)
+        workQuotesUrl = goodreadsLink
+
+        // If we found a book/show URL, fetch additional details
+        if (bookShowUrl) {
+          if (process.env.NODE_ENV === 'development') {
+            console.log('Found book/show URL:', bookShowUrl)
+          }
+          const detailsResult = await scraper.scrapeBookDetails(bookShowUrl)
+          if (detailsResult.success) {
+            bookDetails = {
+              isbn13: detailsResult.isbn13 || null,
+              isbn10: detailsResult.isbn10 || null,
+              publicationYear: detailsResult.publicationYear || metadataResult.publicationYear || null,
+              pageCount: detailsResult.pageCount || metadataResult.pageCount || null,
+              publisher: detailsResult.publisher || null
+            }
           }
         }
+      }
+
+      if (!metadataResult?.success) {
+        throw new Error('Failed to scrape book metadata')
       }
 
       // Build warnings array for missing data
       const warnings = []
 
-      if (!bookShowUrl) {
+      if (urlType === 'book_show' && !workQuotesUrl) {
+        warnings.push({
+          type: 'work_quotes_url_missing',
+          message: 'Could not find quotes page for this book. Quote scraping may fail.'
+        })
+      }
+
+      if (urlType === 'work_quotes' && !bookShowUrl) {
         warnings.push({
           type: 'book_show_url_missing',
           message: 'Could not find book/show URL on the Goodreads page. ISBN extraction skipped.'
@@ -102,6 +146,14 @@ export async function POST(request) {
         })
       }
 
+      // Determine the goodreadsBookId (work ID for quote scraping)
+      let goodreadsBookId = null
+      if (urlType === 'work_quotes') {
+        goodreadsBookId = scraper.extractBookId(goodreadsLink)
+      } else if (workQuotesUrl) {
+        goodreadsBookId = scraper.extractBookId(workQuotesUrl)
+      }
+
       // Return the combined metadata
       return NextResponse.json({
         success: true,
@@ -112,16 +164,17 @@ export async function POST(request) {
           isbn: bookDetails.isbn13 || bookDetails.isbn10 || metadataResult.isbn || null,
           isbn13: bookDetails.isbn13 || null,
           isbn10: bookDetails.isbn10 || null,
-          publicationYear: bookDetails.publicationYear || null,
+          publicationYear: bookDetails.publicationYear || metadataResult.publicationYear || null,
           averageRating: metadataResult.averageRating || null,
           ratingsCount: metadataResult.ratingsCount || null,
           coverImageUrl: metadataResult.coverImageUrl || null,
           description: metadataResult.description || '',
           genres: metadataResult.genres || [],
-          pageCount: bookDetails.pageCount || null,
+          pageCount: bookDetails.pageCount || metadataResult.pageCount || null,
           publisher: bookDetails.publisher || null,
-          goodreadsBookId: scraper.extractBookId(goodreadsLink),
-          bookShowUrl: bookShowUrl || null
+          goodreadsBookId: goodreadsBookId,
+          bookShowUrl: bookShowUrl || null,
+          workQuotesUrl: workQuotesUrl || null  // Include for scrape step
         },
         warnings: warnings.length > 0 ? warnings : null
       })

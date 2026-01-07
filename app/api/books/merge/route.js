@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 /**
  * POST /api/books/merge
  * Merge quotes from source book into target book
+ * Works with user_saves to handle both user-created and saved crawled quotes
  * Body: { sourceBookId, targetBookId, keepSourceCover: boolean }
  */
 export async function POST(request) {
@@ -61,63 +62,131 @@ export async function POST(request) {
       );
     }
 
-    // Verify user has quotes in source book
-    const { data: sourceQuotes, error: sourceQuotesError } = await supabase
-      .from('quotes')
-      .select('id, content')
-      .eq('book_id', sourceBookId)
+    // Get ALL quotes user has saved (via user_saves) - includes both user-created and crawled
+    const { data: userSaves, error: savesError } = await supabase
+      .from('user_saves')
+      .select(`
+        id,
+        quote_id,
+        quotes (
+          id,
+          content,
+          book_id,
+          user_id
+        )
+      `)
       .eq('user_id', user.id);
 
-    if (sourceQuotesError) {
+    if (savesError) {
+      console.error('Failed to fetch user saves:', savesError);
       return NextResponse.json(
-        { error: 'Failed to fetch source quotes' },
+        { error: 'Failed to fetch saved quotes' },
         { status: 500 }
       );
     }
 
-    if (!sourceQuotes || sourceQuotes.length === 0) {
+    // Filter to get quotes from source and target books
+    const sourceQuotes = (userSaves || [])
+      .filter(s => s.quotes?.book_id === sourceBookId)
+      .map(s => ({
+        saveId: s.id,
+        quoteId: s.quotes.id,
+        content: s.quotes.content,
+        isOwned: s.quotes.user_id === user.id
+      }));
+
+    const targetQuotes = (userSaves || [])
+      .filter(s => s.quotes?.book_id === targetBookId)
+      .map(s => ({
+        saveId: s.id,
+        quoteId: s.quotes.id,
+        content: s.quotes.content,
+        isOwned: s.quotes.user_id === user.id
+      }));
+
+    if (sourceQuotes.length === 0) {
       return NextResponse.json(
-        { error: 'No quotes found in source book for this user' },
+        { error: 'No saved quotes found in source book' },
         { status: 400 }
       );
     }
 
-    // Get existing quotes in target book to check for duplicates
-    const { data: targetQuotes } = await supabase
+    // Build a set of normalized target content for deduplication
+    const targetContentSet = new Set(
+      targetQuotes.map(q => q.content.trim().toLowerCase())
+    );
+
+    // Also get ALL quotes in target book (not just user's saved) for content matching
+    const { data: allTargetQuotes } = await supabase
       .from('quotes')
-      .select('content')
-      .eq('book_id', targetBookId)
-      .eq('user_id', user.id);
+      .select('id, content')
+      .eq('book_id', targetBookId);
 
-    const targetContentHashes = new Set(
-      (targetQuotes || []).map(q => q.content.trim().toLowerCase())
+    // Map of normalized content to quote ID in target book
+    const targetContentToId = new Map(
+      (allTargetQuotes || []).map(q => [q.content.trim().toLowerCase(), q.id])
     );
 
-    // Filter out quotes that would be duplicates
-    const quotesToMerge = sourceQuotes.filter(
-      q => !targetContentHashes.has(q.content.trim().toLowerCase())
-    );
-    const skippedCount = sourceQuotes.length - quotesToMerge.length;
+    // Process each source quote
+    let movedCount = 0;      // User-created quotes moved to target book
+    let relinkedCount = 0;   // Saves moved to equivalent quote in target
+    let skippedCount = 0;    // Already have this quote in target (saved)
+    let unsavedCount = 0;    // Crawled quotes with no equivalent in target
 
-    // Update quotes to point to target book
-    let mergedCount = 0;
-    if (quotesToMerge.length > 0) {
-      const quoteIds = quotesToMerge.map(q => q.id);
-      const { error: updateError, count } = await supabase
-        .from('quotes')
-        .update({ book_id: targetBookId })
-        .in('id', quoteIds)
-        .eq('user_id', user.id);
+    for (const quote of sourceQuotes) {
+      const normalizedContent = quote.content.trim().toLowerCase();
+      const alreadySavedInTarget = targetContentSet.has(normalizedContent);
 
-      if (updateError) {
-        console.error('Failed to merge quotes:', updateError);
-        return NextResponse.json(
-          { error: 'Failed to merge quotes' },
-          { status: 500 }
-        );
+      if (alreadySavedInTarget) {
+        // User already has this quote saved in target book - just remove source save
+        await supabase
+          .from('user_saves')
+          .delete()
+          .eq('id', quote.saveId);
+        skippedCount++;
+        continue;
       }
 
-      mergedCount = quotesToMerge.length;
+      // Check if equivalent content exists in target book (even if not saved by user)
+      const equivalentTargetQuoteId = targetContentToId.get(normalizedContent);
+
+      if (quote.isOwned) {
+        // User owns this quote - move it to target book
+        const { error: moveError } = await supabase
+          .from('quotes')
+          .update({ book_id: targetBookId })
+          .eq('id', quote.quoteId);
+
+        if (moveError) {
+          console.error('Failed to move quote:', moveError);
+          continue;
+        }
+        movedCount++;
+      } else if (equivalentTargetQuoteId) {
+        // Crawled quote - equivalent exists in target, relink the save
+        // First delete the old save
+        await supabase
+          .from('user_saves')
+          .delete()
+          .eq('id', quote.saveId);
+
+        // Then create save for the target quote (ignore duplicate errors)
+        const { error: insertError } = await supabase
+          .from('user_saves')
+          .insert({ user_id: user.id, quote_id: equivalentTargetQuoteId });
+
+        if (insertError && insertError.code !== '23505') {
+          console.error('Failed to relink save:', insertError);
+        }
+        relinkedCount++;
+      } else {
+        // Crawled quote with no equivalent in target - just unsave
+        await supabase
+          .from('user_saves')
+          .delete()
+          .eq('id', quote.saveId);
+        unsavedCount++;
+      }
     }
 
     // Update cover if requested
@@ -160,8 +229,10 @@ export async function POST(request) {
 
     return NextResponse.json({
       success: true,
-      mergedQuotesCount: mergedCount,
-      skippedDuplicates: skippedCount,
+      movedQuotes: movedCount,        // User-created quotes moved
+      relinkedQuotes: relinkedCount,  // Saves moved to equivalent in target
+      skippedDuplicates: skippedCount, // Already saved in target
+      unsavedQuotes: unsavedCount,    // Crawled with no equivalent (removed)
       sourceDeleted,
       targetBook: {
         id: targetBook.id,

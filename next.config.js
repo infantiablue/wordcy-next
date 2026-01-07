@@ -6,12 +6,12 @@ const buildCSP = () => {
     // Development: permissive to support HMR/source maps
     return `
       default-src 'self';
-      script-src 'self' 'unsafe-eval' 'unsafe-inline' https://apis.google.com;
+      script-src 'self' 'unsafe-eval' 'unsafe-inline' https://apis.google.com https://www.googletagmanager.com;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       font-src 'self' https://fonts.gstatic.com data:;
       img-src 'self' data: blob: https:;
       media-src 'self' https://storage.googleapis.com https://*.supabase.co;
-      connect-src 'self' https://*.supabase.co wss://*.supabase.co https://apis.google.com https://books.googleapis.com https://www.googleapis.com;
+      connect-src 'self' https://*.supabase.co wss://*.supabase.co https://apis.google.com https://books.googleapis.com https://www.googleapis.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com;
       frame-src 'self' https://accounts.google.com;
     `.replace(/\s+/g, ' ').trim()
   }
@@ -21,12 +21,12 @@ const buildCSP = () => {
     default-src 'self';
     base-uri 'self';
     object-src 'none';
-    script-src 'self' 'unsafe-inline' https://apis.google.com;
+    script-src 'self' 'unsafe-inline' https://apis.google.com https://www.googletagmanager.com;
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     font-src 'self' https://fonts.gstatic.com data:;
     img-src 'self' data: blob: https:;
     media-src 'self' https://storage.googleapis.com https://*.supabase.co;
-    connect-src 'self' https://*.supabase.co wss://*.supabase.co https://apis.google.com https://books.googleapis.com https://www.googleapis.com;
+    connect-src 'self' https://*.supabase.co wss://*.supabase.co https://apis.google.com https://books.googleapis.com https://www.googleapis.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com;
     frame-src 'self' https://accounts.google.com;
     form-action 'self';
     frame-ancestors 'self';

@@ -156,7 +156,7 @@ export default function BooksManagementPage() {
       id: book.id,
       title: book.title,
       author: book.author,
-      isbn: book.isbn,
+      isbn: book.isbn || '',
       isbn_13: book.isbn_13 || '',
       publication_year: book.publication_year || '',
       page_count: book.page_count || '',
@@ -366,7 +366,9 @@ export default function BooksManagementPage() {
                     <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Cover</th>
                     <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Title</th>
                     <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Author</th>
-                    <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">ISBN-13</th>
+                    <th className="text-center py-3 px-2 font-medium text-gray-900 dark:text-white whitespace-nowrap">ISBN-13</th>
+                    <th className="text-center py-3 px-2 font-medium text-gray-900 dark:text-white whitespace-nowrap">ISBN-10</th>
+                    <th className="text-center py-3 px-2 font-medium text-gray-900 dark:text-white whitespace-nowrap">ASIN</th>
                     <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Quotes</th>
                     <th className="text-left py-3 px-2 font-medium text-gray-900 dark:text-white">Actions</th>
                   </tr>
@@ -414,8 +416,26 @@ export default function BooksManagementPage() {
                         )}
                       </td>
                       <td className="py-3 px-2 text-gray-900 dark:text-white">{book.author}</td>
-                      <td className="py-3 px-2 text-gray-900 dark:text-white text-sm">
-                        {book.isbn_13 || book.isbn || <span className="text-gray-400">N/A</span>}
+                      <td className="py-3 px-2 text-center">
+                        {book.isbn_13 ? (
+                          <span className="text-green-600 dark:text-green-400" title={book.isbn_13}>✓</span>
+                        ) : (
+                          <span className="text-gray-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-2 text-center">
+                        {book.isbn ? (
+                          <span className="text-green-600 dark:text-green-400" title={book.isbn}>✓</span>
+                        ) : (
+                          <span className="text-gray-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-2 text-center">
+                        {book.asin ? (
+                          <span className="text-green-600 dark:text-green-400" title={book.asin}>✓</span>
+                        ) : (
+                          <span className="text-gray-400">—</span>
+                        )}
                       </td>
                       <td className="py-3 px-2">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${

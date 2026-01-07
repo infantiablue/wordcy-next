@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import GoodreadsScraper from '@/lib/goodreads-scraper'
+import GoodreadsScraper, { INVALID_URL_ERROR_MESSAGE } from '@/lib/goodreads-scraper'
 import { verifyAdminAccess } from '@/lib/admin'
 import ensureCoverInStorage from '@/lib/storage/covers'
 
@@ -17,7 +17,7 @@ export async function POST(request) {
     }
 
     const body = await request.json()
-    const { sessionId, goodreadsLink, bookData } = body
+    const { sessionId, goodreadsLink, bookData, workQuotesUrl } = body
 
     if (!sessionId || !goodreadsLink || !bookData) {
       return NextResponse.json(
@@ -31,7 +31,7 @@ export async function POST(request) {
     // Update session status to running
     await serviceSupabase
       .from('crawling_sessions')
-      .update({ 
+      .update({
         status: 'running',
         started_at: new Date().toISOString()
       })
@@ -43,16 +43,28 @@ export async function POST(request) {
 
       // Validate the Goodreads URL
       if (!scraper.isValidGoodreadsUrl(goodreadsLink)) {
-        throw new Error('Invalid Goodreads URL format')
+        throw new Error(INVALID_URL_ERROR_MESSAGE)
       }
 
-      const goodreadsBookId = scraper.extractBookId(goodreadsLink)
+      // Use workQuotesUrl if provided (from metadata API), otherwise use goodreadsLink
+      // This avoids redundant fetch when metadata API already discovered the work/quotes URL
+      const quotesUrl = workQuotesUrl || goodreadsLink
+
+      // Extract book ID for later use (from work/quotes URL if available)
+      const goodreadsBookId = workQuotesUrl
+        ? scraper.extractBookId(workQuotesUrl)
+        : scraper.extractBookId(goodreadsLink) || scraper.extractBookShowId(goodreadsLink)
+
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`[Scrape] Using quotes URL: ${quotesUrl}`)
+      }
 
       // Scrape quotes from Goodreads with configurable options
+      // scrapeQuotes() handles book/show URL conversion internally if needed
       const minLikes = bookData.options?.minLikes ?? 10
       const maxQuotes = bookData.options?.maxQuotes ?? 20
 
-      const scrapingResult = await scraper.scrapeQuotes(goodreadsLink, {
+      const scrapingResult = await scraper.scrapeQuotes(quotesUrl, {
         minLikes,
         maxQuotes,
         maxPages: 10,
@@ -67,24 +79,15 @@ export async function POST(request) {
       let savedQuotesCount = 0
       const errors = []
 
-      // Optionally scrape additional book metadata
-      let bookMetadata = null
-      if (bookData.options?.downloadCover) {
-        try {
-          bookMetadata = await scraper.scrapeBookMetadata(goodreadsLink)
-        } catch (metadataError) {
-          console.warn('Failed to scrape book metadata:', metadataError.message)
-        }
-      }
-
       // Upload cover to Supabase Storage if downloadCover is enabled
+      // Cover URL is passed from frontend (extracted via JSON-LD in metadata API)
       let storedCoverUrl = null
-      const coverSourceUrl = bookData.coverImageUrl || bookMetadata?.coverImageUrl
+      const coverSourceUrl = bookData.coverImageUrl
 
       if (bookData.options?.downloadCover && coverSourceUrl) {
         try {
           const stored = await ensureCoverInStorage(serviceSupabase, {
-            isbn: bookData.isbn13 || bookData.isbn || bookMetadata?.isbn,
+            isbn: bookData.isbn13 || bookData.isbn,
             externalId: goodreadsBookId,
             title: bookData.bookTitle,
             author: bookData.author,
@@ -96,14 +99,40 @@ export async function POST(request) {
         }
       }
 
-      // First, create or find the book in the books table
+      // Find existing book with priority: ISBN-13 → source_url → title+author
       let bookId = null
-      const { data: existingBook } = await serviceSupabase
-        .from('books')
-        .select('id')
-        .eq('title', bookData.bookTitle)
-        .eq('author', bookData.author)
-        .maybeSingle()
+      let existingBook = null
+
+      // 1. Try ISBN-13 match (most reliable)
+      if (bookData.isbn13) {
+        const { data } = await serviceSupabase
+          .from('books')
+          .select('id')
+          .eq('isbn_13', bookData.isbn13)
+          .maybeSingle()
+        existingBook = data
+      }
+
+      // 2. Try source_url match (same Goodreads page)
+      if (!existingBook) {
+        const { data } = await serviceSupabase
+          .from('books')
+          .select('id')
+          .eq('source_url', goodreadsLink)
+          .maybeSingle()
+        existingBook = data
+      }
+
+      // 3. Fall back to title+author
+      if (!existingBook) {
+        const { data } = await serviceSupabase
+          .from('books')
+          .select('id')
+          .eq('title', bookData.bookTitle)
+          .eq('author', bookData.author)
+          .maybeSingle()
+        existingBook = data
+      }
 
       if (existingBook) {
         bookId = existingBook.id
@@ -114,11 +143,13 @@ export async function POST(request) {
           .insert({
             title: bookData.bookTitle,
             author: bookData.author,
-            cover_url: storedCoverUrl || bookData.coverImageUrl || bookMetadata?.coverImageUrl || null,
-            thumbnail_url: storedCoverUrl || bookData.coverImageUrl || bookMetadata?.coverImageUrl || null,
+            cover_url: storedCoverUrl || bookData.coverImageUrl || null,
+            thumbnail_url: storedCoverUrl || bookData.coverImageUrl || null,
             isbn: bookData.isbn || null,
             isbn_13: bookData.isbn13 || null,
-            publication_year: bookData.publicationYear || bookMetadata?.publicationYear || null
+            asin: bookData.asin || null,
+            publication_year: bookData.publicationYear || null,
+            source_url: goodreadsLink
           })
           .select('id')
           .single()
@@ -129,43 +160,28 @@ export async function POST(request) {
         bookId = newBook.id
       }
 
-      // Save each quote to the unified quotes table
-      for (const quote of quotes) {
-        try {
-          // Check for duplicate content
-          const { data: existingQuote } = await serviceSupabase
-            .from('quotes')
-            .select('id')
-            .eq('book_id', bookId)
-            .eq('content', quote.content)
-            .maybeSingle()
+      // Batch insert quotes (source_url consolidated to books table)
+      const quotesToInsert = quotes.map(quote => ({
+        content: quote.content,
+        book_id: bookId,
+        category: 'general',
+        source: 'crawled',
+        page_number: quote.page_number || null
+      }))
 
-          if (existingQuote) {
-            // Skip duplicate
-            continue
-          }
+      const { data: inserted, error: insertError } = await serviceSupabase
+        .from('quotes')
+        .upsert(quotesToInsert, {
+          onConflict: 'book_id,content',
+          ignoreDuplicates: true
+        })
+        .select('id')
 
-          const { error: insertError } = await serviceSupabase
-            .from('quotes')
-            .insert({
-              content: quote.content,
-              book_id: bookId,
-              category: 'general',
-              source: 'crawled',
-              source_url: goodreadsLink,
-              page_number: quote.page_number || null
-            })
-
-          if (insertError) {
-            console.error('Error inserting quote:', insertError)
-            errors.push(`Failed to save quote: "${quote.content.substring(0, 50)}..."`)
-          } else {
-            savedQuotesCount++
-          }
-        } catch (quoteError) {
-          console.error('Error processing quote:', quoteError)
-          errors.push(`Failed to process quote: "${quote.content.substring(0, 50)}..."`)
-        }
+      if (insertError) {
+        console.error('Error batch inserting quotes:', insertError)
+        errors.push(`Failed to save quotes: ${insertError.message}`)
+      } else {
+        savedQuotesCount = inserted?.length || 0
       }
 
       // Update session with results
@@ -186,8 +202,7 @@ export async function POST(request) {
         results: {
           quotesFound: quotes.length,
           quotesSaved: savedQuotesCount,
-          errors: errors,
-          bookMetadata: bookMetadata
+          errors: errors
         }
       })
 

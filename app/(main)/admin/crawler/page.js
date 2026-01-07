@@ -31,10 +31,13 @@ export default function CrawlerPage() {
 		author: "",
 		isbn: "",
 		isbn13: "",
+		asin: "", // Amazon Standard Identification Number
 		publicationYear: "",
 		pageCount: "",
 		publisher: "",
 		goodreadsLink: "",
+		workQuotesUrl: "", // Cached work/quotes URL from metadata API to avoid redundant fetch
+		coverImageUrl: "", // Cached cover URL from metadata API (JSON-LD extraction)
 		coverImage: null,
 		options: {
 			overrideData: true,
@@ -175,8 +178,8 @@ export default function CrawlerPage() {
 			goodreadsLink: url,
 		}));
 
-		// Auto-fetch metadata when URL changes and matches the exact required format
-		if (url && /^https:\/\/www\.goodreads\.com\/work\/quotes\/\d+/.test(url)) {
+		// Auto-fetch metadata when URL changes and matches the required format (book/show or work/quotes)
+		if (url && /^https:\/\/www\.goodreads\.com\/(work\/quotes|book\/show)\/\d+/.test(url)) {
 			fetchBookMetadata(url);
 		}
 	};
@@ -210,11 +213,13 @@ export default function CrawlerPage() {
 					...prev,
 					bookTitle: data.metadata.bookTitle || prev.bookTitle,
 					author: data.metadata.author || prev.author,
-					isbn: data.metadata.isbn10 || "",
+					isbn: data.metadata.isbn10 || prev.isbn,
 					isbn13: data.metadata.isbn13 || prev.isbn13,
 					publicationYear: data.metadata.publicationYear ? String(data.metadata.publicationYear) : prev.publicationYear,
 					pageCount: data.metadata.pageCount ? String(data.metadata.pageCount) : prev.pageCount,
 					publisher: data.metadata.publisher || prev.publisher,
+					workQuotesUrl: data.metadata.workQuotesUrl || "", // Cache work/quotes URL to avoid redundant fetch in scrape API
+					coverImageUrl: data.metadata.coverImageUrl || "", // Cache cover URL from JSON-LD extraction
 				}));
 
 				// Store any warnings from the API
@@ -389,15 +394,17 @@ export default function CrawlerPage() {
 				body: JSON.stringify({
 					sessionId: sessionData.sessionId,
 					goodreadsLink: crawlerForm.goodreadsLink,
+					workQuotesUrl: crawlerForm.workQuotesUrl || null, // Pass cached URL to avoid redundant fetch
 					bookData: {
 						bookTitle: crawlerForm.bookTitle,
 						author: crawlerForm.author,
-						isbn: crawlerForm.isbn13 || crawlerForm.isbn, // Prefer ISBN-13
+						isbn: crawlerForm.isbn || null, // ISBN-10 only
 						isbn13: crawlerForm.isbn13,
+						asin: crawlerForm.asin || null,
 						publicationYear: crawlerForm.publicationYear ? parseInt(crawlerForm.publicationYear) : null,
 						pageCount: crawlerForm.pageCount ? parseInt(crawlerForm.pageCount) : null,
 						publisher: crawlerForm.publisher || null,
-						coverImageUrl: uploadedCoverUrl,
+						coverImageUrl: uploadedCoverUrl || crawlerForm.coverImageUrl, // Manual upload or metadata cover
 						options: crawlerForm.options,
 					},
 				}),
@@ -418,10 +425,13 @@ export default function CrawlerPage() {
 				author: "",
 				isbn: "",
 				isbn13: "",
+				asin: "",
 				publicationYear: "",
 				pageCount: "",
 				publisher: "",
 				goodreadsLink: "",
+				workQuotesUrl: "",
+				coverImageUrl: "",
 				coverImage: null,
 				options: {
 					overrideData: true,
@@ -554,6 +564,36 @@ export default function CrawlerPage() {
 								</div>
 							)}
 
+							{/* Goodreads Link - First field for auto-fetching */}
+							<div>
+								<label htmlFor='goodreadsLink' className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+									Goodreads URL * (Auto-fetches book info)
+								</label>
+								<input
+									type='url'
+									id='goodreadsLink'
+									required
+									value={crawlerForm.goodreadsLink}
+									onChange={(e) => handleGoodreadsUrlChange(e.target.value)}
+									className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:border-blue-500 text-gray-900 dark:text-white ${
+										crawlerForm.goodreadsLink && !/^https:\/\/www\.goodreads\.com\/(work\/quotes|book\/show)\/\d+/.test(crawlerForm.goodreadsLink)
+											? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20 focus:ring-red-500"
+											: "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-blue-500"
+									}`}
+									placeholder='https://www.goodreads.com/book/show/123456'
+									disabled={crawlerLoading || fetchingMetadata}
+								/>
+								{crawlerForm.goodreadsLink && !/^https:\/\/www\.goodreads\.com\/(work\/quotes|book\/show)\/\d+/.test(crawlerForm.goodreadsLink) ? (
+									<p className='text-xs text-red-600 dark:text-red-400 mt-1'>
+										❌ Invalid format. Use book/show or work/quotes URL
+									</p>
+								) : (
+									<p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+										Accepts /book/show/ (recommended) or /work/quotes/ URLs
+									</p>
+								)}
+							</div>
+
 							<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
 								{/* Book Title */}
 								<div>
@@ -624,6 +664,22 @@ export default function CrawlerPage() {
 									/>
 								</div>
 
+								{/* ASIN */}
+								<div>
+									<label htmlFor='asin' className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+										ASIN
+									</label>
+									<input
+										type='text'
+										id='asin'
+										value={crawlerForm.asin}
+										onChange={(e) => handleCrawlerFormChange("asin", e.target.value)}
+										className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+										placeholder='Amazon ASIN (optional)'
+										disabled={crawlerLoading}
+									/>
+								</div>
+
 								{/* Publication Year */}
 								<div>
 									<label htmlFor='publicationYear' className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
@@ -643,6 +699,23 @@ export default function CrawlerPage() {
 									/>
 								</div>
 
+								{/* Publisher */}
+								<div>
+									<label htmlFor='publisher' className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+										Publisher
+									</label>
+									<input
+										type='text'
+										id='publisher'
+										value={crawlerForm.publisher}
+										onChange={(e) => handleCrawlerFormChange("publisher", e.target.value)}
+										className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+										placeholder='Publisher name (optional)'
+										disabled={crawlerLoading || fetchingMetadata}
+										readOnly={fetchingMetadata}
+									/>
+								</div>
+
 								{/* Page Count */}
 								<div>
 									<label htmlFor='pageCount' className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
@@ -656,23 +729,6 @@ export default function CrawlerPage() {
 										className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
 										placeholder='e.g., 279'
 										min='1'
-										disabled={crawlerLoading || fetchingMetadata}
-										readOnly={fetchingMetadata}
-									/>
-								</div>
-
-								{/* Publisher */}
-								<div className='md:col-span-2'>
-									<label htmlFor='publisher' className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-										Publisher
-									</label>
-									<input
-										type='text'
-										id='publisher'
-										value={crawlerForm.publisher}
-										onChange={(e) => handleCrawlerFormChange("publisher", e.target.value)}
-										className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-600 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
-										placeholder='Publisher name (optional)'
 										disabled={crawlerLoading || fetchingMetadata}
 										readOnly={fetchingMetadata}
 									/>
@@ -699,36 +755,6 @@ export default function CrawlerPage() {
 								) : (
 									<p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
 										Upload a book cover image (optional). Will be used if Goodreads cover is not available.
-									</p>
-								)}
-							</div>
-
-							{/* Goodreads Link */}
-							<div>
-								<label htmlFor='goodreadsLink' className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-									Goodreads Work Quotes URL * (Auto-fetches book info)
-								</label>
-								<input
-									type='url'
-									id='goodreadsLink'
-									required
-									value={crawlerForm.goodreadsLink}
-									onChange={(e) => handleGoodreadsUrlChange(e.target.value)}
-									className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:border-blue-500 text-gray-900 dark:text-white ${
-										crawlerForm.goodreadsLink && !/^https:\/\/www\.goodreads\.com\/work\/quotes\/\d+/.test(crawlerForm.goodreadsLink)
-											? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20 focus:ring-red-500"
-											: "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-blue-500"
-									}`}
-									placeholder='https://www.goodreads.com/work/quotes/123456'
-									disabled={crawlerLoading || fetchingMetadata}
-								/>
-								{crawlerForm.goodreadsLink && !/^https:\/\/www\.goodreads\.com\/work\/quotes\/\d+/.test(crawlerForm.goodreadsLink) ? (
-									<p className='text-xs text-red-600 dark:text-red-400 mt-1'>
-										❌ Invalid format. Must start with: https://www.goodreads.com/work/quotes/
-									</p>
-								) : (
-									<p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-										⚠️ Only work/quotes URLs are accepted. Format: https://www.goodreads.com/work/quotes/[id]
 									</p>
 								)}
 							</div>
