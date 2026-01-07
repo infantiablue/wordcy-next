@@ -64,6 +64,7 @@ export default function BooksPage() {
         .from('user_saves')
         .select(`
           quote_id,
+          created_at,
           quotes (
             id,
             book_id,
@@ -84,28 +85,34 @@ export default function BooksPage() {
         return
       }
 
-      // Aggregate quotes by book
+      // Aggregate quotes by book and track latest update time
       const bookMap = new Map()
       saves.forEach(save => {
         const book = save.quotes?.books
         if (!book) return
 
+        const saveTime = save.created_at
+
         if (bookMap.has(book.id)) {
-          bookMap.get(book.id).quoteCount++
+          const existing = bookMap.get(book.id)
+          existing.quoteCount++
+          if (saveTime > existing.lastUpdated) {
+            existing.lastUpdated = saveTime
+          }
         } else {
           bookMap.set(book.id, {
             ...book,
-            quoteCount: 1
+            quoteCount: 1,
+            lastUpdated: saveTime
           })
         }
       })
 
-      // Convert to array and sort by quote count (descending) then by title
+      // Convert to array and sort by most recently updated, then by title
       const booksWithQuoteCounts = Array.from(bookMap.values())
       booksWithQuoteCounts.sort((a, b) => {
-        if (b.quoteCount !== a.quoteCount) {
-          return b.quoteCount - a.quoteCount
-        }
+        const timeCompare = b.lastUpdated.localeCompare(a.lastUpdated)
+        if (timeCompare !== 0) return timeCompare
         return a.title.localeCompare(b.title)
       })
 

@@ -101,7 +101,7 @@ export default function CrawlerPage() {
 			setStatusMessageIndex((i) => (i + 1) % STATUS_MESSAGES.length);
 		}, 3000);
 		return () => clearInterval(interval);
-	}, [crawlerLoading, STATUS_MESSAGES.length]);
+	}, [crawlerLoading]);
 
 	// Handle sessions limit change
 	const handleSessionsLimitChange = (newLimit) => {
