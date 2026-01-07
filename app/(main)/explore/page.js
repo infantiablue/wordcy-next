@@ -7,6 +7,10 @@ import { OptimizedMasonry } from "@/components/optimized-masonry";
 import { devError } from "@/lib/utils";
 import { useEffect, useState, useRef, useCallback } from "react";
 
+// Cooldown durations (in seconds) to prevent API flooding
+const SHUFFLE_COOLDOWN_SUCCESS = 15;
+const SHUFFLE_COOLDOWN_ERROR = 5;
+
 export default function ExplorePage() {
 	const { user, supabase } = useAuth();
 
@@ -21,6 +25,7 @@ export default function ExplorePage() {
 	// Random quotes section
 	const [randomQuotes, setRandomQuotes] = useState([]);
 	const [randomLoading, setRandomLoading] = useState(true);
+	const [shuffleCooldown, setShuffleCooldown] = useState(0);
 
 	// Search section
 	const [searchResults, setSearchResults] = useState([]);
@@ -83,6 +88,14 @@ export default function ExplorePage() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [exploreQuotesCount]);
 
+	// Countdown timer for shuffle cooldown
+	useEffect(() => {
+		if (shuffleCooldown > 0) {
+			const timer = setTimeout(() => setShuffleCooldown(shuffleCooldown - 1), 1000);
+			return () => clearTimeout(timer);
+		}
+	}, [shuffleCooldown]);
+
 	// Handle search with debounce
 	useEffect(() => {
 		if (activeTab !== "search") return;
@@ -133,9 +146,11 @@ export default function ExplorePage() {
 			const data = await response.json();
 			if (response.ok) {
 				setRandomQuotes(data.quotes || []);
+				setShuffleCooldown(SHUFFLE_COOLDOWN_SUCCESS);
 			}
 		} catch (error) {
 			devError("Error loading random quotes:", error);
+			setShuffleCooldown(SHUFFLE_COOLDOWN_ERROR);
 		} finally {
 			setRandomLoading(false);
 		}
@@ -305,8 +320,8 @@ export default function ExplorePage() {
 								</p>
 								<button
 									onClick={loadRandomQuotes}
-									disabled={randomLoading}
-									className="text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 text-sm flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+									disabled={randomLoading || shuffleCooldown > 0}
+									className="text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 text-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
 								>
 									<svg className={`w-4 h-4 ${randomLoading ? "animate-spin" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
 										<path
@@ -316,7 +331,7 @@ export default function ExplorePage() {
 											d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
 										/>
 									</svg>
-									{randomLoading ? "Shuffling..." : "Shuffle"}
+									{randomLoading ? "Shuffling..." : shuffleCooldown > 0 ? `Wait ${shuffleCooldown}s` : "Shuffle"}
 								</button>
 							</div>
 

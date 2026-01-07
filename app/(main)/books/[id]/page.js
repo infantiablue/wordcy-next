@@ -6,7 +6,11 @@ import { useToast } from '@/hooks/useToast'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { getBookCoverUrl } from '@/lib/utils'
+import { getBookCoverUrl, getWordCount, devError } from '@/lib/utils'
+import { LikeButton } from '@/components/like-button'
+import { SaveButton } from '@/components/save-button'
+import ShareButton from '@/components/share-button'
+import { useFetchUserLikes } from '@/hooks/useFetchUserLikes'
 
 export default function BookDetailPage() {
   const { user, supabase } = useAuth()
@@ -25,6 +29,9 @@ export default function BookDetailPage() {
   })
   const [deleteConfirm, setDeleteConfirm] = useState(null)
 
+  // Track user's liked quotes using shared hook
+  const { userLikedQuoteIds } = useFetchUserLikes(user, supabase)
+
   useEffect(() => {
     if (user && supabase && bookId) {
       fetchBookAndQuotes()
@@ -42,7 +49,7 @@ export default function BookDetailPage() {
         .single()
 
       if (bookError) {
-        console.error('Error fetching book:', bookError)
+        devError('Error fetching book:', bookError)
         return
       }
 
@@ -63,13 +70,15 @@ export default function BookDetailPage() {
             source,
             user_id,
             book_id,
-            created_at
+            created_at,
+            like_count,
+            save_count
           )
         `)
         .eq('user_id', user.id)
 
       if (savesError) {
-        console.error('Error fetching quotes:', savesError)
+        devError('Error fetching quotes:', savesError)
         return
       }
 
@@ -87,7 +96,7 @@ export default function BookDetailPage() {
 
       setQuotes(quotesData)
     } catch (error) {
-      console.error('Error fetching data:', error)
+      devError('Error fetching data:', error)
     } finally {
       setLoading(false)
     }
@@ -117,7 +126,7 @@ export default function BookDetailPage() {
         .eq('user_id', user.id)
 
       if (error) {
-        console.error('Error updating quote:', error)
+        devError('Error updating quote:', error)
         showError('Failed to update quote')
         return
       }
@@ -126,7 +135,7 @@ export default function BookDetailPage() {
       showSuccess('Quote updated successfully!')
       fetchBookAndQuotes()
     } catch (error) {
-      console.error('Error updating quote:', error)
+      devError('Error updating quote:', error)
       showError('Failed to update quote')
     }
   }
@@ -145,7 +154,7 @@ export default function BookDetailPage() {
         .eq('user_id', user.id)
 
       if (error) {
-        console.error('Error deleting quote:', error)
+        devError('Error deleting quote:', error)
         showError('Failed to delete quote')
         return
       }
@@ -154,7 +163,7 @@ export default function BookDetailPage() {
       showSuccess('Quote deleted successfully!')
       fetchBookAndQuotes()
     } catch (error) {
-      console.error('Error deleting quote:', error)
+      devError('Error deleting quote:', error)
       showError('Failed to delete quote')
     }
   }
@@ -259,11 +268,6 @@ export default function BookDetailPage() {
                   <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 px-3 py-1 rounded-full">
                     {quotes.length} {quotes.length === 1 ? 'quote' : 'quotes'}
                   </div>
-                  {book.isbn && (
-                    <div className="bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-3 py-1 rounded-full">
-                      ISBN: {book.isbn}
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -346,52 +350,77 @@ export default function BookDetailPage() {
                           &ldquo;{quote.content}&rdquo;
                         </blockquote>
                         
-                        <div className="flex items-center justify-between border-t border-gray-200 dark:border-gray-600 pt-4">
-                          <div className="flex items-center space-x-4">
-                            {quote.page_number && (
-                              <span className="text-sm text-gray-600 dark:text-gray-400">
-                                Page {quote.page_number}
-                              </span>
-                            )}
-                            
-                            <div className="flex items-center space-x-1">
-                              {quote.is_public ? (
-                                <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                                  <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
-                                  <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd"/>
-                                </svg>
-                              ) : (
-                                <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                                  <path fillRule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473A10.014 10.014 0 0019.542 10C18.268 5.943 14.478 3 10 3a9.958 9.958 0 00-4.512 1.074l-1.78-1.781zm4.261 4.26l1.514 1.515a2.003 2.003 0 012.45 2.45l1.514 1.514a4 4 0 00-5.478-5.478z" clipRule="evenodd"/>
-                                  <path d="M12.454 16.697L9.75 13.992a4 4 0 01-3.742-3.741L2.335 6.578A9.98 9.98 0 00.458 10c1.274 4.057 5.065 7 9.542 7 .847 0 1.669-.105 2.454-.303z"/>
-                                </svg>
+                        {/* Metadata Footer */}
+                        <div className="border-t border-gray-100 dark:border-gray-700 pt-3 mt-4">
+                          <div className="flex items-center justify-between">
+                            {/* Left: Like + Save + Share + Edit/Delete */}
+                            <div className="flex items-center gap-3">
+                              <LikeButton
+                                quoteId={quote.id}
+                                initialCount={quote.like_count || 0}
+                                initialLiked={userLikedQuoteIds.has(quote.id)}
+                                size="sm"
+                              />
+                              <SaveButton
+                                quoteId={quote.id}
+                                initialCount={quote.save_count || 0}
+                                initialSaved={true}
+                                size="sm"
+                                onUnsave={(quoteId) => setQuotes(prev => prev.filter(q => q.id !== quoteId))}
+                              />
+                              <ShareButton
+                                quote={quote}
+                                book={book}
+                                quoteId={quote.is_public ? quote.id : null}
+                                size="sm"
+                              />
+                              {quote.canEdit && (
+                                <>
+                                  <button
+                                    onClick={() => handleEdit(quote)}
+                                    className="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-amber-100 dark:hover:bg-amber-900/30 group transition-colors cursor-pointer"
+                                    title="Edit quote"
+                                  >
+                                    <svg className="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-amber-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                    </svg>
+                                  </button>
+                                  <button
+                                    onClick={() => setDeleteConfirm(quote.id)}
+                                    className="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-red-100 dark:hover:bg-red-900/30 group transition-colors cursor-pointer"
+                                    title="Delete quote"
+                                  >
+                                    <svg className="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-red-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                  </button>
+                                </>
                               )}
-                              <span className="text-xs text-gray-500 dark:text-gray-500">
-                                {quote.is_public ? 'Public' : 'Private'}
+                            </div>
+                            {/* Right: Word count, page, visibility */}
+                            <div className="flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
+                              <span>{getWordCount(quote.content)}w</span>
+                              {quote.page_number && (
+                                <>
+                                  <span className="text-gray-300 dark:text-gray-600">•</span>
+                                  <span>p.{quote.page_number}</span>
+                                </>
+                              )}
+                              <span className={`ml-1 ${quote.is_public ? 'text-green-500' : 'text-gray-400'}`} title={quote.is_public ? 'Public' : 'Private'}>
+                                {quote.is_public ? (
+                                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+                                    <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd"/>
+                                  </svg>
+                                ) : (
+                                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473A10.014 10.014 0 0019.542 10C18.268 5.943 14.478 3 10 3a9.958 9.958 0 00-4.512 1.074l-1.78-1.781zm4.261 4.26l1.514 1.515a2.003 2.003 0 012.45 2.45l1.514 1.514a4 4 0 00-5.478-5.478z" clipRule="evenodd"/>
+                                    <path d="M12.454 16.697L9.75 13.992a4 4 0 01-3.742-3.741L2.335 6.578A9.98 9.98 0 00.458 10c1.274 4.057 5.065 7 9.542 7 .847 0 1.669-.105 2.454-.303z"/>
+                                  </svg>
+                                )}
                               </span>
                             </div>
                           </div>
-
-                          {quote.canEdit ? (
-                            <div className="flex space-x-2">
-                              <button
-                                onClick={() => handleEdit(quote)}
-                                className="px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-md hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors text-sm"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                onClick={() => setDeleteConfirm(quote.id)}
-                                className="px-3 py-1 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors text-sm"
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-gray-400 dark:text-gray-500 italic">
-                              Saved from Explore
-                            </span>
-                          )}
                         </div>
                       </>
                     )}

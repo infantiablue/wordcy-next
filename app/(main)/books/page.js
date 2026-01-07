@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
-import { getBookCoverUrl } from '@/lib/utils'
+import { getBookCoverUrl, devError } from '@/lib/utils'
 import Link from 'next/link'
 import Image from 'next/image'
 import MergeBookModal from '@/components/merge-book-modal'
@@ -80,7 +80,7 @@ export default function BooksPage() {
         .eq('user_id', user.id)
 
       if (error) {
-        console.error('Error fetching books:', error)
+        devError('Error fetching books:', error)
         return
       }
 
@@ -111,7 +111,7 @@ export default function BooksPage() {
 
       setBooksWithQuotes(booksWithQuoteCounts)
     } catch (error) {
-      console.error('Error fetching books:', error)
+      devError('Error fetching books:', error)
     } finally {
       setLoading(false)
     }
@@ -125,7 +125,7 @@ export default function BooksPage() {
       const data = await response.json()
       setDuplicateGroups(data.groups || [])
     } catch (error) {
-      console.error('Error fetching duplicates:', error)
+      devError('Error fetching duplicates:', error)
     }
   }
 
@@ -197,7 +197,7 @@ export default function BooksPage() {
       await fetchBooksWithQuotes()
       await fetchDuplicates()
     } catch (error) {
-      console.error('Merge error:', error)
+      devError('Merge error:', error)
       showError('Failed to merge books')
     } finally {
       setMerging(false)

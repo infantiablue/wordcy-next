@@ -165,6 +165,7 @@ export async function POST(request) {
             isbn_13: bookData.isbn13 || null,
             asin: bookData.asin || null,
             publication_year: bookData.publicationYear || null,
+            publisher: bookData.publisher || null,
             source_url: goodreadsLink
           })
           .select('id')

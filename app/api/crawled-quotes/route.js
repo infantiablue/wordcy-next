@@ -5,11 +5,12 @@ import { escapeSqlPattern } from '@/lib/utils'
 export const dynamic = 'force-dynamic'
 
 function cacheHeaders({ random }) {
-  // Random mode should be short-lived to allow rotation
-  const seconds = random ? 15 : 60
-  const smax = random ? 30 : 300
+  // Skip caching for random mode - client uses cache-busting param and cooldown
+  if (random) {
+    return { 'Cache-Control': 'no-store' }
+  }
   return {
-    'Cache-Control': `public, max-age=${seconds}, s-maxage=${smax}, stale-while-revalidate=300`,
+    'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=300',
   }
 }
 
@@ -112,8 +113,10 @@ export async function GET(request) {
         if (totalCount === 0) {
           finalQuotes = []
         } else {
-          // Fetch many more quotes to ensure we have enough unique books
+          // Fetch from a random offset to ensure different quotes each shuffle
           const poolSize = Math.min(limit * 20, totalCount, 200)
+          const maxOffset = Math.max(0, totalCount - poolSize)
+          const randomOffset = Math.floor(Math.random() * (maxOffset + 1))
 
           let poolQuery = supabase
             .from('quotes')
@@ -147,7 +150,7 @@ export async function GET(request) {
           }
 
           const { data: pool, error: poolError } = await poolQuery
-            .limit(poolSize)
+            .range(randomOffset, randomOffset + poolSize - 1)
 
           if (poolError) {
             console.error('Pool query error:', poolError)

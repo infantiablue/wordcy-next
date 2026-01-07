@@ -16,11 +16,13 @@ export function SaveButton({ quoteId, initialCount = 0, initialSaved = false, si
   const [saved, setSaved] = useState(initialSaved)
   const [count, setCount] = useState(initialCount)
   const [isAnimating, setIsAnimating] = useState(false)
-  const [checkComplete, setCheckComplete] = useState(false)
+  // Skip DB check if quote is known to be saved (initialSaved=true)
+  const [checkComplete, setCheckComplete] = useState(initialSaved)
 
-  // Check if already saved on mount (only when user is logged in)
+  // Check if already saved on mount (only when initialSaved is false/not provided)
   useEffect(() => {
-    if (!user || !supabase) return
+    // Skip DB query if quote is already known to be saved
+    if (initialSaved || !user || !supabase) return
 
     let cancelled = false
     supabase
@@ -37,7 +39,7 @@ export function SaveButton({ quoteId, initialCount = 0, initialSaved = false, si
       })
 
     return () => { cancelled = true }
-  }, [user, supabase, quoteId])
+  }, [user, supabase, quoteId, initialSaved])
 
   // Derive checking state: only show skeleton when user exists but check hasn't completed
   const checking = user && supabase && !checkComplete
