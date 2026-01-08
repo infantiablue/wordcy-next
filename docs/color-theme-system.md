@@ -37,7 +37,7 @@ This document defines the color theme system used throughout Wordcy. The design 
 | Main layout gradient | `from-gray-50 via-amber-50/30 to-orange-50/20` | `from-gray-900 via-gray-800 to-gray-900` |
 | Landing page gradient | `from-amber-50 via-yellow-50 to-orange-50` | `from-gray-900 via-gray-800 to-gray-900` |
 | Card background | `bg-white` or `bg-white/80` | `bg-gray-800` or `bg-gray-800/80` |
-| Quote card header | `from-amber-200 to-orange-100` | Same (decorative) |
+| Quote card header | `from-amber-200 to-orange-100` | `from-gray-700 to-gray-600` |
 
 ### Text Colors
 
@@ -130,7 +130,7 @@ className="bg-gradient-to-r from-amber-600 to-orange-600 shadow-amber-500/25"
 
 #### Card Header Gradient
 ```jsx
-className="bg-gradient-to-r from-amber-200 to-orange-100"
+className="bg-gradient-to-r from-amber-200 to-orange-100 dark:from-gray-700 dark:to-gray-600"
 ```
 
 #### Card Border Accent
@@ -140,7 +140,7 @@ className="border-l-4 border-amber-200 dark:border-amber-800"
 
 ### Default Book Cover (Fallback)
 ```jsx
-className="bg-gradient-to-br from-amber-300 via-amber-200 to-orange-100 text-gray-800"
+className="bg-gradient-to-br from-amber-300 via-amber-200 to-orange-100 dark:from-gray-600 dark:via-gray-500 dark:to-gray-600 text-gray-800 dark:text-gray-200"
 ```
 
 ### Loading States
@@ -222,7 +222,7 @@ When updating legacy colors, use this mapping:
 
 1. **Backgrounds**: Shift from warm tones to neutral grays (`gray-800`, `gray-900`)
 2. **Text**: Use amber-400 instead of amber-600 for better contrast
-3. **Gradients**: Keep decorative gradients (quote headers) the same in both modes
+3. **Gradients**: Quote card headers use `from-gray-700 to-gray-600` in dark mode for better visual consistency
 4. **Shadows**: Reduce shadow opacity or use darker variants
 5. **Borders**: Use `gray-700` instead of `gray-200`
 
@@ -307,8 +307,8 @@ Secondary Btn:  border-amber-600 text-amber-600
 Links:          text-amber-600 (light) / text-amber-400 (dark)
 Focus Ring:     focus:ring-amber-500
 Active State:   bg-amber-50 text-amber-700
-Quote Header:   from-amber-200 to-orange-100
-Book Fallback:  from-amber-300 via-amber-200 to-orange-100
+Quote Header:   from-amber-200 to-orange-100 (light) / from-gray-700 to-gray-600 (dark)
+Book Fallback:  from-amber-300 via-amber-200 to-orange-100 (light) / from-gray-600 via-gray-500 to-gray-600 (dark)
 Loading:        border-t-amber-600
 Stats:          amber-600, orange-600 (varied)
 ```

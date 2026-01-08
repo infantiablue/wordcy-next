@@ -8,18 +8,18 @@ import RandomQuote from '@/components/random-quote'
 
 // Skeleton loading component for form interactions
 const ButtonSkeleton = () => (
-  <div className="w-full bg-gray-200 rounded-lg h-12 animate-pulse"></div>
+  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-lg h-12 animate-pulse"></div>
 )
 
 const FormSkeleton = () => (
   <div className="space-y-4">
     <div>
-      <div className="h-4 bg-gray-200 rounded w-24 mb-2"></div>
-      <div className="h-12 bg-gray-200 rounded-lg"></div>
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24 mb-2"></div>
+      <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
     </div>
     <div>
-      <div className="h-4 bg-gray-200 rounded w-20 mb-2"></div>
-      <div className="h-12 bg-gray-200 rounded-lg"></div>
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20 mb-2"></div>
+      <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
     </div>
     <ButtonSkeleton />
   </div>
@@ -33,7 +33,7 @@ const SocialLoginButtons = ({ onSocialLogin, loading }) => (
       type="button"
       onClick={() => onSocialLogin('google')}
       disabled={loading}
-      className="w-full bg-white text-gray-900 py-3 px-6 rounded-lg font-medium hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 flex items-center justify-center space-x-3 border border-gray-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-md transform hover:scale-[1.01]"
+      className="w-full bg-white dark:bg-gray-700 text-gray-900 dark:text-white py-3 px-6 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all duration-200 flex items-center justify-center space-x-3 border border-gray-200 dark:border-gray-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-md transform hover:scale-[1.01]"
     >
       <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -49,7 +49,7 @@ const SocialLoginButtons = ({ onSocialLogin, loading }) => (
         type="button"
         onClick={() => onSocialLogin('twitter')}
         disabled={loading}
-        className="w-full bg-white text-gray-700 py-3 px-4 rounded-lg font-medium hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 flex items-center justify-center border border-gray-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-md transform hover:scale-[1.01]"
+        className="w-full bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 py-3 px-4 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all duration-200 flex items-center justify-center border border-gray-200 dark:border-gray-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-md transform hover:scale-[1.01]"
         aria-label="Sign in with Twitter"
       >
         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -61,7 +61,7 @@ const SocialLoginButtons = ({ onSocialLogin, loading }) => (
         type="button"
         onClick={() => onSocialLogin('instagram')}
         disabled={loading}
-        className="w-full bg-white text-gray-700 py-3 px-4 rounded-lg font-medium hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 flex items-center justify-center border border-gray-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-md transform hover:scale-[1.01]"
+        className="w-full bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 py-3 px-4 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all duration-200 flex items-center justify-center border border-gray-200 dark:border-gray-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-md transform hover:scale-[1.01]"
         aria-label="Sign in with Instagram"
       >
         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -76,7 +76,7 @@ const SocialLoginButtons = ({ onSocialLogin, loading }) => (
 const LoginForm = ({ onEmailLogin, email, setEmail, password, setPassword, loading }) => (
   <form onSubmit={onEmailLogin} className="space-y-4">
     <div>
-      <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+      <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
         Email address
       </label>
       <input
@@ -87,13 +87,13 @@ const LoginForm = ({ onEmailLogin, email, setEmail, password, setPassword, loadi
         required
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 hover:border-gray-300"
+        className="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 hover:border-gray-300 dark:hover:border-gray-500"
         placeholder="Enter your email"
       />
     </div>
 
     <div>
-      <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+      <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
         Password
       </label>
       <input
@@ -104,7 +104,7 @@ const LoginForm = ({ onEmailLogin, email, setEmail, password, setPassword, loadi
         required
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 hover:border-gray-300"
+        className="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 hover:border-gray-300 dark:hover:border-gray-500"
         placeholder="Enter your password"
       />
     </div>
@@ -112,7 +112,7 @@ const LoginForm = ({ onEmailLogin, email, setEmail, password, setPassword, loadi
     <button
       type="submit"
       disabled={loading}
-      className="w-full bg-amber-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:scale-[1.01]"
+      className="w-full bg-amber-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:scale-[1.01]"
     >
       {loading ? (
         <div className="flex items-center justify-center space-x-2">
@@ -183,10 +183,10 @@ export default function OptimizedLoginPage() {
 
   return (
     <div className="min-h-screen relative overflow-hidden">
-      {/* Paper/cream background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50">
+      {/* Background with dark mode support */}
+      <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
         {/* Enhanced pattern overlay */}
-        <div className="absolute inset-0 opacity-30">
+        <div className="absolute inset-0 opacity-30 dark:opacity-20">
           <div
             className="w-full h-full"
             style={{
@@ -203,9 +203,9 @@ export default function OptimizedLoginPage() {
 
         {/* Floating geometric shapes */}
         <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-1/4 left-1/4 w-32 h-32 bg-amber-200/20 rounded-full blur-xl"></div>
-          <div className="absolute bottom-1/4 right-1/4 w-48 h-48 bg-yellow-200/20 rounded-full blur-2xl"></div>
-          <div className="absolute top-3/4 left-1/3 w-24 h-24 bg-orange-200/20 rounded-full blur-lg"></div>
+          <div className="absolute top-1/4 left-1/4 w-32 h-32 bg-amber-200/20 dark:bg-amber-500/10 rounded-full blur-xl"></div>
+          <div className="absolute bottom-1/4 right-1/4 w-48 h-48 bg-yellow-200/20 dark:bg-amber-600/10 rounded-full blur-2xl"></div>
+          <div className="absolute top-3/4 left-1/3 w-24 h-24 bg-orange-200/20 dark:bg-orange-500/10 rounded-full blur-lg"></div>
         </div>
       </div>
 
@@ -214,20 +214,20 @@ export default function OptimizedLoginPage() {
         {/* Left Side - Welcome Message */}
         <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col justify-center">
           <div className="text-center lg:text-left px-2">
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-4 lg:mb-6 leading-tight">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white mb-4 lg:mb-6 leading-tight">
               Welcome back to Wordcy
             </h1>
-            <p className="text-lg md:text-xl text-gray-700 mb-6 md:mb-8 leading-relaxed">
+            <p className="text-lg md:text-xl text-gray-700 dark:text-gray-300 mb-6 md:mb-8 leading-relaxed">
               Continue your journey of collecting and sharing memorable quotes from your favorite books.
             </p>
 
             {/* Random Quote from different books */}
-            <RandomQuote variant="light" />
+            <RandomQuote />
 
             {/* Back to Home Link */}
             <Link
               href="/"
-              className="inline-flex items-center text-amber-700 hover:text-amber-800 transition-colors duration-200 text-sm md:text-base group"
+              className="inline-flex items-center text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 transition-colors duration-200 text-sm md:text-base group"
             >
               <svg className="w-4 h-4 mr-2 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -241,18 +241,18 @@ export default function OptimizedLoginPage() {
         <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col justify-center">
           <div className="max-w-md mx-auto w-full">
             {/* Login Card */}
-            <div className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl p-6 md:p-8 border border-white/20">
+            <div className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-2xl shadow-2xl p-6 md:p-8 border border-white/20 dark:border-gray-700">
               <div className="text-center mb-6 md:mb-8">
-                <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
+                <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-2">
                   Sign In
                 </h2>
-                <p className="text-gray-600">
+                <p className="text-gray-600 dark:text-gray-400">
                   Access your quote collection
                 </p>
               </div>
 
               {error && (
-                <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm mb-6 border border-red-200 animate-in slide-in-from-top-1 duration-300">
+                <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm mb-6 border border-red-200 dark:border-red-800 animate-in slide-in-from-top-1 duration-300">
                   {error}
                 </div>
               )}
@@ -273,10 +273,10 @@ export default function OptimizedLoginPage() {
               {/* Divider */}
               <div className="relative mb-6">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
+                  <div className="w-full border-t border-gray-200 dark:border-gray-600" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-3 bg-white text-gray-500">
+                  <span className="px-3 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
                     Or continue with email
                   </span>
                 </div>
@@ -284,7 +284,7 @@ export default function OptimizedLoginPage() {
 
               {/* Email Form with Suspense */}
               <Suspense fallback={<FormSkeleton />}>
-                <LoginForm 
+                <LoginForm
                   onEmailLogin={handleEmailLogin}
                   email={email}
                   setEmail={setEmail}
@@ -295,13 +295,13 @@ export default function OptimizedLoginPage() {
               </Suspense>
 
               {/* Sign Up Link */}
-              <div className="text-center text-sm mt-6 pt-6 border-t border-gray-200">
-                <span className="text-gray-600">
+              <div className="text-center text-sm mt-6 pt-6 border-t border-gray-200 dark:border-gray-600">
+                <span className="text-gray-600 dark:text-gray-400">
                   Don&apos;t have an account?{' '}
                 </span>
                 <Link
                   href="/auth/signup"
-                  className="font-medium text-amber-600 hover:text-amber-700 transition-colors duration-200 hover:underline"
+                  className="font-medium text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 transition-colors duration-200 hover:underline"
                 >
                   Sign up
                 </Link>
@@ -309,9 +309,9 @@ export default function OptimizedLoginPage() {
 
               {/* Additional CTAs */}
               <div className="text-center mt-4">
-                <Link 
-                  href="/explore" 
-                  className="text-xs text-gray-500 hover:text-gray-700 transition-colors duration-200"
+                <Link
+                  href="/explore"
+                  className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors duration-200"
                 >
                   Browse public quotes without signing in
                 </Link>

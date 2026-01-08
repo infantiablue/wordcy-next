@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { useFetchUserLikes } from "@/hooks/useFetchUserLikes";
@@ -286,6 +287,19 @@ export default function ExplorePage() {
 							Discover inspiring quotes from the most read books and save them to your personal collection
 						</p>
 					</div>
+
+					{/* Signup CTA for non-authenticated users */}
+					{!user && (
+						<div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4 mb-6 text-center">
+							<p className="text-amber-800 dark:text-amber-200">
+								Love what you&apos;re finding?{" "}
+								<Link href="/auth/signup" className="font-medium underline hover:text-amber-900 dark:hover:text-amber-100">
+									Create a free account
+								</Link>{" "}
+								to save your favorites.
+							</p>
+						</div>
+					)}
 
 					{/* Tab Bar */}
 					<div className="flex border-b border-gray-200 dark:border-gray-700 mb-6">

@@ -225,7 +225,7 @@ export const OptimizedMasonry = ({
               }}
             >
               {/* Book Cover Header - Fixed height to prevent layout shift */}
-              <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100 rounded-t-lg overflow-hidden">
+              <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100 dark:from-gray-700 dark:to-gray-600 rounded-t-lg overflow-hidden">
                 <div className="absolute bottom-0 left-4">
                   <OptimizedBookCover
                     src={bookData.thumbnail_url || bookData.cover_url}

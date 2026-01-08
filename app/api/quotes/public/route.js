@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
+import { shuffleArray } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 60
@@ -8,16 +9,6 @@ function cacheHeaders(seconds = 60, smax = 300) {
   return {
     'Cache-Control': `public, max-age=${seconds}, s-maxage=${smax}, stale-while-revalidate=600`,
   }
-}
-
-// Fisher-Yates shuffle for unbiased randomness
-function shuffleArray(array) {
-  const shuffled = [...array]
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
-  }
-  return shuffled
 }
 
 export async function GET(request) {

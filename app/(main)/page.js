@@ -4,22 +4,29 @@ import { unstable_cache } from 'next/cache'
 import { OptimizedBookCover } from '@/components/optimized-masonry'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import RandomQuote from '@/components/random-quote'
+import { shuffleArray } from '@/lib/utils'
+import { HeroQuotePreview } from '@/components/landing/hero-quote-preview'
+import { ZenModePreview } from '@/components/landing/zen-mode-preview'
+
+export const metadata = {
+  title: 'Wordcy - Your Personal Quote Sanctuary',
+  description: 'Save, organize, and rediscover your favorite book quotes. Immersive Zen Mode, smart duplicate detection, and beautiful typography.',
+  openGraph: {
+    title: 'Wordcy - Your Personal Quote Sanctuary',
+    description: 'Capture passages that move you. Never lose a great idea again.',
+  },
+}
 
 // CACHING STRATEGY:
 // - dynamic = 'force-dynamic': Required for fresh auth check on every request
-//   (prevents Vercel from caching stale session state)
 // - unstable_cache: Caches the quotes DATABASE QUERY for 1 hour to reduce DB load
-//   The random selection happens OUTSIDE the cache, so each page load shows different quotes
 export const dynamic = 'force-dynamic'
 
 // Cache the raw quotes data for 1 hour (3600 seconds)
-// Random selection happens in getPublicQuotes() which is NOT cached
 const getCachedQuotesData = unstable_cache(
   async () => {
     const supabase = createServiceClient()
 
-    // Fetch quotes with book and profile data
     const { data: quotes } = await supabase
       .from('quotes')
       .select(`
@@ -43,7 +50,6 @@ const getCachedQuotesData = unstable_cache(
 
     if (!quotes || quotes.length === 0) return { quotes: [], profiles: [] }
 
-    // Fetch all relevant profiles
     const userIds = [...new Set(quotes.map(q => q.user_id))]
     const { data: profiles } = await supabase
       .from('profiles')
@@ -53,14 +59,13 @@ const getCachedQuotesData = unstable_cache(
     return { quotes, profiles: profiles || [] }
   },
   ['landing-page-quotes'],
-  { revalidate: 3600 } // Cache for 1 hour
+  { revalidate: 3600 }
 )
 
-async function getPublicQuotes() {
-  const targetCount = 5
+async function getPublicQuotesForLanding(heroCount = 5, communityCount = 3) {
   const { quotes, profiles } = await getCachedQuotesData()
 
-  if (quotes.length === 0) return []
+  if (quotes.length === 0) return { heroQuotes: [], communityQuotes: [] }
 
   const profilesMap = new Map(profiles.map(p => [p.id, p]))
 
@@ -77,23 +82,19 @@ async function getPublicQuotes() {
   // Randomly select one quote from each book
   const selectedQuotes = []
   const bookIds = Array.from(quotesByBook.keys())
+  const totalNeeded = heroCount + communityCount
 
   // Shuffle book IDs for random selection
-  for (let i = bookIds.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[bookIds[i], bookIds[j]] = [bookIds[j], bookIds[i]]
-  }
+  const shuffledBookIds = shuffleArray(bookIds)
 
-  // Take up to targetCount quotes from different books
-  for (const bookId of bookIds) {
-    if (selectedQuotes.length >= targetCount) break
+  for (const bookId of shuffledBookIds) {
+    if (selectedQuotes.length >= totalNeeded) break
     const bookQuotes = quotesByBook.get(bookId)
-    // Randomly pick one quote from this book
     const randomQuote = bookQuotes[Math.floor(Math.random() * bookQuotes.length)]
     selectedQuotes.push(randomQuote)
   }
 
-  return selectedQuotes.map(q => ({
+  const formattedQuotes = selectedQuotes.map(q => ({
     id: q.id,
     content: q.content,
     author: q.books.author,
@@ -101,113 +102,291 @@ async function getPublicQuotes() {
     book_cover_url: q.books.cover_url || q.books.thumbnail_url,
     username: profilesMap.get(q.user_id)?.username || null,
   }))
+
+  return {
+    heroQuotes: formattedQuotes.slice(0, heroCount),
+    communityQuotes: formattedQuotes.slice(heroCount, heroCount + communityCount),
+  }
 }
 
+// Feature card data
+const features = [
+  {
+    icon: (
+      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+      </svg>
+    ),
+    title: 'Zen Mode',
+    description: 'Auto-play quotes with beautiful backgrounds and ambient music',
+  },
+  {
+    icon: (
+      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+      </svg>
+    ),
+    title: 'Smart Collections',
+    description: 'Tag, search, and rediscover quotes instantly',
+  },
+  {
+    icon: (
+      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+      </svg>
+    ),
+    title: 'No Duplicates',
+    description: 'AI detects similar quotes before you save them twice',
+  },
+  {
+    icon: (
+      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+      </svg>
+    ),
+    title: 'Public Profile',
+    description: 'Share your collection with a customizable public page',
+  },
+]
 
 export default async function Home() {
   // Server-side auth check and redirect
-  // IMPORTANT: Use getUser() not getSession() - getUser() validates the JWT
-  // getSession() only reads cookies without validation and can return stale data
   const supabase = await createServerSupabase()
   const { data: { user } } = await supabase.auth.getUser()
   if (user) {
     redirect('/dashboard')
   }
 
-  const sampleQuotes = await getPublicQuotes()
+  const { heroQuotes, communityQuotes } = await getPublicQuotesForLanding(5, 3)
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Wordcy",
+    "url": "https://wordcy.app",
+    "description": "Save and organize your favorite book quotes",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "https://wordcy.app/explore?search={search_term}",
+      "query-input": "required name=search_term"
+    }
+  }
 
   return (
-    <div className="min-h-screen relative overflow-hidden">
-      {/* Paper/cream background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50">
-        <div className="absolute inset-0 opacity-30">
-          <div
-            className="w-full h-full"
-            style={{
-              backgroundImage:
-                'radial-gradient(circle at 25% 25%, rgba(217, 119, 6, 0.15) 2px, transparent 2px), radial-gradient(circle at 75% 75%, rgba(245, 158, 11, 0.1) 1px, transparent 1px)',
-              backgroundSize: '50px 50px, 30px 30px',
-            }}
-          />
-        </div>
-      </div>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <div className="min-h-screen">
+      {/* Hero Section */}
+      <section className="py-16 md:py-24 px-4">
+        <div className="max-w-6xl mx-auto text-center">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 dark:text-white mb-6">
+            Your Personal{' '}
+            <span className="bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+              Quote Sanctuary
+            </span>
+          </h1>
+          <p className="text-lg md:text-xl text-gray-600 dark:text-gray-400 mb-8 max-w-2xl mx-auto">
+            Capture passages that move you. Never lose a great idea again.
+          </p>
 
-      <div className="relative z-10 min-h-screen flex flex-col lg:flex-row">
-        <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col">
-          <div className="mb-6 lg:mb-8">
-            <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 mb-4">Discover inspiring quotes</h1>
-            <p className="text-gray-700 text-sm md:text-base">Explore random quotes from our community&apos;s favorite books</p>
+          {/* CTAs */}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+            <Link
+              href="/auth/signup"
+              className="px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-xl font-semibold text-lg hover:from-amber-700 hover:to-orange-700 transition-all shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105"
+            >
+              Get Started Free
+            </Link>
+            <Link
+              href="/zen"
+              className="px-8 py-4 border-2 border-amber-600 text-amber-700 dark:text-amber-400 rounded-xl font-semibold text-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all"
+            >
+              Try Zen Mode
+            </Link>
           </div>
 
-          <div className="flex-1 max-h-96 lg:max-h-none overflow-y-auto lg:overflow-visible">
-            {sampleQuotes.length === 0 ? (
-              <div className="text-center py-8 md:py-12">
-                <div className="bg-white/90 backdrop-blur-sm rounded-lg p-4 md:p-8">
-                  <svg className="w-12 h-12 md:w-16 md:h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10m0 0V6a2 2 0 00-2-2H9a2 2 0 00-2 2v2m10 0v10a2 2 0 01-2 2H9a2 2 0 01-2-2V8m0 0V6a2 2 0 012-2h10a2 2 0 012 2v2" />
-                  </svg>
-                  <h3 className="text-base md:text-lg font-semibold text-gray-900 mb-2">No public quotes yet</h3>
-                  <p className="text-sm md:text-base text-gray-600 mb-4">Be the first to share your favorite book quotes!</p>
-                  <Link href="/auth/login" className="inline-block px-4 md:px-6 py-2 bg-blue-600 text-white text-sm md:text-base rounded-lg hover:bg-blue-700 transition-colors">
-                    Start sharing quotes
-                  </Link>
+          {/* Hero Quote Preview */}
+          {heroQuotes.length > 0 && (
+            <div className="max-w-2xl mx-auto">
+              <HeroQuotePreview quotes={heroQuotes} />
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Feature Cards Section */}
+      <section className="py-16 px-4">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white text-center mb-12">
+            Why Readers Love Wordcy
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {features.map((feature, index) => (
+              <div
+                key={index}
+                className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 border border-gray-100 dark:border-gray-700"
+              >
+                <div className="w-14 h-14 bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 rounded-xl flex items-center justify-center text-amber-600 dark:text-amber-400 mb-4">
+                  {feature.icon}
                 </div>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                  {feature.title}
+                </h3>
+                <p className="text-gray-600 dark:text-gray-400 text-sm">
+                  {feature.description}
+                </p>
               </div>
-            ) : (
-              <div className="space-y-3 md:space-y-4">
-                {sampleQuotes.map((quote) => (
-                  <div key={quote.id} className="bg-white/90 backdrop-blur-sm rounded-lg p-3 md:p-4 shadow-sm hover:bg-white/95 transition-all duration-200">
-                    <div className="flex items-start space-x-2 md:space-x-3">
-                      <div className="flex-shrink-0">
-                        <OptimizedBookCover src={quote.book_cover_url} alt={quote.book_title} title={quote.book_title} author={quote.author} width={60} height={90} />
-                      </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Zen Mode Showcase Section */}
+      <section className="py-16 px-4">
+        <div className="max-w-6xl mx-auto">
+          <div className="bg-gray-900 rounded-3xl overflow-hidden shadow-2xl">
+            <div className="grid md:grid-cols-2 gap-0">
+              {/* Left: Live Zen Mode Preview */}
+              <div className="relative aspect-video md:aspect-auto md:min-h-[400px]">
+                <ZenModePreview quotes={heroQuotes} />
+              </div>
+
+              {/* Right: Description */}
+              <div className="p-8 md:p-12 flex flex-col justify-center">
+                <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">
+                  Experience Zen Mode
+                </h2>
+                <p className="text-gray-300 mb-6">
+                  Lose yourself in quotes with our distraction-free, immersive reader.
+                </p>
+                <ul className="space-y-3 mb-8">
+                  {[
+                    'Auto-play with configurable intervals',
+                    'Beautiful gradient & photo backgrounds',
+                    'Ambient audio for focus',
+                    'Keyboard shortcuts for power users',
+                  ].map((item, index) => (
+                    <li key={index} className="flex items-center text-gray-300">
+                      <svg className="w-5 h-5 text-amber-500 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                      </svg>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/zen"
+                  className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-xl font-semibold hover:from-amber-700 hover:to-orange-700 transition-all shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 w-fit"
+                >
+                  Enter Zen Mode
+                  <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Community Quotes Section */}
+      <section className="py-16 px-4">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white text-center mb-4">
+            See What Others Are Saving
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400 text-center mb-12 max-w-2xl mx-auto">
+            Join thousands of readers sharing their favorite passages
+          </p>
+
+          {communityQuotes.length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                {communityQuotes.map((quote) => (
+                  <div
+                    key={quote.id}
+                    className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-100 dark:border-gray-700"
+                  >
+                    <div className="flex items-start gap-4 mb-4">
+                      <OptimizedBookCover
+                        src={quote.book_cover_url}
+                        alt={quote.book_title}
+                        title={quote.book_title}
+                        author={quote.author}
+                        width={60}
+                        height={90}
+                      />
                       <div className="flex-1 min-w-0">
-                        <blockquote className="text-gray-800 text-xs md:text-sm italic mb-2 line-clamp-3">&ldquo;{quote.content}&rdquo;</blockquote>
-                        <div className="text-xs text-gray-600">
-                          <div className="font-medium">{quote.author}</div>
-                          <div className="truncate">{quote.book_title}</div>
-                          {quote.username && (
-                            <Link href={`/u/${quote.username}`} className="text-blue-600 hover:text-blue-700 hover:underline transition-colors duration-200">
-                              by @{quote.username}
-                            </Link>
-                          )}
-                        </div>
-                        <div className="flex items-center justify-between mt-2">
-                          <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">Book Quote</span>
-                          <span className="text-gray-300">•</span>
-                        </div>
+                        <h4 className="font-medium text-gray-900 dark:text-white text-sm truncate">
+                          {quote.book_title}
+                        </h4>
+                        <p className="text-gray-500 dark:text-gray-400 text-xs">
+                          {quote.author}
+                        </p>
                       </div>
                     </div>
+                    <blockquote className="text-gray-700 dark:text-gray-300 text-sm italic line-clamp-4">
+                      &ldquo;{quote.content}&rdquo;
+                    </blockquote>
+                    {quote.username && (
+                      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                        Saved by{' '}
+                        <Link href={`/u/${quote.username}`} className="text-amber-600 dark:text-amber-400 hover:underline">
+                          @{quote.username}
+                        </Link>
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
-            )}
-          </div>
+              <div className="text-center">
+                <Link
+                  href="/explore"
+                  className="inline-flex items-center text-amber-600 dark:text-amber-400 font-medium hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
+                >
+                  Explore More Quotes
+                  <svg className="w-5 h-5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
+                </Link>
+              </div>
+            </>
+          ) : (
+            <div className="text-center py-12">
+              <p className="text-gray-500 dark:text-gray-400">
+                Be the first to share your favorite quotes!
+              </p>
+            </div>
+          )}
         </div>
+      </section>
 
-        <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col justify-center min-h-96 lg:min-h-screen">
-          <div className="text-center lg:text-left px-2">
-            <RandomQuote variant="light" />
-          </div>
-          <div className="text-center px-4">
-            <h2 className="text-xl md:text-2xl font-bold text-gray-900 mb-3 md:mb-4">Save memorable quotes</h2>
-            <p className="text-gray-700 mb-6 md:mb-8 text-sm md:text-base">and discover inspiring ones from your favorite books</p>
-            <div className="max-w-xs md:max-w-sm mx-auto">
-              <Link href="/auth/login" className="w-full bg-amber-600 text-white py-3 md:py-4 px-6 md:px-8 rounded-lg font-semibold hover:bg-amber-700 transition-all flex items-center justify-center space-x-2 text-base md:text-lg shadow-lg hover:shadow-xl transform hover:scale-105 duration-200">
-                <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
-                </svg>
-                <span>Sign In</span>
-              </Link>
-            </div>
-            <div className="mt-6 pt-6 border-t border-amber-200">
-              <Link href="/explore" className="text-amber-700 hover:text-amber-800 text-sm transition-colors duration-200 underline">
-                Explore public quotes without signing in →
-              </Link>
-            </div>
+      {/* Final CTA Section */}
+      <section className="py-16 px-4 mb-8">
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-gray-800 dark:to-gray-800 rounded-3xl p-8 md:p-12 text-center border border-amber-100 dark:border-gray-700">
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-4">
+              Start Your Quote Collection Today
+            </h2>
+            <p className="text-gray-600 dark:text-gray-400 mb-8 max-w-xl mx-auto">
+              Join readers who save and share their favorite quotes. Free forever.
+            </p>
+            <Link
+              href="/auth/signup"
+              className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-xl font-semibold text-lg hover:from-amber-700 hover:to-orange-700 transition-all shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105"
+            >
+              Create Free Account
+              <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </Link>
           </div>
         </div>
-      </div>
+      </section>
     </div>
+    </>
   )
 }

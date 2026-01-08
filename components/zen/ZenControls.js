@@ -139,9 +139,9 @@ export default function ZenControls({
 			{/* Left controls - Navigation & Audio */}
 			<div className='flex items-center gap-2 md:gap-3'>
 				<Link
-					href='/dashboard'
+					href='/'
 					className='p-3 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white transition-all duration-200'
-					title='Back to Dashboard'
+					title='Back to Home'
 				>
 					<ArrowLeftIcon />
 				</Link>

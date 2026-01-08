@@ -84,6 +84,20 @@ export default function RootLayout({ children }) {
 				<link rel='manifest' href='/manifest.json' />
 			</head>
 			<body className={`${inter.className} ${inter.variable} font-sans antialiased transition-theme`}>
+				<script
+					type="application/ld+json"
+					dangerouslySetInnerHTML={{
+						__html: JSON.stringify({
+							"@context": "https://schema.org",
+							"@type": "Organization",
+							"name": "Wordcy",
+							"url": "https://wordcy.com",
+							"logo": "https://wordcy.com/icon.svg",
+							"description": "Save, organize, and rediscover your favorite book quotes.",
+							"sameAs": ["https://twitter.com/wordcyapp"]
+						})
+					}}
+				/>
 				<ThemeProvider>
 					<AuthProvider>
 						<ToastProvider>

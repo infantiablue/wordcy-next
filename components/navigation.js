@@ -88,7 +88,7 @@ export default function Navigation() {
 
 	if (!user) {
 		return (
-			<nav className='sticky top-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-b border-slate-200/50 dark:border-gray-700/50 transition-theme'>
+			<nav className='sticky top-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-b border-gray-200/50 dark:border-gray-700/50 transition-theme'>
 				<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
 					<div className='flex justify-between items-center h-16'>
 						<div className='flex items-center'>
@@ -124,6 +124,16 @@ export default function Navigation() {
 							</Link>
 
 							<Link
+								href='/zen'
+								className='text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 text-sm font-medium transition-colors duration-200 flex items-center space-x-2'
+							>
+								<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' />
+								</svg>
+								<span>Zen Mode</span>
+							</Link>
+
+							<Link
 								href='/auth/login'
 								className='bg-gradient-to-r from-amber-600 to-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:from-amber-700 hover:to-orange-700 transition-all duration-200 shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105'
 							>
@@ -139,7 +149,7 @@ export default function Navigation() {
 	}
 
 	return (
-		<nav className='sticky top-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-b border-slate-200/50 dark:border-gray-700/50 transition-theme'>
+		<nav className='sticky top-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-b border-gray-200/50 dark:border-gray-700/50 transition-theme'>
 			<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
 				<div className='flex justify-between items-center h-16'>
 					{/* Logo */}
@@ -253,9 +263,9 @@ export default function Navigation() {
 								role='menu'
 								aria-labelledby='user-menu-button'
 								tabIndex={-1}
-								className='absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-slate-200 dark:border-gray-700 py-2 z-50 backdrop-blur-xl transition-theme'
+								className='absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 py-2 z-50 backdrop-blur-xl transition-theme'
 							>
-									<div className='px-4 py-3 border-b border-slate-200 dark:border-gray-700'>
+									<div className='px-4 py-3 border-b border-gray-200 dark:border-gray-700'>
 										<p className='text-sm font-medium text-slate-900 dark:text-slate-100 truncate'>{user.email}</p>
 										<p className='text-xs text-slate-500 dark:text-slate-400'>Signed in</p>
 									</div>
@@ -340,7 +350,7 @@ export default function Navigation() {
 
 				{/* Mobile Navigation */}
 				{isMobileMenuOpen && (
-					<div id='mobile-menu' className='lg:hidden border-t border-slate-200 dark:border-gray-700 py-4'>
+					<div id='mobile-menu' className='lg:hidden border-t border-gray-200 dark:border-gray-700 py-4'>
 						<div className='space-y-2'>
 							{navItems.map((item) => (
 								<Link

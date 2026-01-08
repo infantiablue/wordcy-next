@@ -248,7 +248,7 @@ export default async function PublicProfilePage({ params, searchParams }) {
                 >
                   {/* Book Cover Header */}
                   {quote.books?.thumbnail_url ? (
-                    <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100">
+                    <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100 dark:from-gray-700 dark:to-gray-600">
                       <div className="absolute bottom-0 left-4">
                         {isSupabaseImage(quote.books.thumbnail_url) ? (
                           <Image
@@ -269,9 +269,9 @@ export default async function PublicProfilePage({ params, searchParams }) {
                       </div>
                     </div>
                   ) : (
-                    <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100">
+                    <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100 dark:from-gray-700 dark:to-gray-600">
                       <div className="absolute bottom-0 left-4">
-                        <div className="w-20 h-30 bg-gradient-to-br from-amber-300 via-amber-200 to-orange-100 text-gray-800 rounded-lg shadow-lg flex items-center justify-center text-xs font-bold" style={{ width: '80px', height: '120px' }}>
+                        <div className="w-20 h-30 bg-gradient-to-br from-amber-300 via-amber-200 to-orange-100 dark:from-gray-600 dark:via-gray-500 dark:to-gray-600 text-gray-800 dark:text-gray-200 rounded-lg shadow-lg flex items-center justify-center text-xs font-bold" style={{ width: '80px', height: '120px' }}>
                           <div className="text-center">
                             <div>BOOK</div>
                             <div className="text-[10px] opacity-75">{quote.books?.title?.slice(0, 10) || 'Quote'}</div>
