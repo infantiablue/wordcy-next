@@ -53,7 +53,8 @@ export async function POST(request) {
         isbn10: null,
         publicationYear: null,
         pageCount: null,
-        publisher: null
+        publisher: null,
+        asin: null
       }
       let bookShowUrl = null
       let workQuotesUrl = null
@@ -172,6 +173,7 @@ export async function POST(request) {
           genres: metadataResult.genres || [],
           pageCount: bookDetails.pageCount || metadataResult.pageCount || null,
           publisher: bookDetails.publisher || null,
+          asin: bookDetails.asin || null,
           goodreadsBookId: goodreadsBookId,
           bookShowUrl: bookShowUrl || null,
           workQuotesUrl: workQuotesUrl || null  // Include for scrape step

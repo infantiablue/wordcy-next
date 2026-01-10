@@ -5,7 +5,7 @@ import { useAuth } from "@/components/auth-provider";
 import Spinner from "@/components/spinner";
 import { useToast } from "@/hooks/useToast";
 import { isAdmin } from "@/lib/admin";
-import { devError } from "@/lib/utils";
+import { devError, isValidGoodreadsUrl } from "@/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -179,7 +179,7 @@ export default function CrawlerPage() {
 		}));
 
 		// Auto-fetch metadata when URL changes and matches the required format (book/show or work/quotes)
-		if (url && /^https:\/\/www\.goodreads\.com\/(work\/quotes|book\/show)\/\d+/.test(url)) {
+		if (isValidGoodreadsUrl(url)) {
 			fetchBookMetadata(url);
 		}
 	};
@@ -215,6 +215,7 @@ export default function CrawlerPage() {
 					author: data.metadata.author || prev.author,
 					isbn: data.metadata.isbn10 || prev.isbn,
 					isbn13: data.metadata.isbn13 || prev.isbn13,
+					asin: data.metadata.asin || prev.asin,
 					publicationYear: data.metadata.publicationYear ? String(data.metadata.publicationYear) : prev.publicationYear,
 					pageCount: data.metadata.pageCount ? String(data.metadata.pageCount) : prev.pageCount,
 					publisher: data.metadata.publisher || prev.publisher,
@@ -576,14 +577,14 @@ export default function CrawlerPage() {
 									value={crawlerForm.goodreadsLink}
 									onChange={(e) => handleGoodreadsUrlChange(e.target.value)}
 									className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:border-blue-500 text-gray-900 dark:text-white ${
-										crawlerForm.goodreadsLink && !/^https:\/\/www\.goodreads\.com\/(work\/quotes|book\/show)\/\d+/.test(crawlerForm.goodreadsLink)
+										crawlerForm.goodreadsLink && !isValidGoodreadsUrl(crawlerForm.goodreadsLink)
 											? "border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20 focus:ring-red-500"
 											: "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-blue-500"
 									}`}
-									placeholder='https://www.goodreads.com/book/show/123456'
+									placeholder='https://goodreads.com/book/show/123456'
 									disabled={crawlerLoading || fetchingMetadata}
 								/>
-								{crawlerForm.goodreadsLink && !/^https:\/\/www\.goodreads\.com\/(work\/quotes|book\/show)\/\d+/.test(crawlerForm.goodreadsLink) ? (
+								{crawlerForm.goodreadsLink && !isValidGoodreadsUrl(crawlerForm.goodreadsLink) ? (
 									<p className='text-xs text-red-600 dark:text-red-400 mt-1'>
 										❌ Invalid format. Use book/show or work/quotes URL
 									</p>
