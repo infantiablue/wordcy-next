@@ -13,10 +13,17 @@ export function Footer() {
           <span>© 2025 Wordcy</span>
           <span>·</span>
           <Link
-            href="/privacy-policy"
+            href="/privacy"
             className="hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
           >
             Privacy Policy
+          </Link>
+          <span>·</span>
+          <Link
+            href="/terms"
+            className="hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+          >
+            Terms of Service
           </Link>
           <span>·</span>
           <button
