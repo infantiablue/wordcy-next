@@ -72,7 +72,8 @@ export async function POST(request) {
           isbn10: jsonLdDetails.isbn10 || null,
           publicationYear: jsonLdDetails.publicationYear || null,
           pageCount: jsonLdDetails.pageCount || null,
-          publisher: jsonLdDetails.publisher || null
+          publisher: jsonLdDetails.publisher || null,
+          asin: jsonLdDetails.asin || null
         }
 
         // Scrape basic metadata (title, author, cover) from book/show page

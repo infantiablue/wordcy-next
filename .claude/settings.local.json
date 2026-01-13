@@ -52,7 +52,8 @@
       "Bash(done)",
       "Bash(cwebp:*)",
       "Read(//Users/truong/repos/wordcy-next/**)",
-      "Bash(npm uninstall:*)"
+      "Bash(npm uninstall:*)",
+      "Bash(head:*)"
     ],
     "deny": []
   },
