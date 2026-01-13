@@ -41,7 +41,17 @@
       "Skill(commit-message)",
       "Skill(commit-message:*)",
       "Bash(du:*)",
-      "Bash(identify:*)"
+      "Bash(identify:*)",
+      "Bash(for file in /Users/truong/repos/wordcy-next/app/\\\\\\(main\\\\\\)/*/page.js /Users/truong/repos/wordcy-next/app/\\\\\\(main\\\\\\)/*/*/page.js)",
+      "Bash(do)",
+      "Bash(if [ -f \"$file\" ])",
+      "Bash(then)",
+      "Bash(if ! grep -q \"export const metadata\\\\|generateMetadata\" \"$file\")",
+      "Bash(echo:*)",
+      "Bash(fi)",
+      "Bash(done)",
+      "Bash(cwebp:*)",
+      "Read(//Users/truong/repos/wordcy-next/**)"
     ],
     "deny": []
   },

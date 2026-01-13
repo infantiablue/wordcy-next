@@ -1,0 +1,31 @@
+# Allow all crawlers
+User-agent: *
+Allow: /
+
+# High-value content
+Allow: /explore
+Allow: /zen
+Allow: /q/
+Allow: /u/
+
+# Auth pages - lower priority
+Disallow: /auth/
+Disallow: /dashboard
+Disallow: /quotes/new
+Disallow: /profile
+
+# Admin section - block completely
+Disallow: /admin/
+
+# API routes - no need to crawl
+Disallow: /api/
+
+# Sitemap
+Sitemap: https://wordcy.com/sitemap.xml
+
+# Crawl-delay for specific bots (optional)
+User-agent: Googlebot
+Crawl-delay: 0
+
+User-agent: Bingbot
+Crawl-delay: 1

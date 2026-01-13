@@ -6,6 +6,29 @@ import { useDashboardData } from "@/hooks/useDashboardData";
 import { getBookCoverUrl } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
+
+// Component to handle book cover with error state (prevents CLS)
+function BookCover({ book, priority = false }) {
+	const [imageError, setImageError] = useState(false);
+	const coverUrl = getBookCoverUrl(book);
+
+	if (!coverUrl || imageError) {
+		return <DefaultBookCover title={book.title} author={book.author} width={80} height={120} />;
+	}
+
+	return (
+		<Image
+			src={coverUrl}
+			alt={book.title}
+			width={80}
+			height={120}
+			priority={priority}
+			className='w-full h-full object-cover'
+			onError={() => setImageError(true)}
+		/>
+	);
+}
 
 export default function DashboardPage() {
 	const { user, supabase } = useAuth();
@@ -203,29 +226,12 @@ export default function DashboardPage() {
 
 						{recentBooks.length > 0 ? (
 							<div className='grid grid-cols-3 gap-6'>
-								{recentBooks.map((book) => (
+								{recentBooks.map((book, index) => (
 									<Link key={book.id} href={`/books/${book.id}`} className='group block'>
 										<div className='mb-3 group-hover:scale-105 transition-transform duration-300'>
-											{getBookCoverUrl(book) ? (
-												<div className='aspect-[2/3] bg-gray-100 dark:bg-gray-700 rounded-xl overflow-hidden shadow-lg'>
-													<Image
-														src={getBookCoverUrl(book)}
-														alt={book.title}
-														width={80}
-														height={120}
-														className='w-full h-full object-cover'
-														onError={(e) => {
-															e.target.style.display = "none";
-															e.target.nextSibling.style.display = "block";
-														}}
-													/>
-													<div style={{ display: "none" }}>
-														<DefaultBookCover title={book.title} author={book.author} width={80} height={120} />
-													</div>
-												</div>
-											) : (
-												<DefaultBookCover title={book.title} author={book.author} width={80} height={120} />
-											)}
+											<div className='aspect-[2/3] bg-gray-100 dark:bg-gray-700 rounded-xl overflow-hidden shadow-lg'>
+												<BookCover book={book} priority={index < 3} />
+											</div>
 										</div>
 										<div>
 											<p className='text-sm font-semibold text-gray-900 dark:text-white line-clamp-2 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors'>

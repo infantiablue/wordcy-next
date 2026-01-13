@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Image from 'next/image'
 
 export function HeroQuotePreview({ quotes }) {
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -41,11 +42,15 @@ export function HeroQuotePreview({ quotes }) {
         {/* Gradient header with book cover */}
         <div className="relative h-24 bg-gradient-to-r from-amber-200 to-orange-100 dark:from-gray-700 dark:to-gray-600">
           {currentQuote.book_cover_url && (
-            <div className="absolute bottom-0 left-4">
-              <img
+            <div className="absolute bottom-0 left-4 w-[60px] h-[90px]">
+              <Image
                 src={currentQuote.book_cover_url}
                 alt={currentQuote.book_title}
-                className="w-[60px] h-[90px] object-cover rounded shadow-lg"
+                width={60}
+                height={90}
+                priority={true}
+                className="w-full h-full object-cover rounded shadow-lg"
+                unoptimized={currentQuote.book_cover_url?.includes('googleusercontent') || currentQuote.book_cover_url?.includes('books.google')}
               />
             </div>
           )}

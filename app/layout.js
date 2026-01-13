@@ -40,7 +40,7 @@ export const metadata = {
 		description: "Discover, collect, and share your favorite quotes from books. Build your personal library of wisdom.",
 		images: [
 			{
-				url: "/og-image.jpg",
+				url: "/og-image.png",
 				width: 1200,
 				height: 630,
 				alt: "Wordcy - Save Your Favorite Book Quotes",
@@ -51,7 +51,7 @@ export const metadata = {
 		card: "summary_large_image",
 		title: "Wordcy - Save Your Favorite Book Quotes",
 		description: "Discover, collect, and share your favorite quotes from books.",
-		images: ["/twitter-image.jpg"],
+		images: ["/twitter-image.png"],
 	},
 	robots: {
 		index: true,
@@ -92,7 +92,7 @@ export default function RootLayout({ children }) {
 							"@type": "Organization",
 							"name": "Wordcy",
 							"url": "https://wordcy.com",
-							"logo": "https://wordcy.com/logo.png",
+							"logo": "https://wordcy.com/logo.webp",
 							"description": "Save, organize, and rediscover your favorite book quotes.",
 							"sameAs": ["https://twitter.com/wordcyapp"]
 						})

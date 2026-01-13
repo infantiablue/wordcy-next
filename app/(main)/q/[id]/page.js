@@ -5,6 +5,7 @@ import { BASE_URL } from "@/lib/constants";
 import { fetchQuoteById } from "@/lib/queries/quotes";
 import { createClient } from "@/lib/supabase/server";
 import { getBookCoverUrl, getWordCount } from "@/lib/utils";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -115,9 +116,12 @@ export default async function QuoteDetailPage({ params }) {
           {/* Book Cover */}
           <div className="flex justify-center mb-8">
             {coverUrl ? (
-              <img
+              <Image
                 src={coverUrl}
                 alt={quote.books.title}
+                width={96}
+                height={144}
+                priority={true}
                 className="w-24 h-36 object-cover rounded-lg shadow-lg"
               />
             ) : (

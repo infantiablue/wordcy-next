@@ -60,6 +60,9 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 - `/components` - Reusable React components
   - `auth-provider.js` - Authentication context provider
   - `theme-provider.js` - Dark/light mode theme provider
+  - `/skeletons` - Shared loading skeleton components (DRY)
+    - `book-cover-skeleton.js` - Reusable book cover loading state
+    - `quote-skeleton.js` - Reusable quote loading state with list/grid variants
   - `/zen` - Zen mode UI components (ZenBackground, ZenControls, ZenQuoteDisplay, ZenAudioPlayer)
 - `/hooks` - React hooks
   - `useClickOutside.js` - Click outside detection for dropdowns
@@ -217,6 +220,127 @@ const stats = calculateStatsFromSaves(savesData)
 ```
 
 This function is used by both `useDashboardData` (full dashboard) and `useUserStats` (lightweight stats only).
+
+### Shared Skeleton Components (DRY Pattern)
+
+Use shared skeleton components for consistent loading states across the application:
+
+```javascript
+import { QuoteSkeleton } from '@/components/skeletons/quote-skeleton';
+import { BookCoverSkeleton } from '@/components/skeletons/book-cover-skeleton';
+
+// Quote skeleton - list variant (default)
+<QuoteSkeleton />
+
+// Quote skeleton - grid variant (for explore/search pages)
+<QuoteSkeleton variant='grid' />
+
+// Book cover skeleton
+<BookCoverSkeleton />
+
+// Book cover skeleton with custom styling
+<BookCoverSkeleton className='shadow-lg' />
+```
+
+**Benefits:**
+
+- Eliminates duplicate skeleton code across loading.js files
+- Ensures consistent loading states across the app
+- Uses proper Tailwind aspect ratio syntax: `aspect-[2/3]`
+- Easy to update loading states in one place
+
+**Used in:**
+
+- `app/(main)/dashboard/loading.js` - Quote and book cover skeletons
+- `app/(main)/books/loading.js` - Book cover skeletons
+- `app/(main)/explore/loading.js` - Quote grid skeletons
+
+## SEO & Performance Guidelines
+
+### Image Optimization
+
+Always use Next.js `<Image>` component instead of plain `<img>` tags for optimal performance:
+
+```javascript
+import Image from 'next/image';
+
+// ✅ Good - Next.js Image with proper attributes
+<Image
+  src={coverUrl}
+  alt={book.title}
+  width={96}
+  height={144}
+  priority={true}  // For above-the-fold images (LCP optimization)
+  className="w-24 h-36 object-cover rounded-lg shadow-lg"
+  unoptimized={src?.includes('books.google') || src?.includes('googleusercontent')}
+/>
+
+// ❌ Bad - Plain img tag (bypasses Next.js optimization)
+<img src={coverUrl} alt={book.title} className="w-24 h-36" />
+```
+
+**Key attributes:**
+
+- `priority={true}` - Use for above-the-fold images (improves LCP)
+- `unoptimized={true}` - Use for external domains that may have issues with optimization
+- Always specify `width` and `height` to prevent layout shift (CLS)
+- Use `sizes` attribute for responsive images
+
+**Configuration:**
+
+- `next.config.js` has image optimization settings:
+  - AVIF/WebP formats enabled (30-50% smaller files)
+  - `minimumCacheTTL: 7 days` - balances performance with freshness
+  - Responsive `deviceSizes` and `imageSizes` configured
+
+### Core Web Vitals Optimization
+
+**LCP (Largest Contentful Paint) - Target < 2.5s:**
+
+- Use `priority={true}` on hero images and above-the-fold book covers
+- First 3 images in lists should have priority loading
+- Homepage hero quote preview has priority on book cover
+
+**CLS (Cumulative Layout Shift) - Target < 0.1:**
+
+- Always specify image dimensions (width/height)
+- Use proper error state handling instead of DOM manipulation
+- Avoid `display: none` pattern in onError handlers
+- Use React state for image error handling
+
+**Example - Proper error handling:**
+
+```javascript
+function BookCover({ book, priority = false }) {
+  const [imageError, setImageError] = useState(false);
+
+  if (!coverUrl || imageError) {
+    return <DefaultBookCover title={book.title} author={book.author} />;
+  }
+
+  return (
+    <Image
+      src={coverUrl}
+      onError={() => setImageError(true)}  // ✅ Sets state
+      priority={priority}
+    />
+  );
+}
+```
+
+### Social Media Optimization
+
+- OG images: `public/og-image.png` (1200x630px, 32KB)
+- Twitter images: `public/twitter-image.png` (1200x630px, 32KB)
+- Logo: `public/logo.webp` (optimized, 38KB)
+- All metadata configured in `app/layout.js`
+
+### Sitemap Configuration
+
+- Quote coverage: 2000 URLs
+- Profile coverage: 1000 URLs
+- Configured in `app/(main)/sitemap.js`
+- Revalidates daily
 
 ## Security Guidelines
 

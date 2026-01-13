@@ -90,16 +90,20 @@ const OptimizedBookCover = ({
           priority={false}
         />
       ) : (
-        <img
+        <Image
           src={src}
           alt={alt}
+          width={imgFetchWidth}
+          height={imgFetchHeight}
           className={`shadow-lg rounded object-cover transition-opacity duration-300 ${
             imageLoaded ? 'opacity-100' : 'opacity-0'
           }`}
           style={{ width, height }}
           onLoad={() => setImageLoaded(true)}
           onError={() => setImageError(true)}
-          loading="lazy"
+          sizes={`${width}px`}
+          priority={false}
+          unoptimized={src?.includes('books.google') || src?.includes('googleusercontent')}
         />
       )}
     </div>
@@ -141,6 +145,15 @@ export const OptimizedMasonry = ({
       return () => clearTimeout(timer)
     }
   }, [quotes, itemsToShow])
+
+  // Cleanup IntersectionObserver on unmount
+  useEffect(() => {
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect()
+      }
+    }
+  }, [])
 
   // Intersection observer for infinite scroll
   const lastQuoteElementRef = useCallback(node => {

@@ -22,18 +22,19 @@ export default async function sitemap() {
     const supabase = createServiceClient()
 
     // Fetch quotes and profiles in parallel for better performance
+    // Increased limits for better SEO coverage
     const [quotesResult, profilesResult] = await Promise.all([
       supabase
         .from('quotes')
         .select('id, updated_at')
         .eq('is_public', true)
         .order('updated_at', { ascending: false })
-        .limit(1000),
+        .limit(2000), // Increased from 1000
       supabase
         .from('profiles')
         .select('username, updated_at')
         .not('username', 'is', null)
-        .limit(500),
+        .limit(1000), // Increased from 500
     ])
 
     const quotePages = (quotesResult.data || []).map((quote) => ({
