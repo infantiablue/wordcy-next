@@ -44,6 +44,7 @@ const SocialLoginButtons = ({ onSocialLogin, loading }) => (
       <span>Continue with Google</span>
     </button>
 
+    {/* TODO: Re-enable Twitter and Instagram login when providers are configured
     <div className="grid grid-cols-2 gap-3">
       <button
         type="button"
@@ -69,6 +70,7 @@ const SocialLoginButtons = ({ onSocialLogin, loading }) => (
         </svg>
       </button>
     </div>
+    */}
   </div>
 )
 
@@ -261,16 +263,12 @@ export default function OptimizedLoginPage() {
               <Suspense fallback={
                 <div className="space-y-3 mb-6">
                   <ButtonSkeleton />
-                  <div className="grid grid-cols-2 gap-3">
-                    <ButtonSkeleton />
-                    <ButtonSkeleton />
-                  </div>
                 </div>
               }>
                 <SocialLoginButtons onSocialLogin={handleSocialLogin} loading={loading} />
               </Suspense>
 
-              {/* Divider */}
+              {/* TODO: Re-enable email login when needed
               <div className="relative mb-6">
                 <div className="absolute inset-0 flex items-center">
                   <div className="w-full border-t border-gray-200 dark:border-gray-600" />
@@ -282,7 +280,6 @@ export default function OptimizedLoginPage() {
                 </div>
               </div>
 
-              {/* Email Form with Suspense */}
               <Suspense fallback={<FormSkeleton />}>
                 <LoginForm
                   onEmailLogin={handleEmailLogin}
@@ -294,7 +291,6 @@ export default function OptimizedLoginPage() {
                 />
               </Suspense>
 
-              {/* Sign Up Link */}
               <div className="text-center text-sm mt-6 pt-6 border-t border-gray-200 dark:border-gray-600">
                 <span className="text-gray-700 dark:text-gray-300">
                   Don&apos;t have an account?{' '}
@@ -306,6 +302,7 @@ export default function OptimizedLoginPage() {
                   Sign up
                 </Link>
               </div>
+              */}
 
               {/* Additional CTAs */}
               <div className="text-center mt-4">
