@@ -32,6 +32,7 @@ export function SimilarQuoteCard({
               width={40}
               height={60}
               className="rounded shadow-sm object-cover"
+              style={{ height: "auto" }}
               onError={(e) => {
                 e.target.style.display = 'none'
               }}

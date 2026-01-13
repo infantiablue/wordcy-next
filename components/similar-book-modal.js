@@ -147,6 +147,7 @@ export function SimilarBookModal({
                         width={48}
                         height={64}
                         className="w-full h-full object-cover"
+                        style={{ height: "auto" }}
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-gray-400">

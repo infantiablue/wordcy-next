@@ -257,6 +257,7 @@ export default async function PublicProfilePage({ params, searchParams }) {
                             width={80}
                             height={120}
                             className="shadow-lg rounded object-cover"
+                            style={{ height: "auto" }}
                           />
                         ) : (
                           <img

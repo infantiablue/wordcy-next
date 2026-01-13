@@ -13,10 +13,29 @@ function sanitizeIlikePattern(input) {
   return input.replace(/[%_\\]/g, '\\$&')
 }
 
+/**
+ * Build metadata object for search results
+ * Calculates result counts by source type
+ */
+function buildMetadata(query, results) {
+  return {
+    query: query,
+    totalResults: results.length,
+    sources: {
+      userBooks: results.filter(r => r.book.source === 'user_collection').length,
+      crawledBooks: results.filter(r => r.book.source === 'explore_collection').length,
+      googleBooks: results.filter(r => r.book.source === 'google_books').length,
+      fallback: results.filter(r => r.book.source === 'fallback').length
+    }
+  }
+}
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
-  const query = searchParams.get('q')
-  const maxResults = parseInt(searchParams.get('maxResults') || '10')
+  // Trim whitespace to prevent trailing/leading spaces from breaking search patterns
+  const query = searchParams.get('q')?.trim() ?? ''
+  // Validate maxResults: default 10, maximum 40 (Google Books API limit)
+  const maxResults = Math.min(Math.max(parseInt(searchParams.get('maxResults') || '10'), 1), 40)
   const userId = searchParams.get('userId')
 
   if (!query) {
@@ -89,6 +108,14 @@ export async function GET(request) {
       }
     }
 
+    // Early return if we already have enough results from user collection
+    if (results.length >= maxResults) {
+      return NextResponse.json({
+        results: results.slice(0, maxResults),
+        metadata: buildMetadata(query, results)
+      })
+    }
+
     // 2. Priority 2: Books from explore collection (books with crawled quotes)
     if (results.length < maxResults) {
       const remainingSlots = maxResults - results.length
@@ -136,6 +163,14 @@ export async function GET(request) {
           })
         }
       }
+    }
+
+    // Early return if we already have enough results after explore collection
+    if (results.length >= maxResults) {
+      return NextResponse.json({
+        results: results.slice(0, maxResults),
+        metadata: buildMetadata(query, results)
+      })
     }
 
     // 3. Priority 3: Google Books API (if still need more results)
@@ -223,16 +258,7 @@ export async function GET(request) {
 
     return NextResponse.json({
       results: results.slice(0, maxResults),
-      metadata: {
-        query: query,
-        totalResults: results.length,
-        sources: {
-          userBooks: results.filter(r => r.book.source === 'user_collection').length,
-          crawledBooks: results.filter(r => r.book.source === 'explore_collection').length,
-          googleBooks: results.filter(r => r.book.source === 'google_books').length,
-          fallback: results.filter(r => r.book.source === 'fallback').length
-        }
-      }
+      metadata: buildMetadata(query, results)
     })
 
   } catch (error) {

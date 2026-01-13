@@ -25,6 +25,7 @@ function BookCover({ book, priority = false }) {
 			height={120}
 			priority={priority}
 			className='w-full h-full object-cover'
+			style={{ height: "auto" }}
 			onError={() => setImageError(true)}
 		/>
 	);

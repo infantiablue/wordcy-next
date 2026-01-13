@@ -25,6 +25,9 @@ const INITIAL_BOOK_DATA = {
   publisher: ''
 }
 
+// Debounce delay for book search (in milliseconds)
+const SEARCH_DEBOUNCE_DELAY = 300
+
 export default function NewQuotePage() {
   const { user, supabase } = useAuth()
   const { showSuccess, showError } = useToast()
@@ -32,6 +35,7 @@ export default function NewQuotePage() {
   const searchParams = useSearchParams()
   const searchContainerRef = useRef(null)
   const autoFillShownRef = useRef(false)
+  const abortControllerRef = useRef(null) // For canceling in-flight requests
   const [formData, setFormData] = useState({
     content: '',
     pageNumber: '',
@@ -48,6 +52,7 @@ export default function NewQuotePage() {
   const [uploadedCover, setUploadedCover] = useState(null)
   const [uploadingCover, setUploadingCover] = useState(false)
   const [lastSearchQuery, setLastSearchQuery] = useState('') // Track last search to prevent duplicate searches
+  const [searchError, setSearchError] = useState(null) // Track search error messages
   const [showDuplicateModal, setShowDuplicateModal] = useState(false)
   const [duplicateResults, setDuplicateResults] = useState(null)
   const [checkingDuplicates, setCheckingDuplicates] = useState(false)
@@ -159,19 +164,37 @@ export default function NewQuotePage() {
   }, [searchParams, user, supabase])
 
   useEffect(() => {
-    // Only search if the query has actually changed and is different from last search
-    if (bookSearchQuery !== lastSearchQuery) {
+    // Trim the query for comparison to prevent whitespace-only changes from triggering searches
+    const trimmedQuery = bookSearchQuery.trim()
+    const trimmedLastQuery = lastSearchQuery.trim()
+
+    // Only search if the trimmed query has actually changed
+    if (trimmedQuery !== trimmedLastQuery) {
       // Debounce search to avoid too many API calls
       const timeoutId = setTimeout(() => {
-        if (bookSearchQuery.length >= 5) {
+        // Validate query length (minimum 3 characters, maximum 100)
+        if (trimmedQuery.length >= 3 && trimmedQuery.length <= 100) {
           searchBooks()
+        } else if (trimmedQuery.length > 0 && trimmedQuery.length < 3) {
+          setSearchError('Please enter at least 3 characters')
+          setBookSuggestions([])
+          setShowSuggestions(false)
+          setLoading(false)
+          setApiError(false)
+        } else if (trimmedQuery.length > 100) {
+          setSearchError('Search query is too long (max 100 characters)')
+          setBookSuggestions([])
+          setShowSuggestions(false)
+          setLoading(false)
+          setApiError(false)
         } else {
+          setSearchError(null)
           setBookSuggestions([])
           setShowSuggestions(false)
           setLoading(false)
           setApiError(false)
         }
-      }, 300) // 300ms delay
+      }, SEARCH_DEBOUNCE_DELAY)
 
       return () => clearTimeout(timeoutId)
     }
@@ -183,6 +206,7 @@ export default function NewQuotePage() {
     function handleClickOutside(event) {
       if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
         setShowSuggestions(false)
+        setLastSearchQuery('') // Reset to allow re-searching
       }
     }
 
@@ -193,60 +217,90 @@ export default function NewQuotePage() {
   }, [])
 
   const searchBooks = async () => {
+    // Cancel any in-flight request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
+    }
+
+    // Create new AbortController for this request
+    abortControllerRef.current = new AbortController()
+
     setLoading(true)
     setApiError(false)
+    setSearchError(null)
     setShowSuggestions(false) // Hide suggestions while loading
 
     try {
       // Use enhanced search that prioritizes user books, crawled books, then Google Books
       const queryParams = new URLSearchParams({
-        q: bookSearchQuery,
+        q: bookSearchQuery.trim(), // Trim query before sending
         maxResults: 5,
         userId: user?.id
       })
 
-      const response = await fetch(`/api/books/search-enhanced?${queryParams}`)
+      const response = await fetch(`/api/books/search-enhanced?${queryParams}`, {
+        signal: abortControllerRef.current.signal
+      })
 
       if (!response.ok) {
+        if (response.status === 400) {
+          setSearchError('Invalid search query')
+        } else if (response.status >= 500) {
+          setSearchError('Server error. Please try again later.')
+        } else {
+          setSearchError('Search failed. Please try again.')
+        }
         throw new Error(`HTTP error! status: ${response.status}`)
       }
 
       const data = await response.json()
       const suggestions = data.results || []
-      setBookSuggestions(suggestions)
-      setShowSuggestions(true)
-      setLastSearchQuery(bookSearchQuery) // Update last search query
-      
-      // Check if we got fallback data (indicates no real results)
-      if (suggestions.length > 0 && suggestions[0].book.source === 'fallback') {
+
+      // Distinguish between no results and fallback
+      if (suggestions.length === 0) {
+        setSearchError('No books found. Try a different search or enter details manually.')
+        setBookSuggestions([])
+        setShowSuggestions(false)
+      } else if (suggestions.length > 0 && suggestions[0].book.source === 'fallback') {
+        setSearchError('No books found. Try a different search or enter details manually.')
+        setBookSuggestions([])
+        setShowSuggestions(false)
         setApiError(true)
+      } else {
+        setBookSuggestions(suggestions)
+        setShowSuggestions(true)
+        setSearchError(null)
       }
+
+      setLastSearchQuery(bookSearchQuery.trim()) // Store trimmed value for consistency
     } catch (error) {
-      console.error('Error searching books:', error)
+      // Ignore abort errors (user typed more before request completed)
+      if (error.name === 'AbortError') {
+        return
+      }
+
+      devError('Error searching books:', error)
       setApiError(true)
+
+      // Only try fallback if we haven't set a specific error message
+      if (!searchError) {
+        setSearchError('Search temporarily unavailable. Please try manual entry.')
+      }
+
       // Fallback to original Google Books search
       try {
-        const fallbackSuggestions = await searchBooksAutocomplete(bookSearchQuery)
-        setBookSuggestions(fallbackSuggestions)
-        setShowSuggestions(true)
+        const fallbackSuggestions = await searchBooksAutocomplete(bookSearchQuery.trim())
+        if (fallbackSuggestions && fallbackSuggestions.length > 0) {
+          setBookSuggestions(fallbackSuggestions)
+          setShowSuggestions(true)
+          setSearchError(null)
+          setApiError(false) // Clear API error flag when fallback succeeds
+        }
       } catch (fallbackError) {
-        // Show basic mock data as last resort
-        setBookSuggestions([
-          {
-            value: 'mock-1',
-            label: 'The Great Gatsby by F. Scott Fitzgerald',
-            book: {
-              googleBooksId: 'mock-1',
-              title: 'The Great Gatsby',
-              author: 'F. Scott Fitzgerald',
-              thumbnailUrl: null,
-              source: 'fallback'
-            }
-          }
-        ])
-        setShowSuggestions(true)
+        devError('Fallback search also failed:', fallbackError)
+        // Error message already set above
       }
-      setLastSearchQuery(bookSearchQuery) // Update last search query even on error
+      setLastSearchQuery(bookSearchQuery.trim()) // Store trimmed value for consistency
     } finally {
       setLoading(false)
     }
@@ -270,9 +324,10 @@ export default function NewQuotePage() {
     // Set book ID if available (from user collection or explore)
     setSelectedBookId(book.id || null)
     setBookSearchQuery(suggestion.label)
-    setLastSearchQuery(suggestion.label) // Update last search to prevent re-searching
+    setLastSearchQuery(suggestion.label) // Sync to prevent auto-search when book is selected
     setShowSuggestions(false)
     setApiError(false) // Clear any API errors since user selected a book
+    setSearchError(null) // Clear search error message
   }
 
   const handleManualBookEntry = () => {
@@ -717,7 +772,7 @@ export default function NewQuotePage() {
                 <div className="relative">
                   <input
                     type="text"
-                    placeholder="Type book title or author (min 5 characters)..."
+                    placeholder="Type book title or author (min 3 characters)..."
                     value={bookSearchQuery}
                     onChange={(e) => setBookSearchQuery(e.target.value)}
                     onKeyDown={(e) => {
@@ -726,7 +781,12 @@ export default function NewQuotePage() {
                       }
                     }}
                     onFocus={() => {
-                      if (bookSuggestions.length > 0 && bookSearchQuery.length >= 5) {
+                      // Reset lastSearchQuery to trigger search when user focuses with existing text
+                      if (bookSearchQuery.trim().length >= 3) {
+                        setLastSearchQuery('')
+                      }
+                      // Show existing suggestions if available
+                      if (bookSuggestions.length > 0 && bookSearchQuery.trim().length >= 3) {
                         setShowSuggestions(true)
                       }
                     }}
@@ -737,7 +797,7 @@ export default function NewQuotePage() {
                   
                   {/* Loading Indicator */}
                   {loading && (
-                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2 z-20">
                       <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-blue-500"></div>
                     </div>
                   )}
@@ -752,24 +812,31 @@ export default function NewQuotePage() {
                   )}
                   
                   {/* Character count indicator */}
-                  {!loading && bookSearchQuery.length > 0 && bookSearchQuery.length < 5 && (
+                  {!loading && bookSearchQuery.length > 0 && bookSearchQuery.length < 3 && (
                     <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
                       <span className="text-xs text-gray-400 bg-gray-100 dark:bg-gray-700 px-1 rounded">
-                        {bookSearchQuery.length}/5
+                        {bookSearchQuery.length}/3
                       </span>
                     </div>
                   )}
                 </div>
                 
-                {/* Character count warning */}
-                {bookSearchQuery.length > 0 && bookSearchQuery.length < 5 && (
-                  <div className="mt-1 text-sm text-amber-700 dark:text-amber-300">
-                    Type at least {5 - bookSearchQuery.length} more character{5 - bookSearchQuery.length !== 1 ? 's' : ''} to search
+                {/* Search Error Message */}
+                {searchError && !loading && (
+                  <div className="mt-2 p-2 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
+                    <div className="flex items-center">
+                      <svg className="w-4 h-4 text-red-600 dark:text-red-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                      </svg>
+                      <span className="text-sm text-red-700 dark:text-red-300">
+                        {searchError}
+                      </span>
+                    </div>
                   </div>
                 )}
-                
+
                 {/* API Error Warning */}
-                {apiError && (
+                {apiError && !searchError && (
                   <div className="mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md">
                     <div className="flex items-center">
                       <svg className="w-4 h-4 text-yellow-600 dark:text-yellow-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
@@ -781,7 +848,7 @@ export default function NewQuotePage() {
                     </div>
                   </div>
                 )}
-                
+
                 {/* Book Suggestions */}
                 {showSuggestions && bookSuggestions.length > 0 && (
                   <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-y-auto">
@@ -818,6 +885,7 @@ export default function NewQuotePage() {
                                 width={40}
                                 height={60}
                                 className="rounded"
+                                style={{ height: "auto" }}
                                 onError={(e) => {
                                   e.target.style.display = 'none'
                                 }}
