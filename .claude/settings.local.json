@@ -39,7 +39,9 @@
       "Bash(git -C /Users/truong/repos/wordcy-next diff HEAD)",
       "Bash(npm run lint:*)",
       "Skill(commit-message)",
-      "Skill(commit-message:*)"
+      "Skill(commit-message:*)",
+      "Bash(du:*)",
+      "Bash(identify:*)"
     ],
     "deny": []
   },

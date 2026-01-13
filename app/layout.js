@@ -78,9 +78,9 @@ export default function RootLayout({ children }) {
 				<link rel='dns-prefetch' href='https://zmzktpseroqnyogliobw.supabase.co' />
 				<link rel='dns-prefetch' href='https://books.googleapis.com' />
 				<meta name='theme-color' content='#f59e0b' />
-				<link rel='icon' href='/icon.svg' type='image/svg+xml' />
-				<link rel='apple-touch-icon' href='/icon.svg' />
-				<link rel='mask-icon' href='/icon.svg' color='#f59e0b' />
+				<link rel='icon' href='/icons/favicon-32x32.png' type='image/png' sizes='32x32' />
+				<link rel='icon' href='/icons/favicon-16x16.png' type='image/png' sizes='16x16' />
+				<link rel='apple-touch-icon' href='/icons/apple-touch-icon.png' sizes='180x180' />
 				<link rel='manifest' href='/manifest.json' />
 			</head>
 			<body className={`${inter.className} ${inter.variable} font-sans antialiased transition-theme`}>
@@ -92,7 +92,7 @@ export default function RootLayout({ children }) {
 							"@type": "Organization",
 							"name": "Wordcy",
 							"url": "https://wordcy.com",
-							"logo": "https://wordcy.com/icon.svg",
+							"logo": "https://wordcy.com/logo.png",
 							"description": "Save, organize, and rediscover your favorite book quotes.",
 							"sameAs": ["https://twitter.com/wordcyapp"]
 						})
