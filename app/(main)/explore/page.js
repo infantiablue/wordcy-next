@@ -283,7 +283,7 @@ export default function ExplorePage() {
 								)}
 							</div>
 						</div>
-						<p className="text-gray-600 dark:text-gray-400">
+						<p className="text-gray-700 dark:text-gray-300">
 							Discover inspiring quotes from the most read books and save them to your personal collection
 						</p>
 					</div>
@@ -307,8 +307,8 @@ export default function ExplorePage() {
 							onClick={() => setActiveTab("random")}
 							className={`px-4 py-3 font-medium text-sm transition-colors ${
 								activeTab === "random"
-									? "border-b-2 border-amber-500 text-amber-600 dark:text-amber-400"
-									: "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+									? "border-b-2 border-amber-500 text-amber-700 dark:text-amber-300"
+									: "text-gray-700 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-300"
 							}`}
 						>
 							Random Picks
@@ -317,8 +317,8 @@ export default function ExplorePage() {
 							onClick={() => setActiveTab("search")}
 							className={`px-4 py-3 font-medium text-sm transition-colors ${
 								activeTab === "search"
-									? "border-b-2 border-amber-500 text-amber-600 dark:text-amber-400"
-									: "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+									? "border-b-2 border-amber-500 text-amber-700 dark:text-amber-300"
+									: "text-gray-700 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-300"
 							}`}
 						>
 							Search
@@ -329,13 +329,13 @@ export default function ExplorePage() {
 					{activeTab === "random" && (
 						<div>
 							<div className="flex items-center justify-between mb-6">
-								<p className="text-sm text-gray-600 dark:text-gray-400">
+								<p className="text-sm text-gray-700 dark:text-gray-300">
 									{randomLoading ? "Loading..." : `${randomQuotes.length} quotes from diverse books`}
 								</p>
 								<button
 									onClick={loadRandomQuotes}
 									disabled={randomLoading || shuffleCooldown > 0}
-									className="text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 text-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+									className="text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 text-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
 								>
 									<svg className={`w-4 h-4 ${randomLoading ? "animate-spin" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
 										<path
@@ -363,7 +363,7 @@ export default function ExplorePage() {
 										<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
 									</svg>
 									<h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">No quotes available</h3>
-									<p className="text-gray-600 dark:text-gray-400">
+									<p className="text-gray-700 dark:text-gray-300">
 										Check back later for new quotes to explore.
 									</p>
 								</div>
@@ -416,7 +416,7 @@ export default function ExplorePage() {
 
 								{/* Filter Actions */}
 								<div className="flex justify-between items-center">
-									<div className="text-sm text-gray-600 dark:text-gray-400">
+									<div className="text-sm text-gray-700 dark:text-gray-300">
 										{searchLoading ? "Searching..." : hasSearched ? `${totalCount} quotes found` : "Enter search terms above"}
 									</div>
 
@@ -438,7 +438,7 @@ export default function ExplorePage() {
 										<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
 									</svg>
 									<h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Search for quotes</h3>
-									<p className="text-gray-600 dark:text-gray-400">
+									<p className="text-gray-700 dark:text-gray-300">
 										Use the filters above to find quotes by content, book title, or author
 									</p>
 								</div>
@@ -463,7 +463,7 @@ export default function ExplorePage() {
 												Previous
 											</button>
 
-											<span className="text-gray-600 dark:text-gray-400">
+											<span className="text-gray-700 dark:text-gray-300">
 												Page {page} of {totalPages}
 											</span>
 
@@ -484,12 +484,12 @@ export default function ExplorePage() {
 												<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
 											</svg>
 											<h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">No quotes found</h3>
-											<p className="text-gray-600 dark:text-gray-400 mb-4">
+											<p className="text-gray-700 dark:text-gray-300 mb-4">
 												Try adjusting your search filters or search terms.
 											</p>
 											<button
 												onClick={clearFilters}
-												className="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
+												className="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-800 transition-colors"
 											>
 												Clear Filters
 											</button>

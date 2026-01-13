@@ -259,7 +259,7 @@ export default function BooksManagementPage() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
+          <p className="text-gray-700 dark:text-gray-300 mb-4">
             You don&apos;t have permission to access this page.
           </p>
           <Link
@@ -306,7 +306,7 @@ export default function BooksManagementPage() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Books Management</h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-2">Manage books in the library</p>
+              <p className="text-gray-700 dark:text-gray-300 mt-2">Manage books in the library</p>
             </div>
             <div className="flex space-x-4">
               <Link
@@ -331,7 +331,7 @@ export default function BooksManagementPage() {
                 <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
                   Book Library ({books.length} books)
                 </h2>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
+                <p className="text-sm text-gray-700 dark:text-gray-300">
                   Manage book information, covers, and metadata
                 </p>
               </div>
@@ -402,7 +402,7 @@ export default function BooksManagementPage() {
                           )
                         ) : (
                           <div className="w-12 h-16 bg-gray-200 dark:bg-gray-600 rounded flex items-center justify-center">
-                            <span className="text-xs text-gray-500 dark:text-gray-400">No Cover</span>
+                            <span className="text-xs text-gray-700 dark:text-gray-300">No Cover</span>
                           </div>
                         )}
                         <div className="w-12 h-16 bg-red-100 dark:bg-red-900 rounded flex items-center justify-center" style={{display: 'none'}}>
@@ -412,7 +412,7 @@ export default function BooksManagementPage() {
                       <td className="py-3 px-2">
                         <div className="font-medium text-gray-900 dark:text-white">{book.title}</div>
                         {book.publication_year && (
-                          <div className="text-sm text-gray-500 dark:text-gray-400">{book.publication_year}</div>
+                          <div className="text-sm text-gray-700 dark:text-gray-300">{book.publication_year}</div>
                         )}
                       </td>
                       <td className="py-3 px-2 text-gray-900 dark:text-white">{book.author}</td>
@@ -473,7 +473,7 @@ export default function BooksManagementPage() {
 
               {filteredBooks.length === 0 && (
                 <div className="text-center py-8">
-                  <p className="text-gray-500 dark:text-gray-400">
+                  <p className="text-gray-700 dark:text-gray-300">
                     {bookSearchTerm ? 'No books found matching your search.' : 'No books found.'}
                   </p>
                 </div>
@@ -680,7 +680,7 @@ export default function BooksManagementPage() {
                   </h3>
                   
                   <div className="mb-6">
-                    <p className="text-gray-600 dark:text-gray-400 mb-4">
+                    <p className="text-gray-700 dark:text-gray-300 mb-4">
                       Are you sure you want to delete this book? This action cannot be undone.
                     </p>
                     
@@ -706,12 +706,12 @@ export default function BooksManagementPage() {
                           )
                         ) : (
                           <div className="w-12 h-16 bg-gray-200 dark:bg-gray-600 rounded flex items-center justify-center">
-                            <span className="text-xs text-gray-500 dark:text-gray-400">No Cover</span>
+                            <span className="text-xs text-gray-700 dark:text-gray-300">No Cover</span>
                           </div>
                         )}
                         <div>
                           <div className="font-medium text-gray-900 dark:text-white">{deletingBook.title}</div>
-                          <div className="text-sm text-gray-600 dark:text-gray-400">by {deletingBook.author}</div>
+                          <div className="text-sm text-gray-700 dark:text-gray-300">by {deletingBook.author}</div>
                           <div className="text-xs text-green-600 dark:text-green-400 mt-1">
                             {deletingBook.quoteCount} quotes (safe to delete)
                           </div>

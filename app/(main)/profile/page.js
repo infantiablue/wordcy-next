@@ -225,7 +225,7 @@ export default function ProfilePage() {
           </h1>
           <Link
             href="/auth/login"
-            className="inline-block px-6 py-3 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
+            className="inline-block px-6 py-3 bg-amber-600 text-white rounded-lg hover:bg-amber-800 transition-colors"
           >
             Sign In
           </Link>
@@ -242,7 +242,7 @@ export default function ProfilePage() {
             <div className="w-16 h-16 border-4 border-amber-200 dark:border-amber-800 rounded-full animate-spin border-t-amber-600 dark:border-t-amber-400 mx-auto"></div>
             <div className="absolute inset-0 w-16 h-16 border-4 border-transparent rounded-full animate-ping border-t-amber-400 mx-auto"></div>
           </div>
-          <p className="text-gray-600 dark:text-gray-400 mt-6 text-lg">Loading your profile...</p>
+          <p className="text-gray-700 dark:text-gray-300 mt-6 text-lg">Loading your profile...</p>
         </div>
       </div>
     )
@@ -256,7 +256,7 @@ export default function ProfilePage() {
             <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
               Profile Settings
             </h1>
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-gray-700 dark:text-gray-300">
               Manage your account settings and public profile
             </p>
           </div>
@@ -300,7 +300,7 @@ export default function ProfilePage() {
                     <button
                       onClick={() => fileInputRef.current?.click()}
                       disabled={uploadingAvatar}
-                      className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                       {uploadingAvatar ? 'Uploading...' : 'Change Avatar'}
                     </button>
@@ -311,7 +311,7 @@ export default function ProfilePage() {
                       onChange={handleAvatarUpload}
                       className="hidden"
                     />
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
+                    <p className="text-sm text-gray-700 dark:text-gray-300 mt-2">
                       JPG, PNG up to 5MB
                     </p>
                   </div>
@@ -334,7 +334,7 @@ export default function ProfilePage() {
                       value={user.email}
                       disabled
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
-                               bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-400"
+                               bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300"
                     />
                   </div>
                   
@@ -354,7 +354,7 @@ export default function ProfilePage() {
                                focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                     />
                     {profile?.username && (
-                      <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                      <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
                         Username can only be set once and cannot be changed
                       </p>
                     )}
@@ -395,7 +395,7 @@ export default function ProfilePage() {
                       <option value={30}>30 quotes</option>
                       <option value={50}>50 quotes</option>
                     </select>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
                       Number of quotes displayed in your &ldquo;My Quotes&rdquo; page
                     </p>
                   </div>
@@ -415,7 +415,7 @@ export default function ProfilePage() {
                       <option value="large">Large</option>
                       <option value="extra-large">Extra Large</option>
                     </select>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
                       Font size for quote text display
                     </p>
                   </div>
@@ -434,7 +434,7 @@ export default function ProfilePage() {
                       <option value={10}>10 quotes</option>
                       <option value={20}>20 quotes</option>
                     </select>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
                       Number of random quotes shown on the Explore page
                     </p>
                   </div>
@@ -444,7 +444,7 @@ export default function ProfilePage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-6 py-3 bg-amber-600 text-white rounded-lg hover:bg-amber-700
+                    className="px-6 py-3 bg-amber-600 text-white rounded-lg hover:bg-amber-800
                              disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
                   >
                     {saving ? 'Saving...' : 'Save Changes'}
@@ -485,7 +485,7 @@ export default function ProfilePage() {
                     <div className="flex space-x-3">
                       <Link
                         href={`/u/${profile.username}`}
-                        className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700 transition-colors"
+                        className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-800 transition-colors"
                       >
                         View Public Profile
                       </Link>
@@ -504,22 +504,22 @@ export default function ProfilePage() {
                 
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-600 dark:text-gray-400">Books</span>
+                    <span className="text-gray-700 dark:text-gray-300">Books</span>
                     <span className="text-2xl font-bold text-orange-600 dark:text-orange-400">
                       {stats.books}
                     </span>
                   </div>
 
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-600 dark:text-gray-400">Total Quotes</span>
-                    <span className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+                    <span className="text-gray-700 dark:text-gray-300">Total Quotes</span>
+                    <span className="text-2xl font-bold text-amber-700 dark:text-amber-300">
                       {stats.quotes}
                     </span>
                   </div>
 
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-600 dark:text-gray-400">Public Quotes</span>
-                    <span className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+                    <span className="text-gray-700 dark:text-gray-300">Public Quotes</span>
+                    <span className="text-2xl font-bold text-amber-700 dark:text-amber-300">
                       {stats.publicQuotes}
                     </span>
                   </div>
@@ -534,7 +534,7 @@ export default function ProfilePage() {
                 <div className="space-y-2">
                   <Link
                     href="/quotes/new"
-                    className="block w-full px-4 py-2 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400
+                    className="block w-full px-4 py-2 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300
                              rounded-md hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors text-center"
                   >
                     Add New Quote
@@ -550,7 +550,7 @@ export default function ProfilePage() {
 
                   <Link
                     href="/quotes"
-                    className="block w-full px-4 py-2 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400
+                    className="block w-full px-4 py-2 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300
                              rounded-md hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors text-center"
                   >
                     View My Quotes

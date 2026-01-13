@@ -102,7 +102,7 @@ export function DuplicateCheckModal({
                   </>
                 )}
               </h2>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">
                 {exactMatch
                   ? 'You already have this exact quote saved.'
                   : `We found ${similarQuotes.length} similar quote${similarQuotes.length !== 1 ? 's' : ''}. Would you like to save one of these instead?`
@@ -220,7 +220,7 @@ export function DuplicateCheckModal({
             <button
               onClick={onClose}
               disabled={isSaving}
-              className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 disabled:opacity-50"
+              className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-200 disabled:opacity-50"
             >
               Cancel
             </button>

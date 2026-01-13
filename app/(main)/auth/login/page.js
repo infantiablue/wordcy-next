@@ -112,7 +112,7 @@ const LoginForm = ({ onEmailLogin, email, setEmail, password, setPassword, loadi
     <button
       type="submit"
       disabled={loading}
-      className="w-full bg-amber-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:scale-[1.01]"
+      className="w-full bg-amber-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:scale-[1.01]"
     >
       {loading ? (
         <div className="flex items-center justify-center space-x-2">
@@ -227,7 +227,7 @@ export default function OptimizedLoginPage() {
             {/* Back to Home Link */}
             <Link
               href="/"
-              className="inline-flex items-center text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 transition-colors duration-200 text-sm md:text-base group"
+              className="inline-flex items-center text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-300 transition-colors duration-200 text-sm md:text-base group"
             >
               <svg className="w-4 h-4 mr-2 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -246,7 +246,7 @@ export default function OptimizedLoginPage() {
                 <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-2">
                   Sign In
                 </h2>
-                <p className="text-gray-600 dark:text-gray-400">
+                <p className="text-gray-700 dark:text-gray-300">
                   Access your quote collection
                 </p>
               </div>
@@ -276,7 +276,7 @@ export default function OptimizedLoginPage() {
                   <div className="w-full border-t border-gray-200 dark:border-gray-600" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-3 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+                  <span className="px-3 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300">
                     Or continue with email
                   </span>
                 </div>
@@ -296,12 +296,12 @@ export default function OptimizedLoginPage() {
 
               {/* Sign Up Link */}
               <div className="text-center text-sm mt-6 pt-6 border-t border-gray-200 dark:border-gray-600">
-                <span className="text-gray-600 dark:text-gray-400">
+                <span className="text-gray-700 dark:text-gray-300">
                   Don&apos;t have an account?{' '}
                 </span>
                 <Link
                   href="/auth/signup"
-                  className="font-medium text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 transition-colors duration-200 hover:underline"
+                  className="font-medium text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 transition-colors duration-200 hover:underline"
                 >
                   Sign up
                 </Link>
@@ -311,7 +311,7 @@ export default function OptimizedLoginPage() {
               <div className="text-center mt-4">
                 <Link
                   href="/explore"
-                  className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors duration-200"
+                  className="text-xs text-gray-700 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-300 transition-colors duration-200"
                 >
                   Browse public quotes without signing in
                 </Link>

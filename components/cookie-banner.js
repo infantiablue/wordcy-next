@@ -38,9 +38,9 @@ export function CookieBanner() {
 							<h2 id='cookie-banner-title' className='text-base font-semibold text-gray-900 dark:text-white mb-1'>
 								Cookie Preferences
 							</h2>
-							<p id='cookie-banner-description' className='text-sm text-gray-600 dark:text-gray-400'>
+							<p id='cookie-banner-description' className='text-sm text-gray-700 dark:text-gray-300'>
 								We use cookies to analyze site traffic and improve your experience.{" "}
-								<Link href='/privacy' className='text-amber-600 dark:text-amber-400 hover:underline'>
+								<Link href='/privacy' className='text-amber-700 dark:text-amber-300 hover:underline'>
 									Learn more
 								</Link>
 							</p>
@@ -62,7 +62,7 @@ export function CookieBanner() {
 							</button>
 							<button
 								onClick={handleAcceptAll}
-								className='px-4 py-2 text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors cursor-pointer'
+								className='px-4 py-2 text-sm font-medium text-white bg-amber-700 hover:bg-amber-800 rounded-lg transition-colors cursor-pointer'
 							>
 								Accept All
 							</button>

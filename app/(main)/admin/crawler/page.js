@@ -467,7 +467,7 @@ export default function CrawlerPage() {
 			<div className='min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center'>
 				<div className='text-center'>
 					<h1 className='text-2xl font-bold text-red-600 mb-4'>Access Denied</h1>
-					<p className='text-gray-600 dark:text-gray-400 mb-4'>You don&apos;t have permission to access this page.</p>
+					<p className='text-gray-700 dark:text-gray-300 mb-4'>You don&apos;t have permission to access this page.</p>
 					<Link href='/dashboard' className='inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors'>
 						Go to Dashboard
 					</Link>
@@ -492,7 +492,7 @@ export default function CrawlerPage() {
 					<div className='flex items-center justify-between mb-8'>
 						<div>
 							<h1 className='text-3xl font-bold text-gray-900 dark:text-white'>Quote Crawler</h1>
-							<p className='text-gray-600 dark:text-gray-400 mt-2'>Extract quotes from Goodreads books</p>
+							<p className='text-gray-700 dark:text-gray-300 mt-2'>Extract quotes from Goodreads books</p>
 						</div>
 						<div className='flex space-x-4'>
 							<Link href='/admin' className='px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors'>
@@ -508,7 +508,7 @@ export default function CrawlerPage() {
 					<div className='bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-8'>
 						<div className='mb-6'>
 							<h2 className='text-xl font-semibold text-gray-900 dark:text-white mb-2'>Goodreads Quote Crawler</h2>
-							<p className='text-sm text-gray-600 dark:text-gray-400'>Extract quotes from Goodreads work/quotes pages and add them to the database</p>
+							<p className='text-sm text-gray-700 dark:text-gray-300'>Extract quotes from Goodreads work/quotes pages and add them to the database</p>
 						</div>
 
 						{crawlerMessage && (
@@ -528,7 +528,7 @@ export default function CrawlerPage() {
 						{metadataWarnings && metadataWarnings.length > 0 && (
 							<div className='p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg mb-4'>
 								<div className='flex items-start space-x-2'>
-									<svg className='w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0' fill='currentColor' viewBox='0 0 20 20'>
+									<svg className='w-5 h-5 text-amber-700 dark:text-amber-300 mt-0.5 flex-shrink-0' fill='currentColor' viewBox='0 0 20 20'>
 										<path
 											fillRule='evenodd'
 											d='M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z'
@@ -589,7 +589,7 @@ export default function CrawlerPage() {
 										❌ Invalid format. Use book/show or work/quotes URL
 									</p>
 								) : (
-									<p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+									<p className='text-xs text-gray-700 dark:text-gray-300 mt-1'>
 										Accepts /book/show/ (recommended) or /work/quotes/ URLs
 									</p>
 								)}
@@ -754,7 +754,7 @@ export default function CrawlerPage() {
 										Selected: {crawlerForm.coverImage.name} ({Math.round(crawlerForm.coverImage.size / 1024)}KB)
 									</p>
 								) : (
-									<p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+									<p className='text-xs text-gray-700 dark:text-gray-300 mt-1'>
 										Upload a book cover image (optional). Will be used if Goodreads cover is not available.
 									</p>
 								)}
@@ -811,7 +811,7 @@ export default function CrawlerPage() {
 											className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm'
 											disabled={crawlerLoading}
 										/>
-										<p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>Only save quotes with this many likes</p>
+										<p className='text-xs text-gray-700 dark:text-gray-300 mt-1'>Only save quotes with this many likes</p>
 									</div>
 									<div>
 										<label htmlFor='maxQuotes' className='block text-sm text-gray-700 dark:text-gray-300 mb-1'>
@@ -827,7 +827,7 @@ export default function CrawlerPage() {
 											className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm'
 											disabled={crawlerLoading}
 										/>
-										<p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>Maximum quotes to save (uses pagination)</p>
+										<p className='text-xs text-gray-700 dark:text-gray-300 mt-1'>Maximum quotes to save (uses pagination)</p>
 									</div>
 								</div>
 							</div>
@@ -905,16 +905,16 @@ export default function CrawlerPage() {
 						<div className='flex items-center justify-between mb-6'>
 							<div>
 								<h2 className='text-xl font-semibold text-gray-900 dark:text-white mb-2'>Explore Section Management</h2>
-								<p className='text-sm text-gray-600 dark:text-gray-400'>Manage crawled quotes in the public Explore section</p>
+								<p className='text-sm text-gray-700 dark:text-gray-300'>Manage crawled quotes in the public Explore section</p>
 							</div>
 							<div className='text-right'>
 								<div className='text-2xl font-bold text-blue-600 dark:text-blue-400'>{exploreQuotesCount}</div>
-								<div className='text-sm text-gray-500 dark:text-gray-400'>quotes in Explore</div>
+								<div className='text-sm text-gray-700 dark:text-gray-300'>quotes in Explore</div>
 							</div>
 						</div>
 
 						<div className='flex items-center justify-between'>
-							<p className='text-sm text-gray-600 dark:text-gray-400'>
+							<p className='text-sm text-gray-700 dark:text-gray-300'>
 								Clear all crawled quotes from the public Explore section. This will not affect user quotes.
 							</p>
 							<button
@@ -940,7 +940,7 @@ export default function CrawlerPage() {
 							<div className='flex items-center justify-between mb-4'>
 								<h2 className='text-xl font-semibold text-gray-900 dark:text-white'>Recent Crawling Sessions</h2>
 								<div className='flex items-center space-x-2'>
-									<label htmlFor='sessionsLimit' className='text-sm text-gray-600 dark:text-gray-400'>
+									<label htmlFor='sessionsLimit' className='text-sm text-gray-700 dark:text-gray-300'>
 										Show:
 									</label>
 									<select

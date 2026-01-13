@@ -667,7 +667,7 @@ export default function NewQuotePage() {
                 : 'Add New Quote'
               }
             </h1>
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-gray-700 dark:text-gray-300">
               {searchParams.get('bookId') && bookData.title
                 ? `Add a new quote from "${bookData.title}" by ${bookData.author}`
                 : 'Save your favorite quotes from books to your personal collection'
@@ -759,7 +759,7 @@ export default function NewQuotePage() {
                 
                 {/* Character count warning */}
                 {bookSearchQuery.length > 0 && bookSearchQuery.length < 5 && (
-                  <div className="mt-1 text-sm text-amber-600 dark:text-amber-400">
+                  <div className="mt-1 text-sm text-amber-700 dark:text-amber-300">
                     Type at least {5 - bookSearchQuery.length} more character{5 - bookSearchQuery.length !== 1 ? 's' : ''} to search
                   </div>
                 )}
@@ -781,7 +781,7 @@ export default function NewQuotePage() {
                 {/* Book Suggestions */}
                 {showSuggestions && bookSuggestions.length > 0 && (
                   <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                    <div className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-600">
+                    <div className="px-3 py-2 text-xs text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-600">
                       {bookSuggestions.length} result{bookSuggestions.length !== 1 ? 's' : ''} found
                     </div>
                     {bookSuggestions.map((suggestion, index) => {
@@ -836,7 +836,7 @@ export default function NewQuotePage() {
                                   </span>
                                 )}
                               </div>
-                              <p className="text-sm text-gray-600 dark:text-gray-400">
+                              <p className="text-sm text-gray-700 dark:text-gray-300">
                                 by {suggestion.book.author}
                               </p>
                             </div>
@@ -850,7 +850,7 @@ export default function NewQuotePage() {
                 {/* No Results Message */}
                 {showSuggestions && bookSuggestions.length === 0 && !loading && bookSearchQuery.length >= 5 && (
                   <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg">
-                    <div className="px-3 py-4 text-center text-gray-500 dark:text-gray-400">
+                    <div className="px-3 py-4 text-center text-gray-700 dark:text-gray-300">
                       <svg className="w-8 h-8 mx-auto mb-2 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                       </svg>
@@ -931,7 +931,7 @@ export default function NewQuotePage() {
                             </>
                           )}
                         </label>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">
                           JPG, PNG up to 5MB. Min: 200×300px
                         </p>
                       </div>
@@ -987,7 +987,7 @@ export default function NewQuotePage() {
                       readOnly
                       placeholder="Search and select a book above"
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
-                               bg-gray-50 dark:bg-gray-600 text-gray-500 dark:text-gray-400
+                               bg-gray-50 dark:bg-gray-600 text-gray-700 dark:text-gray-300
                                cursor-not-allowed"
                     />
                   </div>
@@ -1003,7 +1003,7 @@ export default function NewQuotePage() {
                       readOnly
                       placeholder="Search and select a book above"
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md 
-                               bg-gray-50 dark:bg-gray-600 text-gray-500 dark:text-gray-400
+                               bg-gray-50 dark:bg-gray-600 text-gray-700 dark:text-gray-300
                                cursor-not-allowed"
                     />
                   </div>
@@ -1036,7 +1036,7 @@ export default function NewQuotePage() {
                     <p className="font-medium text-gray-900 dark:text-white">
                       {bookData.title}
                     </p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                    <p className="text-sm text-gray-700 dark:text-gray-300">
                       by {bookData.author}
                     </p>
                     {searchParams.get('bookId') && (
@@ -1071,7 +1071,7 @@ export default function NewQuotePage() {
                 />
                 
                 {/* Character Count */}
-                <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
+                <div className="flex justify-between text-xs text-gray-700 dark:text-gray-300 mt-1">
                   <span>Characters: {trimQuoteContent(formData.content).length}</span>
                   {formData.content && formData.content !== trimQuoteContent(formData.content) && (
                     <span className="text-blue-600 dark:text-blue-400">Will be trimmed</span>

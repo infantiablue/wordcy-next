@@ -66,7 +66,7 @@ export function CrawlerProgressCard({ phase, statusMessage, maxQuotes, minLikes 
 			</div>
 
 			{/* Tip */}
-			<div className='text-center text-xs text-gray-500 dark:text-gray-400'>
+			<div className='text-center text-xs text-gray-700 dark:text-gray-300'>
 				💡 Saving up to {maxQuotes} quotes with {minLikes}+ likes
 			</div>
 		</div>

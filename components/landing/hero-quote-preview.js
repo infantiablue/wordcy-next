@@ -64,7 +64,7 @@ export function HeroQuotePreview({ quotes }) {
 
           {/* Attribution + Navigation dots */}
           <div className="flex items-center justify-between">
-            <div className="text-sm text-gray-600 dark:text-gray-400">
+            <div className="text-sm text-gray-700 dark:text-gray-300">
               <div className="font-medium">{currentQuote.author}</div>
               <div>{currentQuote.book_title}</div>
             </div>

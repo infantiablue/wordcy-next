@@ -49,7 +49,7 @@ export default function DashboardPage() {
 						</svg>
 					</div>
 					<h2 className='text-3xl font-bold text-gray-900 dark:text-white mb-4'>Welcome to Wordcy</h2>
-					<p className='text-gray-600 dark:text-gray-400 mb-8 text-lg'>Sign in to start collecting your favorite book quotes</p>
+					<p className='text-gray-700 dark:text-gray-300 mb-8 text-lg'>Sign in to start collecting your favorite book quotes</p>
 					<Link
 						href='/auth/login'
 						className='inline-flex items-center px-6 py-3 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-xl hover:from-amber-700 hover:to-orange-700 transition-all duration-200 font-medium shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105'
@@ -72,7 +72,7 @@ export default function DashboardPage() {
 						<div className='w-16 h-16 border-4 border-amber-200 dark:border-amber-800 rounded-full animate-spin border-t-amber-600 dark:border-t-amber-400 mx-auto'></div>
 						<div className='absolute inset-0 w-16 h-16 border-4 border-transparent rounded-full animate-ping border-t-amber-400 mx-auto'></div>
 					</div>
-					<p className='text-gray-600 dark:text-gray-400 mt-6 text-lg'>Loading your dashboard...</p>
+					<p className='text-gray-700 dark:text-gray-300 mt-6 text-lg'>Loading your dashboard...</p>
 				</div>
 			</div>
 		);
@@ -88,7 +88,7 @@ export default function DashboardPage() {
 							<h1 className='text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent'>
 								Welcome back!
 							</h1>
-							<p className='text-gray-600 dark:text-gray-400 text-lg'>Here&apos;s what&apos;s happening with your quote collection</p>
+							<p className='text-gray-700 dark:text-gray-300 text-lg'>Here&apos;s what&apos;s happening with your quote collection</p>
 						</div>
 					</div>
 				</div>
@@ -112,7 +112,7 @@ export default function DashboardPage() {
 							</div>
 							<div className='ml-6'>
 								<p className='text-3xl font-bold text-gray-900 dark:text-white mb-1'>{stats.quotes}</p>
-								<p className='text-gray-600 dark:text-gray-400 font-medium'>Total Quotes</p>
+								<p className='text-gray-700 dark:text-gray-300 font-medium'>Total Quotes</p>
 							</div>
 						</div>
 					</div>
@@ -134,7 +134,7 @@ export default function DashboardPage() {
 							</div>
 							<div className='ml-6'>
 								<p className='text-3xl font-bold text-gray-900 dark:text-white mb-1'>{stats.books}</p>
-								<p className='text-gray-600 dark:text-gray-400 font-medium'>Books</p>
+								<p className='text-gray-700 dark:text-gray-300 font-medium'>Books</p>
 							</div>
 						</div>
 					</div>
@@ -156,7 +156,7 @@ export default function DashboardPage() {
 							</div>
 							<div className='ml-6'>
 								<p className='text-3xl font-bold text-gray-900 dark:text-white mb-1'>{stats.publicQuotes}</p>
-								<p className='text-gray-600 dark:text-gray-400 font-medium'>Public Quotes</p>
+								<p className='text-gray-700 dark:text-gray-300 font-medium'>Public Quotes</p>
 							</div>
 						</div>
 					</div>
@@ -169,7 +169,7 @@ export default function DashboardPage() {
 							<h2 className='text-2xl font-bold text-gray-900 dark:text-white'>Recent Quotes</h2>
 							<Link
 								href='/quotes'
-								className='text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 text-sm font-semibold transition-colors'
+								className='text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 text-sm font-semibold transition-colors'
 							>
 								View all →
 							</Link>
@@ -183,7 +183,7 @@ export default function DashboardPage() {
 											&ldquo;{quote.content.substring(0, 120)}
 											{quote.content.length > 120 ? "..." : ""}&rdquo;
 										</blockquote>
-										<p className='text-sm text-gray-600 dark:text-gray-400 font-medium'>
+										<p className='text-sm text-gray-700 dark:text-gray-300 font-medium'>
 											— {quote.books?.author} • {quote.books?.title}
 										</p>
 									</div>
@@ -192,7 +192,7 @@ export default function DashboardPage() {
 						) : (
 							<div className='text-center py-12'>
 								<div className='w-16 h-16 bg-amber-100 dark:bg-amber-900/30 rounded-2xl flex items-center justify-center mx-auto mb-4'>
-									<svg className='w-8 h-8 text-amber-600 dark:text-amber-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+									<svg className='w-8 h-8 text-amber-700 dark:text-amber-300' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 										<path
 											strokeLinecap='round'
 											strokeLinejoin='round'
@@ -201,7 +201,7 @@ export default function DashboardPage() {
 										/>
 									</svg>
 								</div>
-								<p className='text-gray-500 dark:text-gray-400 mb-4'>No quotes yet</p>
+								<p className='text-gray-700 dark:text-gray-300 mb-4'>No quotes yet</p>
 								<Link
 									href='/quotes/new'
 									className='inline-flex items-center px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-lg hover:from-amber-700 hover:to-orange-700 transition-all duration-200 text-sm font-medium shadow-lg shadow-amber-500/25'
@@ -218,7 +218,7 @@ export default function DashboardPage() {
 							<h2 className='text-2xl font-bold text-gray-900 dark:text-white'>Recent Books</h2>
 							<Link
 								href='/books'
-								className='text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 text-sm font-semibold transition-colors'
+								className='text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 text-sm font-semibold transition-colors'
 							>
 								View all →
 							</Link>
@@ -234,10 +234,10 @@ export default function DashboardPage() {
 											</div>
 										</div>
 										<div>
-											<p className='text-sm font-semibold text-gray-900 dark:text-white line-clamp-2 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors'>
+											<p className='text-sm font-semibold text-gray-900 dark:text-white line-clamp-2 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors'>
 												{book.title}
 											</p>
-											<p className='text-xs text-gray-600 dark:text-gray-400 line-clamp-1 mt-1'>{book.author}</p>
+											<p className='text-xs text-gray-700 dark:text-gray-300 line-clamp-1 mt-1'>{book.author}</p>
 										</div>
 									</Link>
 								))}
@@ -254,7 +254,7 @@ export default function DashboardPage() {
 										/>
 									</svg>
 								</div>
-								<p className='text-gray-500 dark:text-gray-400 mb-4'>No books yet</p>
+								<p className='text-gray-700 dark:text-gray-300 mb-4'>No books yet</p>
 								<Link
 									href='/explore'
 									className='inline-flex items-center px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-lg hover:from-amber-700 hover:to-orange-700 transition-all duration-200 text-sm font-medium shadow-lg shadow-amber-500/25'

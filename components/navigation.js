@@ -179,7 +179,7 @@ export default function Navigation() {
 											? "bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400"
 											: "text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20"
 										: isActive(item.href)
-										? "bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"
+										? "bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300"
 										: "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800"
 								}`}
 							>
@@ -355,7 +355,7 @@ export default function Navigation() {
 												? "bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400"
 												: "text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20"
 											: isActive(item.href)
-											? "bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"
+											? "bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300"
 											: "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800"
 									}`}
 									onClick={() => setIsMobileMenuOpen(false)}

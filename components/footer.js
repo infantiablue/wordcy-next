@@ -14,21 +14,21 @@ export function Footer() {
           <span>·</span>
           <Link
             href="/privacy"
-            className="hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+            className="hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
           >
             Privacy Policy
           </Link>
           <span>·</span>
           <Link
             href="/terms"
-            className="hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+            className="hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
           >
             Terms of Service
           </Link>
           <span>·</span>
           <button
             onClick={openPreferences}
-            className="hover:text-amber-600 dark:hover:text-amber-400 transition-colors cursor-pointer"
+            className="hover:text-amber-700 dark:hover:text-amber-300 transition-colors cursor-pointer"
           >
             Cookie Settings
           </button>

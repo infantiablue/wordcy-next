@@ -133,7 +133,7 @@ export function SaveButton({ quoteId, initialCount = 0, initialSaved = false, si
         } ${
           saved
             ? 'text-amber-500'
-            : 'text-gray-500 dark:text-gray-400 group-hover:text-amber-400'
+            : 'text-gray-700 dark:text-gray-300 group-hover:text-amber-400'
         }`}
         fill={saved ? 'currentColor' : 'none'}
         stroke="currentColor"
@@ -146,7 +146,7 @@ export function SaveButton({ quoteId, initialCount = 0, initialSaved = false, si
           d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
         />
       </svg>
-      <span className={`text-sm ${saved ? 'text-amber-500' : 'text-gray-500 dark:text-gray-400'}`}>
+      <span className={`text-sm ${saved ? 'text-amber-500' : 'text-gray-700 dark:text-gray-300'}`}>
         {count > 0 ? count : ''}
       </span>
     </button>

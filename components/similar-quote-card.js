@@ -38,7 +38,7 @@ export function SimilarQuoteCard({
             />
           ) : (
             <div className="w-[40px] h-[60px] bg-gradient-to-br from-amber-200 to-orange-100 rounded shadow-sm flex items-center justify-center">
-              <svg className="w-4 h-4 text-amber-600/70" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-4 h-4 text-amber-700/70" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z" />
               </svg>
             </div>
@@ -52,7 +52,7 @@ export function SimilarQuoteCard({
           </p>
 
           {/* Book info */}
-          <div className="mt-2 flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+          <div className="mt-2 flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-gray-700 dark:text-gray-300">
             <span className="font-medium text-gray-700 dark:text-gray-300 truncate max-w-[150px]">
               {quote.book.title}
             </span>
@@ -73,7 +73,7 @@ export function SimilarQuoteCard({
 
             {/* Source badge */}
             {quote.source === 'crawled' && (
-              <span className="text-xs text-amber-600 dark:text-amber-400">
+              <span className="text-xs text-amber-700 dark:text-amber-300">
                 from Explore
               </span>
             )}
@@ -90,7 +90,7 @@ export function SimilarQuoteCard({
 
             {/* Own quote indicator */}
             {quote.isOwnQuote && (
-              <span className="text-xs text-amber-600 dark:text-amber-400">
+              <span className="text-xs text-amber-700 dark:text-amber-300">
                 Your quote
               </span>
             )}
@@ -101,7 +101,7 @@ export function SimilarQuoteCard({
         {showSaveButton && !quote.isOwnQuote && (
           <button
             onClick={() => onSave(quote.id)}
-            className="flex-shrink-0 px-3 py-1.5 text-sm bg-amber-600 text-white rounded-md hover:bg-amber-700 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+            className="flex-shrink-0 px-3 py-1.5 text-sm bg-amber-600 text-white rounded-md hover:bg-amber-800 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
           >
             Save this
           </button>

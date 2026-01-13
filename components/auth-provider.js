@@ -122,7 +122,7 @@ export function AuthProvider({ children }) {
           <div className="relative">
             <div className="w-12 h-12 border-4 border-amber-200 dark:border-amber-800 rounded-full animate-spin border-t-amber-600 dark:border-t-amber-400 mx-auto"></div>
           </div>
-          <p className="text-gray-600 dark:text-gray-400 mt-4">Initializing...</p>
+          <p className="text-gray-700 dark:text-gray-300 mt-4">Initializing...</p>
         </div>
       </div>
     )

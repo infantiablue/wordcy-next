@@ -229,7 +229,7 @@ export default function TwitterPostingPage() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
+          <p className="text-gray-700 dark:text-gray-300 mb-4">
             You don&apos;t have permission to access this page.
           </p>
           <Link
@@ -259,7 +259,7 @@ export default function TwitterPostingPage() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Twitter/X Posting</h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-2">
+              <p className="text-gray-700 dark:text-gray-300 mt-2">
                 Manage automated quote posting to X
               </p>
             </div>
@@ -276,7 +276,7 @@ export default function TwitterPostingPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Posts</p>
+                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Total Posts</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.totalPosts}</p>
                 </div>
                 <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-full">
@@ -290,7 +290,7 @@ export default function TwitterPostingPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">This Week</p>
+                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">This Week</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.postsThisWeek}</p>
                 </div>
                 <div className="p-3 bg-green-100 dark:bg-green-900 rounded-full">
@@ -304,7 +304,7 @@ export default function TwitterPostingPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Success Rate</p>
+                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Success Rate</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.successRate}%</p>
                 </div>
                 <div className="p-3 bg-purple-100 dark:bg-purple-900 rounded-full">
@@ -318,9 +318,9 @@ export default function TwitterPostingPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Queue Size</p>
+                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Queue Size</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.queueSize}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">
                     {stats.userQuotesQueue} user / {stats.crawledQuotesQueue} crawled
                   </p>
                 </div>
@@ -344,7 +344,7 @@ export default function TwitterPostingPage() {
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                     Auto-posting
                   </label>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <p className="text-xs text-gray-700 dark:text-gray-300">
                     Enable scheduled posting to X
                   </p>
                 </div>
@@ -390,7 +390,7 @@ export default function TwitterPostingPage() {
                   placeholder="#BookTwitter #QOTD"
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">
                   Hashtags to append to each tweet (leave empty for no hashtags)
                 </p>
               </div>
@@ -400,7 +400,7 @@ export default function TwitterPostingPage() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Schedule Times ({config.timezone})
                 </label>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                <p className="text-xs text-gray-700 dark:text-gray-300 mb-2">
                   Times must be on the hour or half hour to align with cron schedule
                 </p>
                 <div className="space-y-2">
@@ -483,7 +483,7 @@ export default function TwitterPostingPage() {
                     <span className={`text-sm font-medium ${
                       editedTweetText.length > 280
                         ? 'text-red-600 dark:text-red-400'
-                        : 'text-gray-600 dark:text-gray-400'
+                        : 'text-gray-700 dark:text-gray-300'
                     }`}>
                       {editedTweetText.length}/280 chars
                       {editedTweetText.length > 280 && ' (too long!)'}
@@ -502,7 +502,7 @@ export default function TwitterPostingPage() {
                     className="w-full h-48 px-3 py-2 text-sm font-mono text-gray-900 dark:text-white bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md resize-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     placeholder="Edit tweet content..."
                   />
-                  <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                  <p className="mt-2 text-xs text-gray-700 dark:text-gray-300">
                     You can edit the content above before posting.
                   </p>
                 </div>
@@ -510,7 +510,7 @@ export default function TwitterPostingPage() {
 
               {!previewQuote && (
                 <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-8 border border-gray-200 dark:border-gray-700 text-center">
-                  <p className="text-gray-500 dark:text-gray-400">
+                  <p className="text-gray-700 dark:text-gray-300">
                     Click &quot;Preview Next Quote&quot; to see what will be posted
                   </p>
                 </div>
@@ -540,7 +540,7 @@ export default function TwitterPostingPage() {
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
               </div>
             ) : recentPosts.length === 0 ? (
-              <p className="text-gray-500 dark:text-gray-400 text-center py-8">
+              <p className="text-gray-700 dark:text-gray-300 text-center py-8">
                 No posts yet. Use &quot;Post Now&quot; to create your first tweet.
               </p>
             ) : (
@@ -588,7 +588,7 @@ export default function TwitterPostingPage() {
                             {post.quote_source === 'quotes' ? 'User' : 'Crawled'}
                           </span>
                         </td>
-                        <td className="py-3 px-2 text-sm text-gray-600 dark:text-gray-400">
+                        <td className="py-3 px-2 text-sm text-gray-700 dark:text-gray-300">
                           {formatTimeAgo(post.posted_at)}
                         </td>
                         <td className="py-3 px-2">
@@ -608,13 +608,13 @@ export default function TwitterPostingPage() {
                             <span className="text-gray-400">-</span>
                           )}
                         </td>
-                        <td className="py-3 px-2 text-center text-sm text-gray-600 dark:text-gray-400">
+                        <td className="py-3 px-2 text-center text-sm text-gray-700 dark:text-gray-300">
                           {post.impressions != null ? post.impressions.toLocaleString() : '-'}
                         </td>
-                        <td className="py-3 px-2 text-center text-sm text-gray-600 dark:text-gray-400">
+                        <td className="py-3 px-2 text-center text-sm text-gray-700 dark:text-gray-300">
                           {post.likes != null ? post.likes.toLocaleString() : '-'}
                         </td>
-                        <td className="py-3 px-2 text-center text-sm text-gray-600 dark:text-gray-400">
+                        <td className="py-3 px-2 text-center text-sm text-gray-700 dark:text-gray-300">
                           {post.retweets != null ? post.retweets.toLocaleString() : '-'}
                         </td>
                         <td className="py-3 px-2">

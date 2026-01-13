@@ -8,7 +8,7 @@ export default function NotFound() {
 				<div className='flex justify-center mb-8'>
 					<div className='w-20 h-20 bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 rounded-xl flex items-center justify-center'>
 						<svg
-							className='w-10 h-10 text-amber-600 dark:text-amber-400'
+							className='w-10 h-10 text-amber-700 dark:text-amber-300'
 							fill='none'
 							stroke='currentColor'
 							viewBox='0 0 24 24'
@@ -35,7 +35,7 @@ export default function NotFound() {
 				</h2>
 
 				{/* Description - matching landing page text styles */}
-				<p className='text-lg md:text-xl text-gray-600 dark:text-gray-400 mb-8 max-w-2xl mx-auto'>
+				<p className='text-lg md:text-xl text-gray-700 dark:text-gray-300 mb-8 max-w-2xl mx-auto'>
 					This page seems to have wandered off. Let&apos;s get you back to your quotes.
 				</p>
 
@@ -49,7 +49,7 @@ export default function NotFound() {
 					</Link>
 					<Link
 						href='/explore'
-						className='px-8 py-4 border-2 border-amber-600 text-amber-700 dark:text-amber-400 rounded-xl font-semibold text-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all'
+						className='px-8 py-4 border-2 border-amber-600 text-amber-700 dark:text-amber-300 rounded-xl font-semibold text-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all'
 					>
 						Explore Quotes
 					</Link>
@@ -57,10 +57,10 @@ export default function NotFound() {
 
 				{/* Inspiring quote */}
 				<div className='pt-8 border-t border-gray-200 dark:border-gray-700 max-w-md mx-auto'>
-					<p className='text-gray-500 dark:text-gray-400 text-sm italic'>
+					<p className='text-gray-700 dark:text-gray-300 text-sm italic'>
 						&ldquo;Not all those who wander are lost.&rdquo;
 					</p>
-					<p className='mt-2 text-amber-600 dark:text-amber-400 text-sm font-medium'>
+					<p className='mt-2 text-amber-700 dark:text-amber-300 text-sm font-medium'>
 						— J.R.R. Tolkien
 					</p>
 				</div>

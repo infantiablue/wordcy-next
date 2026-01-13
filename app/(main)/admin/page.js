@@ -157,7 +157,7 @@ export default function AdminPage() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
+          <p className="text-gray-700 dark:text-gray-300 mb-4">
             You don&apos;t have permission to access this page.
           </p>
           <Link
@@ -187,7 +187,7 @@ export default function AdminPage() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Admin Dashboard</h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-2">
+              <p className="text-gray-700 dark:text-gray-300 mt-2">
                 Welcome back, {user?.user_metadata?.full_name || user?.email}
               </p>
             </div>
@@ -204,7 +204,7 @@ export default function AdminPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Users</p>
+                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Total Users</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.totalUsers}</p>
                 </div>
                 <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-full">
@@ -218,7 +218,7 @@ export default function AdminPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Quotes</p>
+                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Total Quotes</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.totalQuotes}</p>
                 </div>
                 <div className="p-3 bg-green-100 dark:bg-green-900 rounded-full">
@@ -232,7 +232,7 @@ export default function AdminPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Books</p>
+                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Total Books</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.totalBooks}</p>
                 </div>
                 <div className="p-3 bg-purple-100 dark:bg-purple-900 rounded-full">
@@ -246,7 +246,7 @@ export default function AdminPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Public Quotes</p>
+                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Public Quotes</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.publicQuotes}</p>
                 </div>
                 <div className="p-3 bg-orange-100 dark:bg-orange-900 rounded-full">
@@ -278,10 +278,10 @@ export default function AdminPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </div>
-              <p className="text-gray-600 dark:text-gray-400 mb-4">
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
                 Manage user book library, edit book info, and upload covers.
               </p>
-              <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+              <div className="flex items-center space-x-4 text-sm text-gray-700 dark:text-gray-300">
                 <span>{stats.totalBooks} books</span>
                 <span>•</span>
                 <span>User content</span>
@@ -306,10 +306,10 @@ export default function AdminPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </div>
-              <p className="text-gray-600 dark:text-gray-400 mb-4">
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
                 Extract quotes from Goodreads books for the explore section.
               </p>
-              <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+              <div className="flex items-center space-x-4 text-sm text-gray-700 dark:text-gray-300">
                 <span>Auto-metadata</span>
                 <span>•</span>
                 <span>Batch processing</span>
@@ -334,10 +334,10 @@ export default function AdminPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </div>
-              <p className="text-gray-600 dark:text-gray-400 mb-4">
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
                 Manage crawled quotes, edit metadata, and delete content.
               </p>
-              <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+              <div className="flex items-center space-x-4 text-sm text-gray-700 dark:text-gray-300">
                 <span>{stats.crawledQuotes} quotes</span>
                 <span>•</span>
                 <span>{stats.crawledBooks} books</span>
@@ -362,10 +362,10 @@ export default function AdminPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </div>
-              <p className="text-gray-600 dark:text-gray-400 mb-4">
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
                 Configure automated quote posting to X and view post history.
               </p>
-              <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+              <div className="flex items-center space-x-4 text-sm text-gray-700 dark:text-gray-300">
                 <span>Auto-posting</span>
                 <span>•</span>
                 <span>Scheduling</span>
@@ -384,7 +384,7 @@ export default function AdminPage() {
                     <p className="font-medium text-gray-900 dark:text-white">
                       @{recentUser.username || 'No username'}
                     </p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <p className="text-sm text-gray-700 dark:text-gray-300">
                       {new Date(recentUser.created_at).toLocaleDateString()}
                     </p>
                   </div>

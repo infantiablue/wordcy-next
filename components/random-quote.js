@@ -80,7 +80,7 @@ export default function RandomQuote() {
         <blockquote className="text-base italic text-gray-900 dark:text-white mb-4 leading-relaxed">
           &ldquo;{quote.content}&rdquo;
         </blockquote>
-        <div className="text-sm text-gray-600 dark:text-gray-400">
+        <div className="text-sm text-gray-700 dark:text-gray-300">
           <div className="font-medium">{quote.book_title}</div>
           <div>by {quote.author}</div>
         </div>

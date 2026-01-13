@@ -205,17 +205,17 @@ export default async function PublicProfilePage({ params, searchParams }) {
                 <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
                   @{profile.username}
                 </h1>
-                <p className="text-gray-600 dark:text-gray-400 mb-4">
+                <p className="text-gray-700 dark:text-gray-300 mb-4">
                   Quote enthusiast on Wordcy
                 </p>
 
                 {/* Stats */}
                 <div className="flex flex-wrap gap-6 justify-center md:justify-start">
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+                    <div className="text-2xl font-bold text-amber-700 dark:text-amber-300">
                       {stats.quotes}
                     </div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                    <div className="text-sm text-gray-700 dark:text-gray-300">
                       {stats.quotes === 1 ? 'Quote' : 'Quotes'}
                     </div>
                   </div>
@@ -224,7 +224,7 @@ export default async function PublicProfilePage({ params, searchParams }) {
                     <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
                       {stats.books}
                     </div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                    <div className="text-sm text-gray-700 dark:text-gray-300">
                       {stats.books === 1 ? 'Book' : 'Books'}
                     </div>
                   </div>
@@ -290,7 +290,7 @@ export default async function PublicProfilePage({ params, searchParams }) {
                     </blockquote>
 
                     {/* Book Info */}
-                    <div className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                    <div className="text-sm text-gray-700 dark:text-gray-300 mb-4">
                       <div className="font-medium">{quote.books?.title}</div>
                       <div>by {quote.books?.author}</div>
                     </div>
@@ -354,7 +354,7 @@ export default async function PublicProfilePage({ params, searchParams }) {
                   </span>
                 )}
 
-                <span className="text-gray-600 dark:text-gray-400">
+                <span className="text-gray-700 dark:text-gray-300">
                   Page {currentPage} of {totalPages}
                 </span>
 
@@ -391,7 +391,7 @@ export default async function PublicProfilePage({ params, searchParams }) {
               <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
                 No public quotes yet
               </h3>
-              <p className="text-gray-600 dark:text-gray-400">
+              <p className="text-gray-700 dark:text-gray-300">
                 @{profile.username} hasn&apos;t shared any public quotes yet.
               </p>
             </div>
@@ -403,11 +403,11 @@ export default async function PublicProfilePage({ params, searchParams }) {
       <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-8">
         <div className="container mx-auto px-4 py-6">
           <div className="text-center">
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-gray-700 dark:text-gray-300">
               Powered by{' '}
               <Link
                 href="/"
-                className="text-amber-600 dark:text-amber-400 hover:underline font-medium"
+                className="text-amber-700 dark:text-amber-300 hover:underline font-medium"
               >
                 Wordcy
               </Link>

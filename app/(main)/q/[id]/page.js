@@ -141,7 +141,7 @@ export default async function QuoteDetailPage({ params }) {
             <p className="text-lg font-semibold text-gray-700 dark:text-gray-300">
               — {quote.books.author}
             </p>
-            <p className="text-gray-500 dark:text-gray-400 italic">
+            <p className="text-gray-700 dark:text-gray-300 italic">
               {quote.books.title}
             </p>
           </div>
@@ -181,7 +181,7 @@ export default async function QuoteDetailPage({ params }) {
           {/* Footer - different content based on quote source */}
           {quote.source === "user" && quote.profiles?.username ? (
             <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700 text-center">
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-gray-700 dark:text-gray-300">
                 Shared by{" "}
                 <Link
                   href={`/u/${quote.profiles.username}`}
@@ -193,7 +193,7 @@ export default async function QuoteDetailPage({ params }) {
             </div>
           ) : quote.source === "crawled" ? (
             <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700 text-center">
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-gray-700 dark:text-gray-300">
                 From the Wordcy library
               </p>
             </div>

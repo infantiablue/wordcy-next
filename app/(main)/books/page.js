@@ -238,7 +238,7 @@ export default function BooksPage() {
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
                 My Books
               </h1>
-              <p className="text-gray-600 dark:text-gray-400">
+              <p className="text-gray-700 dark:text-gray-300">
                 Books from your quote collection
               </p>
             </div>
@@ -277,7 +277,7 @@ export default function BooksPage() {
                 <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
                   {filteredBooks.length}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="text-sm text-gray-700 dark:text-gray-300">
                   {filteredBooks.length === 1 ? 'Book' : 'Books'}
                 </div>
               </div>
@@ -286,7 +286,7 @@ export default function BooksPage() {
                 <div className="text-2xl font-bold text-green-600 dark:text-green-400">
                   {filteredBooks.reduce((sum, book) => sum + book.quoteCount, 0)}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="text-sm text-gray-700 dark:text-gray-300">
                   Total Quotes
                 </div>
               </div>
@@ -295,7 +295,7 @@ export default function BooksPage() {
                 <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
                   {filteredBooks.length > 0 ? Math.round(filteredBooks.reduce((sum, book) => sum + book.quoteCount, 0) / filteredBooks.length) : 0}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="text-sm text-gray-700 dark:text-gray-300">
                   Avg Quotes/Book
                 </div>
               </div>
@@ -314,7 +314,7 @@ export default function BooksPage() {
                     <div className="flex items-start space-x-3">
                       {/* Warning Icon */}
                       <div className="flex-shrink-0 mt-0.5">
-                        <svg className="w-5 h-5 text-amber-600 dark:text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                        <svg className="w-5 h-5 text-amber-700 dark:text-amber-300" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                         </svg>
                       </div>
@@ -333,7 +333,7 @@ export default function BooksPage() {
                           {group.books.slice(0, 3).map((book, bookIndex) => (
                             <div key={book.id} className="flex items-center space-x-1">
                               {bookIndex > 0 && (
-                                <span className="text-amber-600 dark:text-amber-400 text-xs">+</span>
+                                <span className="text-amber-700 dark:text-amber-300 text-xs">+</span>
                               )}
                               <div className="relative w-8 h-12 rounded overflow-hidden shadow-sm">
                                 {getBookCoverUrl(book) ? (
@@ -348,7 +348,7 @@ export default function BooksPage() {
                                   <div className="w-full h-full bg-gray-200 dark:bg-gray-600" />
                                 )}
                               </div>
-                              <span className="text-xs text-amber-600 dark:text-amber-400">
+                              <span className="text-xs text-amber-700 dark:text-amber-300">
                                 {book.quoteCount} {book.quoteCount === 1 ? 'quote' : 'quotes'}
                               </span>
                             </div>
@@ -361,13 +361,13 @@ export default function BooksPage() {
                     <div className="flex items-center space-x-2 ml-4">
                       <button
                         onClick={() => openMergeModal(group)}
-                        className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-md transition-colors"
+                        className="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-sm font-medium rounded-md transition-colors"
                       >
                         Merge
                       </button>
                       <button
                         onClick={() => dismissDuplicate(group)}
-                        className="p-1.5 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-md transition-colors"
+                        className="p-1.5 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-md transition-colors"
                         title="Dismiss"
                       >
                         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -433,7 +433,7 @@ export default function BooksPage() {
                       <h3 className="font-semibold text-gray-900 dark:text-white text-sm mb-1 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                         {book.title}
                       </h3>
-                      <p className="text-gray-600 dark:text-gray-400 text-xs line-clamp-1">
+                      <p className="text-gray-700 dark:text-gray-300 text-xs line-clamp-1">
                         {book.author}
                       </p>
                     </div>
@@ -462,7 +462,7 @@ export default function BooksPage() {
               <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
                 No books yet
               </h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-6">
+              <p className="text-gray-700 dark:text-gray-300 mb-6">
                 Add quotes from books to see them appear here
               </p>
               <div className="space-x-4">
@@ -485,7 +485,7 @@ export default function BooksPage() {
           {/* Search Empty State */}
           {!loading && filteredBooks.length === 0 && searchQuery && (
             <div className="text-center py-12">
-              <p className="text-gray-600 dark:text-gray-400 text-lg">
+              <p className="text-gray-700 dark:text-gray-300 text-lg">
                 No books found for &ldquo;{searchQuery}&rdquo;
               </p>
             </div>

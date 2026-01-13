@@ -271,7 +271,7 @@ export default function QuotesPage() {
 						<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z' />
 					</svg>
 					<h1 className='text-2xl font-bold text-gray-900 dark:text-white mb-2'>Invalid Page</h1>
-					<p className='text-gray-600 dark:text-gray-400 mb-6'>The page parameter &quot;{searchParams.get("page")}&quot; is not valid.</p>
+					<p className='text-gray-700 dark:text-gray-300 mb-6'>The page parameter &quot;{searchParams.get("page")}&quot; is not valid.</p>
 					<Link href='/quotes' className='inline-block px-6 py-3 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-lg hover:from-amber-700 hover:to-orange-700 transition-colors shadow-lg shadow-amber-500/25'>
 						Go to My Quotes
 					</Link>
@@ -287,7 +287,7 @@ export default function QuotesPage() {
 					<div className='flex justify-between items-center mb-8'>
 						<div>
 							<h1 className='text-3xl font-bold text-gray-900 dark:text-white mb-2'>My Quotes</h1>
-							<p className='text-gray-600 dark:text-gray-400'>
+							<p className='text-gray-700 dark:text-gray-300'>
 								{totalCount > 0
 									? `Your personal collection of ${totalCount} quote${totalCount === 1 ? '' : 's'}`
 									: 'Your personal collection of favorite quotes'}
@@ -360,7 +360,7 @@ export default function QuotesPage() {
 							>
 								Previous
 							</button>
-							<span className='text-gray-600 dark:text-gray-400'>
+							<span className='text-gray-700 dark:text-gray-300'>
 								Page {page} of {totalPages}
 							</span>
 							<button
@@ -385,7 +385,7 @@ export default function QuotesPage() {
 								/>
 							</svg>
 							<h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2'>No quotes yet</h3>
-							<p className='text-gray-600 dark:text-gray-400 mb-4'>Start building your collection by adding quotes or exploring our library.</p>
+							<p className='text-gray-700 dark:text-gray-300 mb-4'>Start building your collection by adding quotes or exploring our library.</p>
 							<div className='flex justify-center space-x-4'>
 								<Link href='/quotes/new' className='px-6 py-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-lg hover:from-amber-700 hover:to-orange-700 transition-colors shadow-lg shadow-amber-500/25'>
 									Add Quote

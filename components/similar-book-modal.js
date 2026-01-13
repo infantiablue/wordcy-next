@@ -84,7 +84,7 @@ export function SimilarBookModal({
                 </svg>
                 Similar Book Found
               </h2>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">
                 This book may already exist in the library. Would you like to use the existing one?
               </p>
             </div>
@@ -105,9 +105,9 @@ export function SimilarBookModal({
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {/* Your book info */}
           <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-            <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">You entered:</p>
+            <p className="text-xs text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-1">You entered:</p>
             <p className="font-medium text-gray-900 dark:text-white">{newBookData.title}</p>
-            <p className="text-sm text-gray-600 dark:text-gray-400">{newBookData.author}</p>
+            <p className="text-sm text-gray-700 dark:text-gray-300">{newBookData.author}</p>
           </div>
 
           {/* Similar books */}
@@ -160,7 +160,7 @@ export function SimilarBookModal({
                   {/* Book info */}
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-gray-900 dark:text-white truncate">{book.title}</p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 truncate">{book.author}</p>
+                    <p className="text-sm text-gray-700 dark:text-gray-300 truncate">{book.author}</p>
                     <div className="mt-1 flex items-center gap-2">
                       {item.isLibraryBook && (
                         <span className="inline-flex items-center px-1.5 py-0.5 text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded">
@@ -185,7 +185,7 @@ export function SimilarBookModal({
                       onSelectBook(book)
                     }}
                     disabled={isSaving}
-                    className="flex-shrink-0 px-3 py-1.5 text-sm bg-amber-500 hover:bg-amber-600 text-white rounded-lg disabled:opacity-50 transition-colors cursor-pointer"
+                    className="flex-shrink-0 px-3 py-1.5 text-sm bg-amber-700 hover:bg-amber-800 text-white rounded-lg disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     Use this
                   </button>
@@ -198,13 +198,13 @@ export function SimilarBookModal({
         {/* Footer */}
         <div className="flex-shrink-0 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
           <div className="flex items-center justify-between">
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-gray-700 dark:text-gray-300">
               Using an existing book keeps your library organized.
             </p>
             <button
               onClick={onCreateNew}
               disabled={isSaving}
-              className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-200 disabled:opacity-50 cursor-pointer"
             >
               {isSaving ? (
                 <span className="flex items-center gap-2">

@@ -259,7 +259,7 @@ export default function BookDetailPage() {
                 <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-2">
                   {book.title}
                 </h1>
-                <p className="text-lg text-gray-600 dark:text-gray-400 mb-4">
+                <p className="text-lg text-gray-700 dark:text-gray-300 mb-4">
                   by {book.author}
                 </p>
                 
@@ -381,7 +381,7 @@ export default function BookDetailPage() {
                                     className="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-amber-100 dark:hover:bg-amber-900/30 group transition-colors cursor-pointer"
                                     title="Edit quote"
                                   >
-                                    <svg className="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-amber-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                                    <svg className="w-4 h-4 text-gray-700 dark:text-gray-300 group-hover:text-amber-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                                       <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                     </svg>
                                   </button>
@@ -390,7 +390,7 @@ export default function BookDetailPage() {
                                     className="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-red-100 dark:hover:bg-red-900/30 group transition-colors cursor-pointer"
                                     title="Delete quote"
                                   >
-                                    <svg className="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-red-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                                    <svg className="w-4 h-4 text-gray-700 dark:text-gray-300 group-hover:text-red-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                     </svg>
                                   </button>
@@ -445,7 +445,7 @@ export default function BookDetailPage() {
                 <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
                   No quotes from this book yet
                 </h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-6">
+                <p className="text-gray-700 dark:text-gray-300 mb-6">
                   Add your first quote from &ldquo;{book.title}&rdquo;
                 </p>
                 <Link
@@ -465,7 +465,7 @@ export default function BookDetailPage() {
                 <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
                   Delete Quote
                 </h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-6">
+                <p className="text-gray-700 dark:text-gray-300 mb-6">
                   Are you sure you want to delete this quote? This action cannot be undone.
                 </p>
                 <div className="flex space-x-3">

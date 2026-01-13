@@ -187,7 +187,7 @@ export const OptimizedMasonry = ({
   if (quotes.length === 0) {
     return (
       <div className="text-center py-12">
-        <div className="text-gray-500 dark:text-gray-400">
+        <div className="text-gray-700 dark:text-gray-300">
           <svg
             className="mx-auto h-12 w-12 text-gray-400 mb-4"
             fill="none"
@@ -277,7 +277,7 @@ export const OptimizedMasonry = ({
                           type="checkbox"
                           checked={editFormData.isPublic}
                           onChange={(e) => onEditFormChange({ ...editFormData, isPublic: e.target.checked })}
-                          className="h-4 w-4 text-amber-600 focus:ring-amber-500 border-gray-300 rounded"
+                          className="h-4 w-4 text-amber-700 focus:ring-amber-500 border-gray-300 rounded"
                         />
                         <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">Public</span>
                       </label>
@@ -286,7 +286,7 @@ export const OptimizedMasonry = ({
                     <div className="flex space-x-2">
                       <button
                         onClick={() => onEditSubmit(quote.id)}
-                        className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700 transition-colors"
+                        className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-800 transition-colors"
                       >
                         Save
                       </button>
@@ -305,7 +305,7 @@ export const OptimizedMasonry = ({
                       &ldquo;{quote.content}&rdquo;
                     </blockquote>
                     
-                    <div className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                    <div className="text-sm text-gray-700 dark:text-gray-300 mb-4">
                       <div className="font-medium">{bookData.title}</div>
                       <div>by {bookData.author}</div>
                     </div>
@@ -343,7 +343,7 @@ export const OptimizedMasonry = ({
                               className="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-amber-100 dark:hover:bg-amber-900/30 group transition-colors cursor-pointer"
                               title="Edit quote"
                             >
-                              <svg className="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-amber-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                              <svg className="w-4 h-4 text-gray-700 dark:text-gray-300 group-hover:text-amber-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                               </svg>
                             </button>
@@ -388,7 +388,7 @@ export const OptimizedMasonry = ({
       {loadingMore && (
         <div className="flex justify-center items-center py-8">
           <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-amber-500"></div>
-          <span className="ml-2 text-sm text-gray-600 dark:text-gray-400">Loading more quotes...</span>
+          <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">Loading more quotes...</span>
         </div>
       )}
     </>

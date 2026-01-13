@@ -67,7 +67,7 @@ export function CookieModal() {
 				{/* Modal Header */}
 				<div className='flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700'>
 					<h3 id='cookie-modal-title' className='text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2'>
-						<svg className='w-5 h-5 text-amber-600 dark:text-amber-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+						<svg className='w-5 h-5 text-amber-700 dark:text-amber-300' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 							<path
 								strokeLinecap='round'
 								strokeLinejoin='round'
@@ -90,7 +90,7 @@ export function CookieModal() {
 
 				{/* Modal Content */}
 				<div className='p-6 overflow-y-auto max-h-[calc(90vh-140px)]'>
-					<p className='text-sm text-gray-600 dark:text-gray-400 mb-6'>
+					<p className='text-sm text-gray-700 dark:text-gray-300 mb-6'>
 						We use different types of cookies to optimize your experience on our website. Click on the categories below for more details.
 					</p>
 
@@ -109,9 +109,9 @@ export function CookieModal() {
 								</span>
 								<span className='font-medium text-gray-900 dark:text-white'>Essential Cookies</span>
 							</div>
-							<span className='text-xs bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400 px-2 py-1 rounded'>Always Active</span>
+							<span className='text-xs bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded'>Always Active</span>
 						</div>
-						<p className='text-sm text-gray-600 dark:text-gray-400'>
+						<p className='text-sm text-gray-700 dark:text-gray-300'>
 							These cookies are necessary for the website to function properly. They enable core features like session management and security.
 						</p>
 					</div>
@@ -120,7 +120,7 @@ export function CookieModal() {
 					<div className='mb-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg'>
 						<div className='flex items-center justify-between mb-2'>
 							<div className='flex items-center gap-2'>
-								<span className='text-amber-600 dark:text-amber-400'>
+								<span className='text-amber-700 dark:text-amber-300'>
 									<svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 										<path
 											strokeLinecap='round'
@@ -135,19 +135,19 @@ export function CookieModal() {
 							{/* Toggle Switch */}
 							<label className='relative inline-flex items-center cursor-pointer'>
 								<input type='checkbox' checked={analyticsEnabled} onChange={(e) => setAnalyticsEnabled(e.target.checked)} className='sr-only peer' />
-								<div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-amber-300 dark:peer-focus:ring-amber-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-amber-600"></div>
+								<div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-amber-300 dark:peer-focus:ring-amber-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-amber-700"></div>
 							</label>
 						</div>
-						<p className='text-sm text-gray-600 dark:text-gray-400'>
+						<p className='text-sm text-gray-700 dark:text-gray-300'>
 							These cookies help us understand how visitors interact with our website by collecting and reporting information anonymously. We use
 							Google Analytics 4 to gather this data.
 						</p>
 					</div>
 
 					{/* Privacy Policy Link */}
-					<div className='mt-6 text-sm text-gray-500 dark:text-gray-400'>
+					<div className='mt-6 text-sm text-gray-700 dark:text-gray-300'>
 						For more information, please read our{" "}
-						<Link href='/privacy' className='text-amber-600 dark:text-amber-400 hover:underline'>
+						<Link href='/privacy' className='text-amber-700 dark:text-amber-300 hover:underline'>
 							Privacy Policy
 						</Link>
 						.
@@ -164,7 +164,7 @@ export function CookieModal() {
 					</button>
 					<button
 						onClick={handleSave}
-						className='px-4 py-2 text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors cursor-pointer'
+						className='px-4 py-2 text-sm font-medium text-white bg-amber-700 hover:bg-amber-800 rounded-lg transition-colors cursor-pointer'
 					>
 						Save Preferences
 					</button>

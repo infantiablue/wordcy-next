@@ -96,6 +96,48 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 
 - `/docs/color-theme-system.md` - Color theme documentation with amber/orange palette, component patterns, and dark mode guidelines
 
+### Accessible Color Palette (WCAG AA Compliant)
+
+**Amber Colors - Text & Interactive Elements:**
+
+- Light mode text: `text-amber-700` (NOT amber-600)
+- Dark mode text: `dark:text-amber-300` (NOT amber-400)
+- Light mode hover: `hover:text-amber-800`
+- Dark mode hover: `dark:hover:text-amber-200`
+
+**Amber Colors - Backgrounds (Buttons, Cards):**
+
+- Button background: `bg-amber-700` (NOT amber-600)
+- Button hover: `hover:bg-amber-800`
+- Active/selected states: `bg-amber-700`
+
+**Why these colors:**
+
+- `amber-700` provides 4.5:1 contrast ratio against white backgrounds (WCAG AA compliant)
+- `amber-300` provides sufficient contrast against dark backgrounds
+- Previous `amber-600` and `amber-400` failed accessibility audits with insufficient contrast
+
+**Gray Colors - Body Text:**
+
+- Light mode text: `text-gray-700` (NOT gray-600 or gray-500)
+- Dark mode text: `dark:text-gray-300` (NOT gray-400)
+- Ensures readable contrast for body text and descriptions
+
+**Link Accessibility:**
+
+- All text links must include `underline` or `hover:underline` classes
+- Links cannot rely solely on color to be distinguishable (WCAG 2.1.1)
+- Example: `className="text-amber-700 dark:text-amber-300 hover:underline"`
+
+**Do NOT use:**
+
+- ❌ `text-amber-600` - Fails WCAG contrast requirements
+- ❌ `dark:text-amber-400` - Fails WCAG contrast in dark mode
+- ❌ `bg-amber-600` for buttons - Use `bg-amber-700` instead
+- ❌ `text-gray-600 dark:text-gray-400` - Low contrast for body text
+- ❌ `text-gray-500 dark:text-gray-400` - Low contrast for body text
+- ❌ Links without underlines - Must have visual indicators beyond color
+
 ## Data Architecture
 
 ### Unified Quotes Model

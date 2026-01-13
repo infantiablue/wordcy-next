@@ -223,7 +223,7 @@ export default function CrawledContentPage() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
+          <p className="text-gray-700 dark:text-gray-300 mb-4">
             You don&apos;t have permission to access this page.
           </p>
           <Link
@@ -253,7 +253,7 @@ export default function CrawledContentPage() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Crawled Content</h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-2">
+              <p className="text-gray-700 dark:text-gray-300 mt-2">
                 Manage quotes crawled from Goodreads
               </p>
             </div>
@@ -278,7 +278,7 @@ export default function CrawledContentPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Crawled Quotes</p>
+                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Crawled Quotes</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.totalQuotes}</p>
                 </div>
                 <div className="p-3 bg-green-100 dark:bg-green-900 rounded-full">
@@ -292,7 +292,7 @@ export default function CrawledContentPage() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Unique Books</p>
+                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Unique Books</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.totalBooks}</p>
                 </div>
                 <div className="p-3 bg-purple-100 dark:bg-purple-900 rounded-full">
@@ -360,12 +360,12 @@ export default function CrawledContentPage() {
                           />
                         ) : (
                           <div className="w-12 h-16 bg-gray-200 dark:bg-gray-600 rounded flex items-center justify-center">
-                            <span className="text-xs text-gray-500 dark:text-gray-400">No Cover</span>
+                            <span className="text-xs text-gray-700 dark:text-gray-300">No Cover</span>
                           </div>
                         )}
                         <div>
                           <h3 className="font-semibold text-gray-900 dark:text-white">{book.book_title}</h3>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">by {book.author}</p>
+                          <p className="text-sm text-gray-700 dark:text-gray-300">by {book.author}</p>
                           {book.goodreads_book_id && (
                             <p className="text-xs text-gray-500 dark:text-gray-500">
                               Goodreads ID: {book.goodreads_book_id}
@@ -420,7 +420,7 @@ export default function CrawledContentPage() {
                                 <p className="text-gray-900 dark:text-white text-sm leading-relaxed">
                                   &ldquo;{quote.content}&rdquo;
                                 </p>
-                                <div className="mt-2 flex items-center space-x-4 text-xs text-gray-500 dark:text-gray-400">
+                                <div className="mt-2 flex items-center space-x-4 text-xs text-gray-700 dark:text-gray-300">
                                   {quote.page_number && <span>Page {quote.page_number}</span>}
                                   {quote.rating && <span>Rating: {quote.rating}</span>}
                                   <span>{new Date(quote.created_at).toLocaleDateString()}</span>
@@ -452,7 +452,7 @@ export default function CrawledContentPage() {
 
             {books.length === 0 && (
               <div className="text-center py-12">
-                <p className="text-gray-500 dark:text-gray-400">
+                <p className="text-gray-700 dark:text-gray-300">
                   {searchTerm ? 'No books found matching your search.' : 'No crawled content yet.'}
                 </p>
                 <Link
@@ -554,7 +554,7 @@ export default function CrawledContentPage() {
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
                 Edit Book Metadata
               </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+              <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
                 Updates will apply to all quotes from &ldquo;{editingBookMeta.book_title}&rdquo;
               </p>
 
@@ -625,7 +625,7 @@ export default function CrawledContentPage() {
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
                 Delete Quote
               </h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-4">
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
                 Are you sure you want to delete this quote? This action cannot be undone.
               </p>
               <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-6">
@@ -661,13 +661,13 @@ export default function CrawledContentPage() {
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
                 Delete All Quotes
               </h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-4">
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
                 Are you sure you want to delete <strong>all {deletingBook.quoteCount} quotes</strong> from this book?
                 This action cannot be undone.
               </p>
               <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-6">
                 <p className="font-medium text-gray-900 dark:text-white">{deletingBook.book_title}</p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">by {deletingBook.author}</p>
+                <p className="text-sm text-gray-700 dark:text-gray-300">by {deletingBook.author}</p>
               </div>
 
               <div className="flex justify-end space-x-3">

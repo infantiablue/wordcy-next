@@ -188,7 +188,7 @@ export default async function Home() {
               Quote Sanctuary
             </span>
           </h1>
-          <p className="text-lg md:text-xl text-gray-600 dark:text-gray-400 mb-8 max-w-2xl mx-auto">
+          <p className="text-lg md:text-xl text-gray-700 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
             Capture passages that move you. Never lose a great idea again.
           </p>
 
@@ -202,7 +202,7 @@ export default async function Home() {
             </Link>
             <Link
               href="/zen"
-              className="px-8 py-4 border-2 border-amber-600 text-amber-700 dark:text-amber-400 rounded-xl font-semibold text-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all"
+              className="px-8 py-4 border-2 border-amber-600 text-amber-700 dark:text-amber-300 rounded-xl font-semibold text-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all"
             >
               Try Zen Mode
             </Link>
@@ -229,13 +229,13 @@ export default async function Home() {
                 key={index}
                 className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 border border-gray-100 dark:border-gray-700"
               >
-                <div className="w-14 h-14 bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 rounded-xl flex items-center justify-center text-amber-600 dark:text-amber-400 mb-4">
+                <div className="w-14 h-14 bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 rounded-xl flex items-center justify-center text-amber-700 dark:text-amber-300 mb-4">
                   {feature.icon}
                 </div>
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
                   {feature.title}
                 </h3>
-                <p className="text-gray-600 dark:text-gray-400 text-sm">
+                <p className="text-gray-700 dark:text-gray-300 text-sm">
                   {feature.description}
                 </p>
               </div>
@@ -298,7 +298,7 @@ export default async function Home() {
           <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white text-center mb-4">
             See What Others Are Saving
           </h2>
-          <p className="text-gray-600 dark:text-gray-400 text-center mb-12 max-w-2xl mx-auto">
+          <p className="text-gray-700 dark:text-gray-300 text-center mb-12 max-w-2xl mx-auto">
             Join thousands of readers sharing their favorite passages
           </p>
 
@@ -323,7 +323,7 @@ export default async function Home() {
                         <h4 className="font-medium text-gray-900 dark:text-white text-sm truncate">
                           {quote.book_title}
                         </h4>
-                        <p className="text-gray-500 dark:text-gray-400 text-xs">
+                        <p className="text-gray-700 dark:text-gray-300 text-xs">
                           {quote.author}
                         </p>
                       </div>
@@ -332,9 +332,9 @@ export default async function Home() {
                       &ldquo;{quote.content}&rdquo;
                     </blockquote>
                     {quote.username && (
-                      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                      <p className="mt-3 text-xs text-gray-700 dark:text-gray-300">
                         Saved by{' '}
-                        <Link href={`/u/${quote.username}`} className="text-amber-600 dark:text-amber-400 hover:underline">
+                        <Link href={`/u/${quote.username}`} className="text-amber-700 dark:text-amber-300 hover:underline">
                           @{quote.username}
                         </Link>
                       </p>
@@ -345,7 +345,7 @@ export default async function Home() {
               <div className="text-center">
                 <Link
                   href="/explore"
-                  className="inline-flex items-center text-amber-600 dark:text-amber-400 font-medium hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
+                  className="inline-flex items-center text-amber-700 dark:text-amber-300 font-medium hover:text-amber-800 dark:hover:text-amber-200 transition-colors"
                 >
                   Explore More Quotes
                   <svg className="w-5 h-5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -356,7 +356,7 @@ export default async function Home() {
             </>
           ) : (
             <div className="text-center py-12">
-              <p className="text-gray-500 dark:text-gray-400">
+              <p className="text-gray-700 dark:text-gray-300">
                 Be the first to share your favorite quotes!
               </p>
             </div>
@@ -371,7 +371,7 @@ export default async function Home() {
             <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-4">
               Start Your Quote Collection Today
             </h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-8 max-w-xl mx-auto">
+            <p className="text-gray-700 dark:text-gray-300 mb-8 max-w-xl mx-auto">
               Join readers who save and share their favorite quotes. Free forever.
             </p>
             <Link
