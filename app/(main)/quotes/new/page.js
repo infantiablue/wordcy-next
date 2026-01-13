@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
 import { GoogleBooksAPI, searchBooksAutocomplete } from '@/lib/google-books'
-import axios from 'axios'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -197,18 +196,23 @@ export default function NewQuotePage() {
     setLoading(true)
     setApiError(false)
     setShowSuggestions(false) // Hide suggestions while loading
-    
+
     try {
       // Use enhanced search that prioritizes user books, crawled books, then Google Books
-      const response = await axios.get('/api/books/search-enhanced', {
-        params: {
-          q: bookSearchQuery,
-          maxResults: 5,
-          userId: user?.id
-        }
+      const queryParams = new URLSearchParams({
+        q: bookSearchQuery,
+        maxResults: 5,
+        userId: user?.id
       })
 
-      const suggestions = response.data.results || []
+      const response = await fetch(`/api/books/search-enhanced?${queryParams}`)
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const data = await response.json()
+      const suggestions = data.results || []
       setBookSuggestions(suggestions)
       setShowSuggestions(true)
       setLastSearchQuery(bookSearchQuery) // Update last search query

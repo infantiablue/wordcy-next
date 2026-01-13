@@ -1,15 +1,14 @@
-import axios from 'axios'
 import { GoogleBooksAPI, searchBooksAutocomplete, convertToHttps } from '@/lib/google-books'
 
-jest.mock('axios')
-const mockedAxios = axios
+// Mock global fetch
+global.fetch = jest.fn()
 
 describe('GoogleBooksAPI', () => {
   let api
-  
+
   beforeEach(() => {
     api = new GoogleBooksAPI('test-api-key')
-    mockedAxios.get.mockClear()
+    global.fetch.mockClear()
     jest.clearAllMocks()
   })
 
@@ -28,29 +27,28 @@ describe('GoogleBooksAPI', () => {
 
   describe('searchBooks', () => {
     const mockApiResponse = {
-      data: {
-        items: [
-          {
-            id: 'test-id-1',
-            volumeInfo: {
-              title: 'Test Book 1',
-              authors: ['Test Author 1'],
-              industryIdentifiers: [{ type: 'ISBN_13', identifier: '9781234567890' }],
-              imageLinks: { thumbnail: 'http://example.com/thumb1.jpg' }
-            }
+      items: [
+        {
+          id: 'test-id-1',
+          volumeInfo: {
+            title: 'Test Book 1',
+            authors: ['Test Author 1'],
+            industryIdentifiers: [{ type: 'ISBN_13', identifier: '9781234567890' }],
+            imageLinks: { thumbnail: 'http://example.com/thumb1.jpg' }
           }
-        ]
-      }
+        }
+      ]
     }
 
     it('should search books successfully', async () => {
-      mockedAxios.get.mockResolvedValueOnce(mockApiResponse)
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockApiResponse
+      })
 
       const result = await api.searchBooks('test query', 5)
 
-      expect(mockedAxios.get).toHaveBeenCalledWith('/api/books/search', {
-        params: { q: 'test query', maxResults: 5 }
-      })
+      expect(global.fetch).toHaveBeenCalledWith('/api/books/search?q=test+query&maxResults=5', {})
       expect(result).toHaveLength(1)
       expect(result[0]).toMatchObject({
         googleBooksId: 'test-id-1',
@@ -61,18 +59,19 @@ describe('GoogleBooksAPI', () => {
     })
 
     it('should use default maxResults of 10', async () => {
-      mockedAxios.get.mockResolvedValueOnce(mockApiResponse)
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockApiResponse
+      })
 
       await api.searchBooks('test query')
 
-      expect(mockedAxios.get).toHaveBeenCalledWith('/api/books/search', {
-        params: { q: 'test query', maxResults: 10 }
-      })
+      expect(global.fetch).toHaveBeenCalledWith('/api/books/search?q=test+query&maxResults=10', {})
     })
 
     it('should return mock data when API fails', async () => {
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
-      mockedAxios.get.mockRejectedValueOnce(new Error('API Error'))
+      global.fetch.mockRejectedValueOnce(new Error('API Error'))
 
       const result = await api.searchBooks('gatsby')
 
@@ -82,34 +81,52 @@ describe('GoogleBooksAPI', () => {
     })
 
     it('should handle empty API response', async () => {
-      mockedAxios.get.mockResolvedValueOnce({ data: {} })
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({})
+      })
 
       const result = await api.searchBooks('test query')
 
       expect(result).toEqual([])
     })
+
+    it('should return mock data when HTTP error occurs', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+      global.fetch.mockResolvedValueOnce({
+        ok: false,
+        status: 404
+      })
+
+      const result = await api.searchBooks('gatsby')
+
+      expect(result).toHaveLength(1)
+      expect(result[0].title).toBe('The Great Gatsby')
+      consoleSpy.mockRestore()
+    })
   })
 
   describe('getBookByISBN', () => {
     const mockBookResponse = {
-      data: {
-        items: [{
-          id: 'isbn-test-id',
-          volumeInfo: {
-            title: 'ISBN Test Book',
-            authors: ['ISBN Author'],
-            industryIdentifiers: [{ type: 'ISBN_13', identifier: '9781234567890' }]
-          }
-        }]
-      }
+      items: [{
+        id: 'isbn-test-id',
+        volumeInfo: {
+          title: 'ISBN Test Book',
+          authors: ['ISBN Author'],
+          industryIdentifiers: [{ type: 'ISBN_13', identifier: '9781234567890' }]
+        }
+      }]
     }
 
     it('should fetch book by ISBN successfully', async () => {
-      mockedAxios.get.mockResolvedValueOnce(mockBookResponse)
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockBookResponse
+      })
 
       const result = await api.getBookByISBN('9781234567890')
 
-      expect(mockedAxios.get).toHaveBeenCalledWith('/api/books/isbn/9781234567890')
+      expect(global.fetch).toHaveBeenCalledWith('/api/books/isbn/9781234567890', {})
       expect(result).toMatchObject({
         googleBooksId: 'isbn-test-id',
         title: 'ISBN Test Book',
@@ -118,7 +135,10 @@ describe('GoogleBooksAPI', () => {
     })
 
     it('should return null when no book found', async () => {
-      mockedAxios.get.mockResolvedValueOnce({ data: { items: [] } })
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ items: [] })
+      })
 
       const result = await api.getBookByISBN('9781234567890')
 
@@ -127,7 +147,20 @@ describe('GoogleBooksAPI', () => {
 
     it('should return null on API error', async () => {
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
-      mockedAxios.get.mockRejectedValueOnce(new Error('API Error'))
+      global.fetch.mockRejectedValueOnce(new Error('API Error'))
+
+      const result = await api.getBookByISBN('9781234567890')
+
+      expect(result).toBeNull()
+      consoleSpy.mockRestore()
+    })
+
+    it('should return null on HTTP error', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+      global.fetch.mockResolvedValueOnce({
+        ok: false,
+        status: 500
+      })
 
       const result = await api.getBookByISBN('9781234567890')
 
@@ -138,22 +171,23 @@ describe('GoogleBooksAPI', () => {
 
   describe('getBookById', () => {
     const mockBookResponse = {
-      data: {
-        id: 'google-id-123',
-        volumeInfo: {
-          title: 'Book by ID',
-          authors: ['ID Author'],
-          industryIdentifiers: [{ type: 'ISBN_13', identifier: '9781234567890' }]
-        }
+      id: 'google-id-123',
+      volumeInfo: {
+        title: 'Book by ID',
+        authors: ['ID Author'],
+        industryIdentifiers: [{ type: 'ISBN_13', identifier: '9781234567890' }]
       }
     }
 
     it('should fetch book by Google Books ID successfully', async () => {
-      mockedAxios.get.mockResolvedValueOnce(mockBookResponse)
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockBookResponse
+      })
 
       const result = await api.getBookById('google-id-123')
 
-      expect(mockedAxios.get).toHaveBeenCalledWith('/api/books/google-id-123')
+      expect(global.fetch).toHaveBeenCalledWith('/api/books/google-id-123', {})
       expect(result).toMatchObject({
         googleBooksId: 'google-id-123',
         title: 'Book by ID',
@@ -163,7 +197,20 @@ describe('GoogleBooksAPI', () => {
 
     it('should return null on API error', async () => {
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
-      mockedAxios.get.mockRejectedValueOnce(new Error('API Error'))
+      global.fetch.mockRejectedValueOnce(new Error('API Error'))
+
+      const result = await api.getBookById('google-id-123')
+
+      expect(result).toBeNull()
+      consoleSpy.mockRestore()
+    })
+
+    it('should return null on HTTP error', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+      global.fetch.mockResolvedValueOnce({
+        ok: false,
+        status: 404
+      })
 
       const result = await api.getBookById('google-id-123')
 
@@ -322,32 +369,31 @@ describe('GoogleBooksAPI', () => {
 
 describe('searchBooksAutocomplete', () => {
   beforeEach(() => {
-    mockedAxios.get.mockClear()
+    global.fetch.mockClear()
     jest.clearAllMocks()
   })
 
   it('should return formatted autocomplete results', async () => {
     const mockApiResponse = {
-      data: {
-        items: [
-          {
-            id: 'autocomplete-id',
-            volumeInfo: {
-              title: 'Autocomplete Book',
-              authors: ['Autocomplete Author']
-            }
+      items: [
+        {
+          id: 'autocomplete-id',
+          volumeInfo: {
+            title: 'Autocomplete Book',
+            authors: ['Autocomplete Author']
           }
-        ]
-      }
+        }
+      ]
     }
 
-    mockedAxios.get.mockResolvedValueOnce(mockApiResponse)
+    global.fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => mockApiResponse
+    })
 
     const result = await searchBooksAutocomplete('test query')
 
-    expect(mockedAxios.get).toHaveBeenCalledWith('/api/books/search', {
-      params: { q: 'test query', maxResults: 5 }
-    })
+    expect(global.fetch).toHaveBeenCalledWith('/api/books/search?q=test+query&maxResults=5', {})
     expect(result).toHaveLength(1)
     expect(result[0]).toMatchObject({
       value: 'autocomplete-id',
@@ -361,7 +407,7 @@ describe('searchBooksAutocomplete', () => {
 
   it('should handle API errors gracefully', async () => {
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
-    mockedAxios.get.mockRejectedValueOnce(new Error('API Error'))
+    global.fetch.mockRejectedValueOnce(new Error('API Error'))
 
     const result = await searchBooksAutocomplete('gatsby')
 

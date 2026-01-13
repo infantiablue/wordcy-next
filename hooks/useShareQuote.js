@@ -1,7 +1,6 @@
 'use client'
 
 import { useRef, useCallback, useState } from 'react'
-import html2canvas from 'html2canvas'
 import { devError } from '@/lib/utils'
 
 /**
@@ -20,6 +19,10 @@ export function useShareQuote() {
 
     setIsGenerating(true)
     try {
+      // Dynamic import - only loads html2canvas when user clicks "Download Image"
+      // Saves ~44 KiB in main bundle (4.4M library loaded on-demand)
+      const html2canvas = (await import('html2canvas')).default
+
       const canvas = await html2canvas(imageRef.current, {
         scale: 2, // Higher quality for retina displays
         useCORS: true, // Allow cross-origin images (book covers)
