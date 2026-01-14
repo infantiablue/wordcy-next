@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OG Image Templates Demo - Wordcy</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #1a1a1a;
+      color: #fff;
+      padding: 40px;
+      min-height: 100vh;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 16px;
+      font-size: 28px;
+      color: #d97706;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #888;
+      margin-bottom: 48px;
+      font-size: 14px;
+    }
+
+    .templates {
+      display: flex;
+      flex-direction: column;
+      gap: 60px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .template-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .template-label {
+      font-size: 18px;
+      font-weight: 600;
+      color: #d97706;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .og-container {
+      width: 1200px;
+      height: 675px;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      position: relative;
+    }
+
+    /* ============================================
+       EDITORIAL TEMPLATE
+       ============================================ */
+    .editorial {
+      background: #faf8f5;
+      display: flex;
+      flex-direction: column;
+      font-family: Georgia, serif;
+    }
+
+    .editorial .main-content {
+      flex: 1;
+      display: flex;
+      padding: 50px 60px 50px 60px;
+    }
+
+    .editorial .book-cover {
+      width: 200px;
+      height: 300px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      margin-right: 50px;
+    }
+
+    .editorial .cover-fallback {
+      width: 200px;
+      height: 300px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      flex-shrink: 0;
+      margin-right: 50px;
+    }
+
+    .editorial .content-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 0;
+    }
+
+    .editorial .quote-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .editorial .quote-text {
+      font-size: 36px;
+      line-height: 1.55;
+      color: #2d2d2d;
+      font-style: italic;
+    }
+
+    .editorial .attribution {
+      border-top: 1px solid #e5e0d8;
+      padding-top: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .editorial .author {
+      font-size: 22px;
+      font-weight: 600;
+      color: #333333;
+      font-family: system-ui, sans-serif;
+    }
+
+    .editorial .book-title {
+      font-size: 18px;
+      color: #666666;
+      font-style: italic;
+      margin-top: 6px;
+    }
+
+    .editorial .branding {
+      font-size: 18px;
+      font-weight: 600;
+      color: #b45309;
+      font-family: system-ui, sans-serif;
+    }
+
+    .editorial .gradient-border {
+      height: 6px;
+      background: linear-gradient(90deg, #d97706 0%, #f59e0b 50%, #fbbf24 100%);
+      flex-shrink: 0;
+    }
+
+    /* ============================================
+       GRADIENT TEMPLATE
+       ============================================ */
+    .gradient-template {
+      background: #f5f5f7;
+      display: flex;
+      flex-direction: column;
+      font-family: system-ui, sans-serif;
+    }
+
+    .gradient-template .top-bar {
+      height: 8px;
+      background: linear-gradient(90deg, #d97706 0%, #f59e0b 50%, #fbbf24 100%);
+      flex-shrink: 0;
+    }
+
+    .gradient-template .main-content {
+      flex: 1;
+      padding: 50px 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .gradient-template .quote-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 20px;
+    }
+
+    .gradient-template .quote-text {
+      font-size: 40px;
+      line-height: 1.5;
+      color: #1a1a1a;
+      font-style: italic;
+      font-family: Georgia, serif;
+      text-align: center;
+      max-width: 1000px;
+    }
+
+    .gradient-template .bottom-section {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+
+    .gradient-template .book-info {
+      display: flex;
+      align-items: flex-end;
+      gap: 24px;
+    }
+
+    .gradient-template .book-cover {
+      width: 140px;
+      height: 210px;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+
+    .gradient-template .cover-fallback {
+      width: 140px;
+      height: 210px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+    }
+
+    .gradient-template .author {
+      font-size: 24px;
+      font-weight: 600;
+      color: #222222;
+    }
+
+    .gradient-template .book-title {
+      font-size: 18px;
+      color: #555555;
+      font-style: italic;
+      margin-top: 4px;
+    }
+
+    .gradient-template .branding {
+      font-size: 20px;
+      font-weight: 700;
+      color: #d97706;
+    }
+
+    .gradient-template .gradient-border {
+      height: 6px;
+      background: linear-gradient(90deg, #d97706 0%, #f59e0b 50%, #fbbf24 100%);
+      flex-shrink: 0;
+    }
+
+    /* ============================================
+       BOOK-HERO TEMPLATE
+       ============================================ */
+    .book-hero {
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      font-family: Georgia, serif;
+    }
+
+    .book-hero .main-content {
+      flex: 1;
+      display: flex;
+      gap: 50px;
+      align-items: center;
+      padding: 40px 50px 30px 50px;
+    }
+
+    .book-hero .book-cover {
+      width: 260px;
+      height: 390px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .book-hero .cover-fallback {
+      width: 260px;
+      height: 390px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      flex-shrink: 0;
+    }
+
+    .book-hero .content-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 30px;
+    }
+
+    .book-hero .quote-text {
+      font-size: 34px;
+      line-height: 1.6;
+      color: #27272a;
+      font-style: italic;
+      padding-left: 30px;
+    }
+
+    .book-hero .attribution {
+      padding-left: 30px;
+    }
+
+    .book-hero .author {
+      font-size: 24px;
+      font-weight: 600;
+      color: #3f3f46;
+      font-family: system-ui, sans-serif;
+    }
+
+    .book-hero .book-title {
+      font-size: 18px;
+      color: #71717a;
+      font-style: italic;
+      margin-top: 8px;
+    }
+
+    .book-hero .footer {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 50px 20px 50px;
+    }
+
+    .book-hero .branding {
+      font-size: 18px;
+      font-weight: 600;
+      color: #d97706;
+      font-family: system-ui, sans-serif;
+    }
+
+    .book-hero .divider {
+      flex: 1;
+      height: 1px;
+      background: #e5e7eb;
+    }
+
+    .book-hero .gradient-border {
+      height: 6px;
+      background: linear-gradient(90deg, #d97706 0%, #f59e0b 50%, #fbbf24 100%);
+      flex-shrink: 0;
+    }
+
+    /* Responsive scaling for demo */
+    @media (max-width: 1280px) {
+      .og-container {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1200 / 675;
+        transform-origin: top left;
+      }
+
+      .og-container > * {
+        transform: scale(calc(100% / 1200));
+      }
+    }
+
+    .note {
+      text-align: center;
+      color: #666;
+      font-size: 12px;
+      margin-top: 60px;
+      padding-top: 30px;
+      border-top: 1px solid #333;
+    }
+  </style>
+</head>
+<body>
+  <h1>OG Image Templates with Gradient Bottom Border</h1>
+  <p class="subtitle">1200 × 675px • Amber gradient accent for brand recognition</p>
+
+  <div class="templates">
+
+    <!-- EDITORIAL TEMPLATE -->
+    <div class="template-section">
+      <div class="template-label">1. Editorial Template</div>
+      <div class="og-container editorial">
+        <div class="main-content">
+          <div class="cover-fallback"></div>
+          <div class="content-area">
+            <div class="quote-area">
+              <p class="quote-text">"The only way to do great work is to love what you do. If you haven't found it yet, keep looking. Don't settle."</p>
+            </div>
+            <div class="attribution">
+              <div>
+                <p class="author">Steve Jobs</p>
+                <p class="book-title">Steve Jobs: A Biography</p>
+              </div>
+              <p class="branding">wordcy.com</p>
+            </div>
+          </div>
+        </div>
+        <div class="gradient-border"></div>
+      </div>
+    </div>
+
+    <!-- GRADIENT TEMPLATE -->
+    <div class="template-section">
+      <div class="template-label">2. Gradient Template</div>
+      <div class="og-container gradient-template">
+        <div class="top-bar"></div>
+        <div class="main-content">
+          <div class="quote-area">
+            <p class="quote-text">"In three words I can sum up everything I've learned about life: it goes on."</p>
+          </div>
+          <div class="bottom-section">
+            <div class="book-info">
+              <div class="cover-fallback"></div>
+              <div>
+                <p class="author">Robert Frost</p>
+                <p class="book-title">The Poetry of Robert Frost</p>
+              </div>
+            </div>
+            <p class="branding">wordcy.com</p>
+          </div>
+        </div>
+        <div class="gradient-border"></div>
+      </div>
+    </div>
+
+    <!-- BOOK-HERO TEMPLATE -->
+    <div class="template-section">
+      <div class="template-label">3. Book-Hero Template</div>
+      <div class="og-container book-hero">
+        <div class="main-content">
+          <div class="cover-fallback"></div>
+          <div class="content-area">
+            <p class="quote-text">"It is not the strongest of the species that survives, nor the most intelligent, but the one most responsive to change."</p>
+            <div class="attribution">
+              <p class="author">— Charles Darwin</p>
+              <p class="book-title">On the Origin of Species</p>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <p class="branding">wordcy.com</p>
+          <div class="divider"></div>
+        </div>
+        <div class="gradient-border"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="note">
+    Demo file for OG image preview • Gradient bottom border adds visual polish and brand consistency<br>
+    Open in browser: <code>http://localhost:3000/og-demo.html</code>
+  </p>
+</body>
+</html>

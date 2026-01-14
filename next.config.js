@@ -94,6 +94,11 @@ const nextConfig = {
         hostname: 'images.unsplash.com',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'pbs.twimg.com',
+        pathname: '/**',
+      },
     ],
     // Image optimization settings for performance
     formats: ['image/avif', 'image/webp'],

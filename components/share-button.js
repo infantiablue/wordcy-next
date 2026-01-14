@@ -2,21 +2,39 @@
 
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { useShareQuote } from "@/hooks/useShareQuote";
+import { useShareSettings } from "@/components/share-settings-provider";
+import { useToast } from "@/hooks/useToast";
 import { useCallback, useRef, useState } from "react";
 import ShareableQuoteImage from "./shareable-quote-image";
+import ShareableQuoteImageSquare from "./shareable-quote-image-square";
+import ShareableQuoteImageStory from "./shareable-quote-image-story";
+
+// Static size mappings - defined at module scope to avoid recreation on each render
+const SIZE_CLASSES = {
+	sm: "p-1.5",
+	md: "p-2",
+	lg: "p-2.5",
+};
+
+const ICON_SIZES = {
+	sm: "w-4 h-4",
+	md: "w-5 h-5",
+	lg: "w-6 h-6",
+};
 
 /**
  * Share button with dropdown for quote sharing to social platforms
- * Supports: Copy Link, X (Twitter), Threads, Download Image
+ * Supports: Copy Link, X (Twitter), Threads, Download Image (3 formats)
  *
  * When quoteId is provided, shares via URL (wordcy.com/q/[id]) for rich previews
  * Falls back to image-based sharing when quoteId is not available
  */
 export default function ShareButton({ quote, book, quoteId = null, size = "md" }) {
 	const [isOpen, setIsOpen] = useState(false);
-	const [showSuccess, setShowSuccess] = useState(null);
 	const dropdownRef = useRef(null);
-	const { imageRef, isGenerating, downloadImage } = useShareQuote();
+	const { landscapeRef, squareRef, storyRef, isGenerating, downloadImage } = useShareQuote();
+	const { template, displayFont, brandingUrl } = useShareSettings();
+	const { showSuccess } = useToast();
 
 	// Share URL for public quotes
 	const shareUrl = quoteId ? `https://wordcy.com/q/${quoteId}` : null;
@@ -60,54 +78,63 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 	};
 
 	const handleShare = async (platform) => {
-		setIsOpen(false);
+		const baseFilename = book.title.replace(/[^a-z0-9]/gi, "-");
+
+		// For download actions, keep dropdown open until download completes
+		// (images must stay mounted for html2canvas to capture them)
+		const isDownload = platform.startsWith("download-");
+
+		if (!isDownload) {
+			setIsOpen(false);
+		}
 
 		if (platform === "copy-link") {
 			const success = await copyLink();
-			setShowSuccess(success ? "Link copied!" : "Failed to copy");
+			showSuccess(success ? "Link copied!" : "Failed to copy");
 		} else if (platform === "twitter") {
 			shareToTwitter();
-			setShowSuccess("Opening X...");
+			showSuccess("Opening X...");
 		} else if (platform === "threads") {
 			await shareToThreads();
-			setShowSuccess(shareUrl ? "Link copied! Paste in Threads." : "Opening Threads...");
-		} else if (platform === "download") {
-			await downloadImage(`${book.title.replace(/[^a-z0-9]/gi, "-")}-quote.png`);
-			setShowSuccess("Image downloaded!");
+			showSuccess(shareUrl ? "Link copied! Paste in Threads." : "Opening Threads...");
+		} else if (platform === "download-landscape") {
+			await downloadImage("landscape", `${baseFilename}-quote.png`, displayFont);
+			setIsOpen(false);
+			showSuccess("Image downloaded!");
+		} else if (platform === "download-square") {
+			await downloadImage("square", `${baseFilename}-quote-square.png`, displayFont);
+			setIsOpen(false);
+			showSuccess("Square image downloaded!");
+		} else if (platform === "download-story") {
+			await downloadImage("story", `${baseFilename}-quote-story.png`, displayFont);
+			setIsOpen(false);
+			showSuccess("Story image downloaded!");
 		}
-
-		// Clear success message after 3s
-		setTimeout(() => setShowSuccess(null), 3000);
 	};
 
-	const sizeClasses = {
-		sm: "p-1.5",
-		md: "p-2",
-		lg: "p-2.5",
-	};
-
-	const iconSizes = {
-		sm: "w-4 h-4",
-		md: "w-5 h-5",
-		lg: "w-6 h-6",
-	};
 
 	return (
 		<div className='relative' ref={dropdownRef}>
-			{/* Hidden shareable image for html2canvas (used for download) */}
-			<ShareableQuoteImage ref={imageRef} quote={quote} book={book} />
+			{/* Hidden shareable images - only rendered when dropdown is open (lazy) */}
+			{isOpen && (
+				<>
+					<ShareableQuoteImage ref={landscapeRef} quote={quote} book={book} template={template} fontFamily={displayFont} brandingUrl={brandingUrl} />
+					<ShareableQuoteImageSquare ref={squareRef} quote={quote} book={book} template={template} fontFamily={displayFont} brandingUrl={brandingUrl} />
+					<ShareableQuoteImageStory ref={storyRef} quote={quote} book={book} template={template} fontFamily={displayFont} brandingUrl={brandingUrl} />
+				</>
+			)}
 
 			{/* Share button */}
 			<button
 				onClick={() => setIsOpen(!isOpen)}
 				disabled={isGenerating}
-				className={`${sizeClasses[size]} rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 cursor-pointer`}
+				className={`${SIZE_CLASSES[size]} rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 cursor-pointer`}
 				title='Share quote'
 				aria-label='Share quote'
 			>
 				{isGenerating ? (
 					<svg
-						className={`${iconSizes[size]} animate-spin text-gray-600 dark:text-gray-300`}
+						className={`${ICON_SIZES[size]} animate-spin text-gray-600 dark:text-gray-300`}
 						fill='none'
 						viewBox='0 0 24 24'
 						role='status'
@@ -121,7 +148,7 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 						/>
 					</svg>
 				) : (
-					<svg className={`${iconSizes[size]} text-gray-600 dark:text-gray-300`} fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+					<svg className={`${ICON_SIZES[size]} text-gray-600 dark:text-gray-300`} fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 						<path
 							strokeLinecap='round'
 							strokeLinejoin='round'
@@ -134,7 +161,7 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 
 			{/* Dropdown menu - opens upward to avoid overflow:hidden clipping */}
 			{isOpen && (
-				<div className='absolute right-0 bottom-full mb-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-1 z-50'>
+				<div className='absolute right-0 bottom-full mb-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-1 z-50'>
 					{/* Copy Link - only shown for public quotes with ID */}
 					{shareUrl && (
 						<button
@@ -170,28 +197,45 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 						</svg>
 						Share on Threads
 					</button>
+
+					{/* Download section with format options */}
 					<div className='border-t border-gray-200 dark:border-gray-700 my-1' />
+					<div className='px-4 py-1.5'>
+						<span className='text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Download Image</span>
+					</div>
 					<button
-						onClick={() => handleShare("download")}
+						onClick={() => handleShare("download-landscape")}
 						className='w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 cursor-pointer'
 					>
 						<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
 							<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' />
 						</svg>
-						Download Image
+						<span className='flex-1'>Landscape</span>
+						<span className='text-xs text-gray-400'>16:9</span>
+					</button>
+					<button
+						onClick={() => handleShare("download-square")}
+						className='w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 cursor-pointer'
+					>
+						<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+							<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' />
+						</svg>
+						<span className='flex-1'>Square</span>
+						<span className='text-xs text-gray-400'>1:1</span>
+					</button>
+					<button
+						onClick={() => handleShare("download-story")}
+						className='w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 cursor-pointer'
+					>
+						<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+							<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' />
+						</svg>
+						<span className='flex-1'>Story</span>
+						<span className='text-xs text-gray-400'>9:16</span>
 					</button>
 				</div>
 			)}
 
-			{/* Success toast - appears above the button */}
-			{showSuccess && (
-				<div
-					className='absolute right-0 bottom-full mb-2 px-3 py-2 bg-green-500 text-white text-sm rounded-lg shadow-lg whitespace-nowrap z-50'
-					role='alert'
-				>
-					{showSuccess}
-				</div>
-			)}
 		</div>
 	);
 }

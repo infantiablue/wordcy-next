@@ -263,6 +263,43 @@ const stats = calculateStatsFromSaves(savesData)
 
 This function is used by both `useDashboardData` (full dashboard) and `useUserStats` (lightweight stats only).
 
+### Global Toast Notifications
+
+Use the global toast notification system for user feedback. The `ToastProvider` wraps the app and provides `showSuccess` and `showError` functions via the `useToast` hook.
+
+```javascript
+import { useToast } from '@/hooks/useToast'
+
+function MyComponent() {
+  const { showSuccess, showError } = useToast()
+
+  const handleSave = async () => {
+    try {
+      await saveData()
+      showSuccess('Settings saved successfully')
+    } catch (error) {
+      showError('Failed to save settings')
+    }
+  }
+}
+```
+
+**API:**
+
+- `showSuccess(message)` - Green toast for success feedback
+- `showError(message)` - Red toast for error feedback
+
+**Do NOT use:**
+
+- ❌ `showToast(message, type)` - Old API, not supported
+- ❌ `ToastContainer` from useToast - Container is rendered by ToastProvider
+
+**Implementation:**
+
+- `components/toast-provider.js` - Global provider with ToastContainer
+- `hooks/useToast.js` - Re-exports useToast from toast-provider
+- Auto-dismisses after 5 seconds with smooth animation
+
 ### Shared Skeleton Components (DRY Pattern)
 
 Use shared skeleton components for consistent loading states across the application:

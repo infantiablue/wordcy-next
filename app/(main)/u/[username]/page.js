@@ -244,11 +244,11 @@ export default async function PublicProfilePage({ params, searchParams }) {
               {quotes.map((quote) => (
                 <div
                   key={quote.id}
-                  className="break-inside-avoid mb-6 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-all duration-300 hover:scale-[1.02]"
+                  className="break-inside-avoid mb-6 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-all duration-300 hover:scale-[1.02]"
                 >
                   {/* Book Cover Header */}
                   {quote.books?.thumbnail_url ? (
-                    <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100 dark:from-gray-700 dark:to-gray-600">
+                    <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100 dark:from-gray-700 dark:to-gray-600 rounded-t-lg">
                       <div className="absolute bottom-0 left-4">
                         {isSupabaseImage(quote.books.thumbnail_url) ? (
                           <Image
@@ -270,7 +270,7 @@ export default async function PublicProfilePage({ params, searchParams }) {
                       </div>
                     </div>
                   ) : (
-                    <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100 dark:from-gray-700 dark:to-gray-600">
+                    <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100 dark:from-gray-700 dark:to-gray-600 rounded-t-lg">
                       <div className="absolute bottom-0 left-4">
                         <div className="w-20 h-30 bg-gradient-to-br from-amber-300 via-amber-200 to-orange-100 dark:from-gray-600 dark:via-gray-500 dark:to-gray-600 text-gray-800 dark:text-gray-200 rounded-lg shadow-lg flex items-center justify-center text-xs font-bold" style={{ width: '80px', height: '120px' }}>
                           <div className="text-center">
