@@ -275,15 +275,15 @@ describe('Navigation', () => {
       render(<Navigation />)
 
       const userMenuButton = screen.getAllByRole('button')[0] // First button (user menu)
-      
-      // Menu should not be visible initially
-      expect(screen.queryByText('user@example.com')).not.toBeInTheDocument()
+
+      // Menu should not be visible initially (username is shown instead of email)
+      expect(screen.queryByText('testuser')).not.toBeInTheDocument()
 
       // Click to open menu
       fireEvent.click(userMenuButton)
 
       await waitFor(() => {
-        expect(screen.getByText('user@example.com')).toBeInTheDocument()
+        expect(screen.getByText('testuser')).toBeInTheDocument()
         expect(screen.getByText('Signed in')).toBeInTheDocument()
         expect(screen.getByText('Profile Settings')).toBeInTheDocument()
         expect(screen.getByText('Sign Out')).toBeInTheDocument()
@@ -293,7 +293,7 @@ describe('Navigation', () => {
       fireEvent.click(userMenuButton)
 
       await waitFor(() => {
-        expect(screen.queryByText('user@example.com')).not.toBeInTheDocument()
+        expect(screen.queryByText('testuser')).not.toBeInTheDocument()
       })
     })
 

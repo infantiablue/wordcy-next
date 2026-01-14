@@ -53,7 +53,8 @@
       "Bash(cwebp:*)",
       "Read(//Users/truong/repos/wordcy-next/**)",
       "Bash(npm uninstall:*)",
-      "Bash(head:*)"
+      "Bash(head:*)",
+      "mcp__supabase__search_docs"
     ],
     "deny": []
   },

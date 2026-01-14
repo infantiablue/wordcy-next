@@ -113,7 +113,8 @@ export async function POST(request) {
               isbn10: detailsResult.isbn10 || null,
               publicationYear: detailsResult.publicationYear || metadataResult.publicationYear || null,
               pageCount: detailsResult.pageCount || metadataResult.pageCount || null,
-              publisher: detailsResult.publisher || null
+              publisher: detailsResult.publisher || null,
+              asin: detailsResult.asin || null
             }
           }
         }

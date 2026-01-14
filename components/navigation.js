@@ -259,7 +259,9 @@ export default function Navigation() {
 								className='absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 py-2 z-50 backdrop-blur-xl transition-theme'
 							>
 									<div className='px-4 py-3 border-b border-gray-200 dark:border-gray-700'>
-										<p className='text-sm font-medium text-slate-900 dark:text-slate-100 truncate'>{user.email}</p>
+										<p className='text-sm font-medium text-slate-900 dark:text-slate-100 truncate'>
+											{profile?.username || user.user_metadata?.name || user.user_metadata?.preferred_username || 'User'}
+										</p>
 										<p className='text-xs text-slate-500 dark:text-slate-400'>Signed in</p>
 									</div>
 
