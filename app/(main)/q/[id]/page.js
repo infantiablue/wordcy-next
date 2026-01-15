@@ -49,7 +49,7 @@ export async function generateMetadata({ params }) {
       url: `${BASE_URL}/q/${id}`,
       images: [
         {
-          url: `/api/og/quote?id=${id}`,
+          url: `${BASE_URL}/api/og/quote?id=${id}`,
           width: 1200,
           height: 675,
           alt: quote.books.title,
@@ -61,7 +61,7 @@ export async function generateMetadata({ params }) {
       card: "summary_large_image",
       title: `"${truncatedQuote}"`,
       description: `From "${quote.books.title}" by ${quote.books.author}`,
-      images: [`/api/og/quote?id=${id}`],
+      images: [`${BASE_URL}/api/og/quote?id=${id}`],
     },
   };
 }
