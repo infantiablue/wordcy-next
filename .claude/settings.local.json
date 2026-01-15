@@ -53,7 +53,8 @@
       "Bash(npm uninstall:*)",
       "Bash(head:*)",
       "mcp__supabase__search_docs",
-      "Bash(git -C /Users/truong/repos/wordcy-next show:*)"
+      "Bash(git -C /Users/truong/repos/wordcy-next show:*)",
+      "mcp__supabase__list_migrations"
     ],
     "deny": []
   },
