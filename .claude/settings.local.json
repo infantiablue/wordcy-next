@@ -52,7 +52,8 @@
       "Read(//Users/truong/repos/wordcy-next/**)",
       "Bash(npm uninstall:*)",
       "Bash(head:*)",
-      "mcp__supabase__search_docs"
+      "mcp__supabase__search_docs",
+      "Bash(git -C /Users/truong/repos/wordcy-next show:*)"
     ],
     "deny": []
   },

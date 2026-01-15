@@ -134,3 +134,4 @@ dist
 .swc
 .DS_Store
 commit.log
+.claude/
