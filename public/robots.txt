@@ -17,15 +17,9 @@ Disallow: /profile
 # Admin section - block completely
 Disallow: /admin/
 
-# API routes - no need to crawl
+# API routes - no need to crawl (except OG images for social media)
+Allow: /api/og/
 Disallow: /api/
 
 # Sitemap
 Sitemap: https://wordcy.com/sitemap.xml
-
-# Crawl-delay for specific bots (optional)
-User-agent: Googlebot
-Crawl-delay: 0
-
-User-agent: Bingbot
-Crawl-delay: 1

@@ -34,7 +34,7 @@ jest.mock('next/link', () => {
 
 jest.mock('next/image', () => {
   return function MockImage(props) {
-    const { src, alt, width, height, className, ...rest } = props
+    const { src, alt, width, height, className, priority, sizes, ...rest } = props
     return (
       <img
         src={src}

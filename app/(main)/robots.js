@@ -5,7 +5,10 @@ export default function robots() {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
+        allow: [
+          '/',
+          '/api/og/',  // Allow OG image generation for social media crawlers
+        ],
         disallow: [
           '/admin/',
           '/dashboard/',
