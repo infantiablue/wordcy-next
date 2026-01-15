@@ -54,7 +54,11 @@
       "Bash(head:*)",
       "mcp__supabase__search_docs",
       "Bash(git -C /Users/truong/repos/wordcy-next show:*)",
-      "mcp__supabase__list_migrations"
+      "mcp__supabase__list_migrations",
+      "mcp__context7__resolve-library-id",
+      "mcp__context7__query-docs",
+      "Bash(npx next build:*)",
+      "Bash(npx tsc:*)"
     ],
     "deny": []
   },

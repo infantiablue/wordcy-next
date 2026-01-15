@@ -82,7 +82,7 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 	const shareToPinterest = () => {
 		if (!shareUrl) return;
 		const description = `"${quote.content.substring(0, 200)}${quote.content.length > 200 ? "..." : ""}" — ${book.author}, ${book.title}`;
-		const imageUrl = `${BASE_URL}/api/og/quote?id=${quoteId}`;
+		const imageUrl = `${BASE_URL}/api/og/pinterest?id=${quoteId}&shape=portrait`;
 		const url = `https://pinterest.com/pin/create/button/?url=${encodeURIComponent(shareUrl)}&media=${encodeURIComponent(imageUrl)}&description=${encodeURIComponent(description)}`;
 		window.open(url, "_blank", "width=750,height=550");
 	};

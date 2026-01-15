@@ -71,6 +71,11 @@ const nextConfig = {
       },
       {
         protocol: 'https',
+        hostname: 'm.media-amazon.com',
+        pathname: '/images/**',
+      },
+      {
+        protocol: 'https',
         hostname: '*.amazonaws.com',
         pathname: '/**',
       },
