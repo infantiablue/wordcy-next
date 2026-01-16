@@ -8,6 +8,7 @@ import { isAdmin } from '@/lib/admin'
 import { useToast } from '@/hooks/useToast'
 import { formatTimeAgo } from '@/lib/twitter-utils'
 import { IMAGE_FONTS } from '@/lib/constants/share-image'
+import { FontSelect } from '@/components/font-select'
 
 // Pinterest icon component
 function PinterestIcon({ className }) {
@@ -1121,17 +1122,11 @@ function PinterestTab({ showSuccess, showError }) {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Font Style
                 </label>
-                <select
+                <FontSelect
+                  fonts={IMAGE_FONTS}
                   value={config.image_font || 'Merriweather'}
-                  onChange={(e) => setConfig({ ...config, image_font: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500"
-                >
-                  {IMAGE_FONTS.map(font => (
-                    <option key={font.value} value={font.value}>
-                      {font.name} ({font.category === 'serif' ? 'Serif' : 'Sans-serif'})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setConfig({ ...config, image_font: value })}
+                />
                 <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">
                   Choose the font style for quote text in images
                 </p>

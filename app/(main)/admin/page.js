@@ -399,6 +399,34 @@ export default function AdminPage() {
                 <span>3 formats</span>
               </div>
             </Link>
+
+            {/* Font Management */}
+            <Link
+              href="/admin/fonts"
+              className="block bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center space-x-3">
+                  <div className="p-3 bg-pink-100 dark:bg-pink-900 rounded-full">
+                    <svg className="w-6 h-6 text-pink-600 dark:text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h8m-8 6h16" />
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Font Management</h3>
+                </div>
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
+                Manage fonts for user display and share image generation.
+              </p>
+              <div className="flex items-center space-x-4 text-sm text-gray-700 dark:text-gray-300">
+                <span>Display fonts</span>
+                <span>•</span>
+                <span>Image fonts</span>
+              </div>
+            </Link>
           </div>
 
           {/* Recent Activity */}

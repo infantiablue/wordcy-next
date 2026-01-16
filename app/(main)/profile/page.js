@@ -5,25 +5,10 @@ import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
 import { useUserStats } from '@/hooks/useUserStats'
 import { devError } from '@/lib/utils'
+import { FontSelect } from '@/components/font-select'
+import { DISPLAY_FONTS } from '@/lib/constants/fonts'
 import Link from 'next/link'
 import Image from 'next/image'
-
-const GOOGLE_FONTS = [
-  { name: 'Inter', value: 'Inter' },
-  { name: 'Roboto', value: 'Roboto' },
-  { name: 'Open Sans', value: 'Open Sans' },
-  { name: 'Lato', value: 'Lato' },
-  { name: 'Montserrat', value: 'Montserrat' },
-  { name: 'Source Sans Pro', value: 'Source Sans Pro' },
-  { name: 'Nunito', value: 'Nunito' },
-  { name: 'Raleway', value: 'Raleway' },
-  { name: 'Ubuntu', value: 'Ubuntu' },
-  { name: 'Merriweather', value: 'Merriweather' },
-  { name: 'Playfair Display', value: 'Playfair Display' },
-  { name: 'Lora', value: 'Lora' },
-  { name: 'Crimson Text', value: 'Crimson Text' },
-  { name: 'Libre Baskerville', value: 'Libre Baskerville' }
-]
 
 export default function ProfilePage() {
   const { user, supabase, refreshProfile } = useAuth()
@@ -364,19 +349,11 @@ export default function ProfilePage() {
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Display Font for Quotes
                     </label>
-                    <select
+                    <FontSelect
+                      fonts={DISPLAY_FONTS}
                       value={formData.displayFont}
-                      onChange={(e) => setFormData({ ...formData, displayFont: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md
-                               bg-white dark:bg-gray-700 text-gray-900 dark:text-white
-                               focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-                    >
-                      {GOOGLE_FONTS.map((font) => (
-                        <option key={font.value} value={font.value}>
-                          {font.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(value) => setFormData({ ...formData, displayFont: value })}
+                    />
                   </div>
 
                   <div>

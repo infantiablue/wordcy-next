@@ -2,7 +2,7 @@
 
 import { useRef, useCallback, useState } from 'react'
 import { devError } from '@/lib/utils'
-import { loadGoogleFont } from '@/lib/constants/google-fonts'
+import { loadGoogleFont } from '@/lib/constants/fonts'
 
 /**
  * Hook for generating shareable quote images
