@@ -44,6 +44,7 @@ const SocialLoginButtons = ({ onSocialLogin, loading }) => (
       <span>Continue with Google</span>
     </button>
 
+    {/* TODO: Re-enable X login when provider is configured
     <button
       type="button"
       onClick={() => onSocialLogin('x')}
@@ -56,6 +57,7 @@ const SocialLoginButtons = ({ onSocialLogin, loading }) => (
       </svg>
       <span>Continue with X</span>
     </button>
+    */}
 
     {/* TODO: Re-enable Instagram login when provider is configured
     <button

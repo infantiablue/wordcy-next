@@ -59,7 +59,9 @@
       "mcp__context7__query-docs",
       "Bash(npx next build:*)",
       "Bash(npx tsc:*)",
-      "mcp__supabase__get_project_url"
+      "mcp__supabase__get_project_url",
+      "Skill(frontend-design)",
+      "Skill(frontend-design:*)"
     ],
     "deny": []
   },

@@ -5,6 +5,8 @@ import { BASE_URL } from "@/lib/constants";
 import { fetchQuoteById } from "@/lib/queries/quotes";
 import { createClient } from "@/lib/supabase/server";
 import { getBookCoverUrl, getWordCount } from "@/lib/utils";
+import { slugifyAuthor } from "@/lib/queries/authors";
+import { slugifyBook } from "@/lib/queries/books";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -84,6 +86,8 @@ export default async function QuoteDetailPage({ params }) {
 
   const quote = result;
   const coverUrl = getBookCoverUrl(quote.books);
+  const authorSlug = slugifyAuthor(quote.books.author);
+  const bookSlug = slugifyBook(quote.books.title, quote.books.author);
 
   // JSON-LD structured data for rich snippets
   const jsonLd = {
@@ -140,10 +144,21 @@ export default async function QuoteDetailPage({ params }) {
           {/* Attribution */}
           <div className="text-center">
             <p className="text-lg font-semibold text-gray-700 dark:text-gray-300">
-              — {quote.books.author}
+              —{" "}
+              <Link
+                href={`/author/${authorSlug}`}
+                className="text-amber-700 dark:text-amber-300 hover:underline"
+              >
+                {quote.books.author}
+              </Link>
             </p>
             <p className="text-gray-700 dark:text-gray-300 italic">
-              {quote.books.title}
+              <Link
+                href={`/book/${bookSlug}`}
+                className="hover:text-amber-700 dark:hover:text-amber-300 hover:underline"
+              >
+                {quote.books.title}
+              </Link>
             </p>
           </div>
 
@@ -201,13 +216,27 @@ export default async function QuoteDetailPage({ params }) {
           ) : null}
         </div>
 
-        {/* Explore More Link */}
-        <div className="text-center mt-6">
+        {/* Related Links */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm">
+          <Link
+            href={`/author/${authorSlug}`}
+            className="text-amber-700 dark:text-amber-300 hover:underline"
+          >
+            More by {quote.books.author}
+          </Link>
+          <span className="text-gray-300 dark:text-gray-600">|</span>
+          <Link
+            href={`/book/${bookSlug}`}
+            className="text-amber-700 dark:text-amber-300 hover:underline"
+          >
+            More from this book
+          </Link>
+          <span className="text-gray-300 dark:text-gray-600">|</span>
           <Link
             href="/explore"
-            className="text-blue-600 dark:text-blue-400 hover:underline text-sm"
+            className="text-amber-700 dark:text-amber-300 hover:underline"
           >
-            Explore more quotes
+            Explore all quotes
           </Link>
         </div>
       </div>

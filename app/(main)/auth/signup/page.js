@@ -207,6 +207,7 @@ export default function SignupPage() {
                   <span>Continue with Google</span>
                 </button>
 
+                {/* TODO: Re-enable X login when provider is configured
                 <button
                   type="button"
                   onClick={() => handleSocialSignup('x')}
@@ -219,6 +220,7 @@ export default function SignupPage() {
                   </svg>
                   <span>Continue with X</span>
                 </button>
+                */}
 
                 {/* TODO: Re-enable Instagram login when provider is configured
                 <button
