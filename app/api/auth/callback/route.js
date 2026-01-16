@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
+import { sendWelcomeEmail } from '@/lib/email'
 
 export async function GET(request) {
   const requestUrl = new URL(request.url)
@@ -51,9 +52,31 @@ export async function GET(request) {
       }
     )
 
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
 
-    if (!error) {
+    if (!error && data?.user) {
+      const user = data.user
+
+      // Check if user is new (created within last 60 seconds)
+      // and send welcome email - fire-and-forget pattern
+      if (user.email) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('created_at, username')
+          .eq('id', user.id)
+          .single()
+
+        if (profile) {
+          const createdAt = new Date(profile.created_at).getTime()
+          const isNewUser = Date.now() - createdAt < 60000 // 60 seconds
+
+          if (isNewUser) {
+            // Fire-and-forget - don't await to prevent blocking redirect
+            sendWelcomeEmail(user.email, profile.username || 'there')
+          }
+        }
+      }
+
       return response
     }
   }
