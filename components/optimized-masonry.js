@@ -6,40 +6,8 @@ import DefaultBookCover from '@/components/default-book-cover'
 import ShareButton from '@/components/share-button'
 import { LikeButton } from '@/components/like-button'
 import { SaveButton } from '@/components/save-button'
+import { QuoteSkeleton } from '@/components/skeletons/quote-skeleton'
 import { getWordCount, isSupabaseImage } from '@/lib/utils'
-
-// Skeleton loading component for smooth initial render
-const QuoteSkeleton = () => (
-  <div className="break-inside-avoid mb-6 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden animate-pulse">
-    {/* Book cover skeleton */}
-    <div className="relative h-32 bg-gradient-to-r from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700">
-      <div className="absolute bottom-0 left-4">
-        <div className="w-20 h-30 bg-gray-400 dark:bg-gray-500 rounded shadow-lg"></div>
-      </div>
-    </div>
-    
-    {/* Content skeleton */}
-    <div className="p-6">
-      <div className="space-y-3">
-        <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-full"></div>
-        <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-5/6"></div>
-        <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-4/6"></div>
-      </div>
-      
-      {/* Footer skeleton */}
-      <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-200 dark:border-gray-600">
-        <div className="flex items-center space-x-4">
-          <div className="h-3 bg-gray-200 dark:bg-gray-600 rounded w-16"></div>
-          <div className="h-3 bg-gray-200 dark:bg-gray-600 rounded w-12"></div>
-        </div>
-        <div className="flex space-x-2">
-          <div className="h-6 bg-gray-200 dark:bg-gray-600 rounded w-12"></div>
-          <div className="h-6 bg-gray-200 dark:bg-gray-600 rounded w-14"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-)
 
 // Optimized image component with loading states
 // displayWidth/displayHeight control visual size, fetchWidth/fetchHeight control image resolution
@@ -115,7 +83,7 @@ const EMPTY_SET = new Set()
 
 // Main optimized masonry component
 export const OptimizedMasonry = ({
-  quotes,
+  quotes = [],
   loading,
   onEdit,
   editingQuote,
@@ -128,23 +96,34 @@ export const OptimizedMasonry = ({
   // Liked quotes tracking
   userLikedQuoteIds = EMPTY_SET,
   // Callback when user unsaves a quote (for removal from list)
-  onUnsave = null
+  onUnsave = null,
+  // Layout options for different page contexts
+  showBookHeader = true,
+  showBookInfo = true,
+  // Disable progressive loading for pages with pre-fetched data
+  disableProgressiveLoading = false
 }) => {
-  const [visibleQuotes, setVisibleQuotes] = useState([])
+  // State for progressive loading (only used when enabled)
+  const [progressiveQuotes, setProgressiveQuotes] = useState([])
   const [loadingMore, setLoadingMore] = useState(false)
   const observerRef = useRef()
   const [itemsToShow, setItemsToShow] = useState(6) // Start with fewer items
 
-  // Progressive loading - show items in batches
+  // Progressive loading - show items in batches (only when enabled)
   useEffect(() => {
+    if (disableProgressiveLoading) return
+
+    // Progressive loading with delay for infinite scroll pages
     if (quotes.length > 0) {
       const timer = setTimeout(() => {
-        setVisibleQuotes(quotes.slice(0, itemsToShow))
-      }, 100) // Small delay to prevent flash
-
+        setProgressiveQuotes(quotes.slice(0, itemsToShow))
+      }, 100)
       return () => clearTimeout(timer)
     }
-  }, [quotes, itemsToShow])
+  }, [quotes, itemsToShow, disableProgressiveLoading])
+
+  // Determine which quotes to display
+  const visibleQuotes = disableProgressiveLoading ? quotes : progressiveQuotes
 
   // Cleanup IntersectionObserver on unmount
   useEffect(() => {
@@ -155,11 +134,11 @@ export const OptimizedMasonry = ({
     }
   }, [])
 
-  // Intersection observer for infinite scroll
+  // Intersection observer for infinite scroll (skip when progressive loading is disabled)
   const lastQuoteElementRef = useCallback(node => {
-    if (loading) return
+    if (loading || disableProgressiveLoading) return
     if (observerRef.current) observerRef.current.disconnect()
-    
+
     observerRef.current = new IntersectionObserver(entries => {
       if (entries[0].isIntersecting && visibleQuotes.length < quotes.length) {
         setLoadingMore(true)
@@ -169,16 +148,16 @@ export const OptimizedMasonry = ({
         }, 300) // Simulate loading delay
       }
     })
-    
+
     if (node) observerRef.current.observe(node)
-  }, [loading, visibleQuotes.length, quotes.length])
+  }, [loading, disableProgressiveLoading, visibleQuotes.length, quotes.length])
 
   // Skeleton loading state
   if (loading) {
     return (
       <div className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6">
         {Array.from({ length: 6 }).map((_, index) => (
-          <QuoteSkeleton key={`skeleton-${index}`} />
+          <QuoteSkeleton key={`skeleton-${index}`} variant="masonry" />
         ))}
       </div>
     )
@@ -238,18 +217,20 @@ export const OptimizedMasonry = ({
               }}
             >
               {/* Book Cover Header - Fixed height to prevent layout shift */}
-              <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100 dark:from-gray-700 dark:to-gray-600 rounded-t-lg overflow-hidden">
-                <div className="absolute bottom-0 left-4">
-                  <OptimizedBookCover
-                    src={bookData.thumbnail_url || bookData.cover_url}
-                    alt={bookData.title}
-                    title={bookData.title}
-                    author={bookData.author}
-                    width={80}
-                    height={120}
-                  />
+              {showBookHeader && (
+                <div className="relative h-32 bg-gradient-to-r from-amber-200 to-orange-100 dark:from-gray-700 dark:to-gray-600 rounded-t-lg overflow-hidden">
+                  <div className="absolute bottom-0 left-4">
+                    <OptimizedBookCover
+                      src={bookData.thumbnail_url || bookData.cover_url}
+                      alt={bookData.title}
+                      title={bookData.title}
+                      author={bookData.author}
+                      width={80}
+                      height={120}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Quote Content */}
               <div className="p-6">
@@ -304,12 +285,14 @@ export const OptimizedMasonry = ({
                     <blockquote className={`${getQuoteFontSizeClass()} text-gray-900 dark:text-white mb-4 leading-relaxed italic`}>
                       &ldquo;{quote.content}&rdquo;
                     </blockquote>
-                    
-                    <div className="text-sm text-gray-700 dark:text-gray-300 mb-4">
-                      <div className="font-medium">{bookData.title}</div>
-                      <div>by {bookData.author}</div>
-                    </div>
-                    
+
+                    {showBookInfo && (
+                      <div className="text-sm text-gray-700 dark:text-gray-300 mb-4">
+                        <div className="font-medium">{bookData.title}</div>
+                        <div>by {bookData.author}</div>
+                      </div>
+                    )}
+
                     {/* Metadata Footer */}
                     <div className="border-t border-gray-100 dark:border-gray-700 pt-3 mt-4">
                       {/* Engagement Metrics + Actions + Contextual Info */}

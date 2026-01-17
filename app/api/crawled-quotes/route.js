@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { escapeSqlPattern, shuffleArray } from '@/lib/utils'
+import { escapeSqlPattern } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,10 +53,8 @@ export async function GET(request) {
         `)
         .eq('source', 'crawled') // Only get crawled quotes for Explore page
 
-      // Apply random ordering if requested, otherwise order by created_at
-      if (random) {
-        query = query.order('id', { ascending: false })
-      } else {
+      // Order by created_at for non-random mode (random mode uses RPC)
+      if (!random) {
         query = query.order('created_at', { ascending: false })
       }
 
@@ -97,102 +95,42 @@ export async function GET(request) {
       let finalQuotes = []
 
       if (random) {
-        // For random mode, fetch a larger pool to ensure book diversity
-        const totalCount = count || 0
-
-        if (totalCount === 0) {
-          finalQuotes = []
-        } else {
-          // Fetch from a random offset to ensure different quotes each shuffle
-          const poolSize = Math.min(limit * 20, totalCount, 200)
-          const maxOffset = Math.max(0, totalCount - poolSize)
-          const randomOffset = Math.floor(Math.random() * (maxOffset + 1))
-
-          let poolQuery = supabase
-            .from('quotes')
-            .select(`
-              id,
-              content,
-              page_number,
-              category,
-              source,
-              source_url,
-              save_count,
-              like_count,
-              created_at,
-              books (
-                id,
-                title,
-                author,
-                cover_url,
-                thumbnail_url
-              )
-            `)
-            .eq('source', 'crawled')
-
-          // Apply same filters to pool query
-          if (category && category !== 'all') {
-            poolQuery = poolQuery.eq('category', category)
+        // Use PostgreSQL RPC for true random selection with book diversity
+        // RPC handles: true randomness, book diversity, and filtering on joined fields
+        const { data: randomQuotes, error: rpcError } = await supabase.rpc(
+          'get_random_explore_quotes',
+          {
+            p_limit: limit,
+            p_category: category && category !== 'all' ? category : null,
+            p_content_search: search || null,
+            p_author_search: authorSearch || (author && author !== 'all' ? author : null),
+            p_book_search: bookSearch || null,
+            p_diverse_books: true
           }
-          if (search) {
-            const escapedSearch = escapeSqlPattern(search)
-            poolQuery = poolQuery.ilike('content', `%${escapedSearch}%`)
-          }
+        )
 
-          const { data: pool, error: poolError } = await poolQuery
-            .range(randomOffset, randomOffset + poolSize - 1)
-
-          if (poolError) {
-            console.error('Pool query error:', poolError)
-            throw poolError
-          }
-
-          // Apply author/book filters in code since they're on relation
-          let filteredPool = pool || []
-          if (author && author !== 'all') {
-            filteredPool = filteredPool.filter(q => q.books?.author === author)
-          }
-          if (authorSearch) {
-            const lowerSearch = authorSearch.toLowerCase()
-            filteredPool = filteredPool.filter(q =>
-              q.books?.author?.toLowerCase().includes(lowerSearch)
-            )
-          }
-          if (bookSearch) {
-            const lowerSearch = bookSearch.toLowerCase()
-            filteredPool = filteredPool.filter(q =>
-              q.books?.title?.toLowerCase().includes(lowerSearch)
-            )
-          }
-
-          // Deduplicate by book: pick one random quote per book for variety
-          const shuffledPool = shuffleArray(filteredPool)
-          const seenBooks = new Set()
-          const diverseQuotes = []
-
-          for (const quote of shuffledPool) {
-            const bookKey = `${quote.books?.title}|${quote.books?.author}`
-            if (!seenBooks.has(bookKey)) {
-              seenBooks.add(bookKey)
-              diverseQuotes.push(quote)
-              if (diverseQuotes.length >= limit) break
-            }
-          }
-
-          // If not enough unique books, fill with remaining quotes
-          if (diverseQuotes.length < limit) {
-            const selectedIds = new Set(diverseQuotes.map(q => q.id))
-            for (const quote of shuffledPool) {
-              if (!selectedIds.has(quote.id)) {
-                selectedIds.add(quote.id)
-                diverseQuotes.push(quote)
-                if (diverseQuotes.length >= limit) break
-              }
-            }
-          }
-
-          finalQuotes = diverseQuotes
+        if (rpcError) {
+          console.error('RPC error:', rpcError)
+          throw rpcError
         }
+
+        // Transform RPC result to match expected format
+        finalQuotes = (randomQuotes || []).map(q => ({
+          id: q.id,
+          content: q.content,
+          page_number: q.page_number,
+          category: q.category,
+          save_count: q.save_count,
+          like_count: q.like_count,
+          created_at: q.created_at,
+          books: {
+            id: q.book_id,
+            title: q.book_title,
+            author: q.book_author,
+            cover_url: q.book_cover_url,
+            thumbnail_url: q.book_thumbnail_url
+          }
+        }))
       } else {
         // Check if we need in-memory filtering for book/author (PostgREST can't filter on joined tables)
         const needsInMemoryFilter = authorSearch || bookSearch || (author && author !== 'all')

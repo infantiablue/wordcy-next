@@ -48,9 +48,13 @@ export default function AdminAuthorsPage() {
 
   // Filter authors based on filter mode (must be before early returns)
   const filteredAuthors = useMemo(() => {
-    return filterMode === 'pending'
-      ? authors.filter(author => !author.hasGeneratedContent)
-      : authors
+    if (filterMode === 'pending') {
+      return authors.filter(author => !author.hasGeneratedContent)
+    }
+    if (filterMode === 'unreviewed') {
+      return authors.filter(author => author.hasGeneratedContent && !author.ai_reviewed)
+    }
+    return authors
   }, [authors, filterMode])
 
   const handleGenerateBio = async (authorName, slug) => {
@@ -187,6 +191,19 @@ export default function AdminAuthorsPage() {
               </button>
               <button
                 role="tab"
+                aria-selected={filterMode === 'unreviewed'}
+                tabIndex={filterMode === 'unreviewed' ? 0 : -1}
+                onClick={() => setFilterMode('unreviewed')}
+                className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                  filterMode === 'unreviewed'
+                    ? 'bg-white dark:bg-gray-600 text-amber-700 dark:text-amber-300 shadow-sm'
+                    : 'text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                Un-reviewed ({stats.generated - stats.reviewed})
+              </button>
+              <button
+                role="tab"
                 aria-selected={filterMode === 'all'}
                 tabIndex={filterMode === 'all' ? 0 : -1}
                 onClick={() => setFilterMode('all')}
@@ -281,6 +298,8 @@ export default function AdminAuthorsPage() {
                 <p className="text-gray-700 dark:text-gray-300">
                   {filterMode === 'pending'
                     ? 'All authors have generated bios!'
+                    : filterMode === 'unreviewed'
+                    ? 'All generated bios have been reviewed!'
                     : 'No authors found.'}
                 </p>
               </div>

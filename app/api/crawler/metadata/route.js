@@ -58,6 +58,7 @@ export async function POST(request) {
       }
       let bookShowUrl = null
       let workQuotesUrl = null
+      let totalQuotesCount = null
 
       if (urlType === 'book_show') {
         // For book/show URLs: extract metadata directly, then find work/quotes URL
@@ -87,6 +88,9 @@ export async function POST(request) {
         // Find the work/quotes URL for later quote scraping
         workQuotesUrl = scraper.extractWorkQuotesUrl(pageHtml)
         bookShowUrl = goodreadsLink
+
+        // Extract total quotes count from book/show page
+        totalQuotesCount = scraper.extractTotalQuotesCount(pageHtml)
 
       } else {
         // For work/quotes URLs: use existing flow
@@ -178,7 +182,8 @@ export async function POST(request) {
           asin: bookDetails.asin || null,
           goodreadsBookId: goodreadsBookId,
           bookShowUrl: bookShowUrl || null,
-          workQuotesUrl: workQuotesUrl || null  // Include for scrape step
+          workQuotesUrl: workQuotesUrl || null,  // Include for scrape step
+          totalQuotesCount: totalQuotesCount  // Total quotes available on Goodreads
         },
         warnings: warnings.length > 0 ? warnings : null
       })

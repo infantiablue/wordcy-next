@@ -235,6 +235,7 @@ export default function CrawlerPage() {
 				else if (data.metadata.isbn) details.push(`ISBN: ${data.metadata.isbn}`);
 				if (data.metadata.publicationYear) details.push(`Published: ${data.metadata.publicationYear}`);
 				if (data.metadata.pageCount) details.push(`${data.metadata.pageCount} pages`);
+				if (data.metadata.totalQuotesCount) details.push(`${data.metadata.totalQuotesCount} quotes available`);
 				if (details.length > 0) message += ` (${details.join(", ")})`;
 
 				// Check if book already crawled

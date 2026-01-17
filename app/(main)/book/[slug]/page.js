@@ -10,6 +10,7 @@ import { getBookBreadcrumbs } from '@/lib/seo/breadcrumbs'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { FAQSection } from '@/components/seo/faq-section'
 import { getBookCoverUrl } from '@/lib/utils'
+import { BookPageQuotes } from '@/components/book-page-quotes'
 
 // ISR: Revalidate every 24 hours
 export const revalidate = 86400
@@ -143,32 +144,15 @@ export default async function BookDetailPage({ params }) {
               <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
                 Quotes from &ldquo;{book.title}&rdquo;
               </h2>
-              <div className="space-y-4">
-                {book.quotes.map((quote) => (
-                  <Link
-                    key={quote.id}
-                    href={`/q/${quote.id}`}
-                    className="block bg-white dark:bg-gray-800 rounded-lg p-4 hover:shadow-md transition-shadow"
-                  >
-                    <blockquote className="text-gray-700 dark:text-gray-300 italic line-clamp-4 leading-relaxed">
-                      &ldquo;{quote.content}&rdquo;
-                    </blockquote>
-                    <div className="flex items-center justify-between mt-3 text-sm">
-                      <div className="flex items-center gap-3 text-gray-500 dark:text-gray-400">
-                        {quote.page_number && (
-                          <span>p. {quote.page_number}</span>
-                        )}
-                        {quote.like_count > 0 && (
-                          <span>{quote.like_count} likes</span>
-                        )}
-                      </div>
-                      <span className="text-amber-700 dark:text-amber-300">
-                        Read more →
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+              <BookPageQuotes
+                quotes={book.quotes}
+                book={{
+                  title: book.title,
+                  author: book.author,
+                  thumbnail_url: book.thumbnail_url,
+                  cover_url: book.cover_url
+                }}
+              />
 
               {book.totalQuotes > 50 && (
                 <div className="mt-6 text-center">
