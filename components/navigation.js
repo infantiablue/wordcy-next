@@ -108,10 +108,11 @@ export default function Navigation() {
 							</Link>
 						</div>
 						
-						<div className='flex items-center space-x-6'>
+						<div className='flex items-center space-x-3'>
+							{/* Desktop navigation links - hidden on mobile */}
 							<Link
 								href='/explore'
-								className='text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 text-sm font-medium transition-colors duration-200 flex items-center space-x-2'
+								className='hidden sm:flex text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 text-sm font-medium transition-colors duration-200 items-center space-x-2'
 							>
 								<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' />
@@ -141,7 +142,7 @@ export default function Navigation() {
 
 							<Link
 								href='/zen'
-								className='text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 text-sm font-medium transition-colors duration-200 flex items-center space-x-2'
+								className='hidden sm:flex text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 text-sm font-medium transition-colors duration-200 items-center space-x-2'
 							>
 								<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' />
@@ -151,15 +152,93 @@ export default function Navigation() {
 
 							<Link
 								href='/auth/login'
-								className='bg-gradient-to-r from-amber-600 to-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:from-amber-700 hover:to-orange-700 transition-all duration-200 shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105'
+								className='hidden sm:inline-flex bg-gradient-to-r from-amber-600 to-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:from-amber-700 hover:to-orange-700 transition-all duration-200 shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105'
 							>
 								Sign In
 							</Link>
 
+							{/* Theme toggle - always visible */}
 							<ThemeToggle />
+
+							{/* Mobile hamburger menu button */}
+							<button
+								onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+								className='sm:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200'
+								aria-label='Open menu'
+								aria-expanded={isMobileMenuOpen}
+							>
+								<svg className='w-6 h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+									{isMobileMenuOpen ? (
+										<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
+									) : (
+										<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 6h16M4 12h16M4 18h16' />
+									)}
+								</svg>
+							</button>
 						</div>
 					</div>
 				</div>
+
+				{/* Mobile Navigation Menu */}
+				{isMobileMenuOpen && (
+					<div className='sm:hidden border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900'>
+						<div className='px-4 py-3 space-y-1'>
+							<Link
+								href='/explore'
+								onClick={() => setIsMobileMenuOpen(false)}
+								className='flex items-center px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors'
+							>
+								<svg className='w-5 h-5 mr-3 text-slate-500 dark:text-slate-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' />
+								</svg>
+								Explore
+							</Link>
+
+							<Link
+								href='/authors'
+								onClick={() => setIsMobileMenuOpen(false)}
+								className='flex items-center px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors'
+							>
+								<svg className='w-5 h-5 mr-3 text-slate-500 dark:text-slate-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' />
+								</svg>
+								Authors
+							</Link>
+
+							<Link
+								href='/books-browse'
+								onClick={() => setIsMobileMenuOpen(false)}
+								className='flex items-center px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors'
+							>
+								<svg className='w-5 h-5 mr-3 text-slate-500 dark:text-slate-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' />
+								</svg>
+								Books
+							</Link>
+
+							<Link
+								href='/zen'
+								onClick={() => setIsMobileMenuOpen(false)}
+								className='flex items-center px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors'
+							>
+								<svg className='w-5 h-5 mr-3 text-slate-500 dark:text-slate-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' />
+								</svg>
+								Zen Mode
+							</Link>
+
+							<div className='pt-2 mt-2 border-t border-gray-200 dark:border-gray-700'>
+								<Link
+									href='/auth/login'
+									onClick={() => setIsMobileMenuOpen(false)}
+									className='flex items-center justify-center w-full px-4 py-2.5 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-lg text-base font-medium hover:from-amber-700 hover:to-orange-700 transition-all duration-200 shadow-lg shadow-amber-500/25'
+								>
+									Sign In
+								</Link>
+							</div>
+						</div>
+					</div>
+				)}
 			</nav>
 		);
 	}

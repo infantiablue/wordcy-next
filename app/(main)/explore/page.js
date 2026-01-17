@@ -252,15 +252,6 @@ export default function ExplorePage() {
 							</svg>
 							Browse Books
 						</Link>
-						<Link
-							href="/zen"
-							className="inline-flex items-center px-4 py-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-amber-300 dark:hover:border-amber-700 hover:shadow-sm transition-all text-sm font-medium text-gray-700 dark:text-gray-300"
-						>
-							<svg className="w-4 h-4 mr-2 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-							</svg>
-							Zen Mode
-						</Link>
 					</div>
 
 					{/* Header with Settings */}
