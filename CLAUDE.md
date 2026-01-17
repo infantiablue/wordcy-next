@@ -34,13 +34,20 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 - `/app` - Next.js 13+ app directory with route groups
   - `/(main)` - Main app route group with Navigation
     - `/admin` - Administrator section
+      - `/admin/auth-providers` - Toggle OAuth providers (Google, X)
+      - `/admin/authors` - AI-generated author bio management
       - `/admin/books-management` - Manage user-saved books
       - `/admin/crawled-content` - Manage crawled quotes from Goodreads
       - `/admin/crawler` - Goodreads quote crawler interface
-      - `/admin/twitter-posting` - Automated Twitter/X posting management
+      - `/admin/fonts` - Font management for display and share images
+      - `/admin/twitter-posting` - Automated Twitter/X and Pinterest posting
     - `/auth` - Authentication pages (login, signup, callback)
+    - `/author/[slug]` - SEO author pages with AI-generated bios
+    - `/authors` - Authors index page (alphabetical listing)
+    - `/book/[slug]` - SEO book pages with quotes
+    - `/books-browse` - Books index page (browseable catalog)
+    - `/books` - Display quotes for each individual book (user's view)
     - `/dashboard` - Main user dashboard
-    - `/books` - Display quotes for each individual book
     - `/explore` - Display quotes with Random Picks and Search tabs
     - `/profile` - User's profile and personal settings
     - `/quotes` - Display user's quotes
@@ -49,22 +56,35 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
     - `/zen` - Immersive quote reading experience
 - `/app/api` - API routes
   - `/admin` - Admin API routes (protected with verifyAdminAccess)
+    - `auth-providers` - Toggle OAuth provider settings
+    - `authors` - AI author bio generation and management
     - `crawled-quotes` - CRUD for crawled quotes
     - `delete-book` - Delete books (bypasses RLS)
     - `clear-explore` - Clear all crawled quotes
+    - `fonts` - Font configuration API
+    - `pinterest-auth` - Pinterest OAuth flow
+    - `pinterest-posting` - Pinterest pin scheduling and posting
     - `twitter-posting` - Twitter posting configuration and control
+  - `/og/pinterest` - Dynamic OG image generation for Pinterest pins
   - `/quotes/check-duplicates` - Duplicate quote detection API
   - `/zen` - Zen mode API routes
     - `random-quote` - Efficient random quote fetching
     - `unsplash` - Random nature photos for backgrounds
 - `/components` - Reusable React components
   - `auth-provider.js` - Authentication context provider
+  - `auth/social-auth-buttons.js` - Reusable OAuth buttons component
+  - `font-select.js` - Font selection dropdown with live preview
+  - `seo/breadcrumbs.js` - SEO breadcrumb navigation component
+  - `seo/faq-section.js` - FAQ section with JSON-LD schema
   - `theme-provider.js` - Dark/light mode theme provider
+  - `/explore` - Explore page components
+    - `explore-client.js` - Client-side explore functionality
   - `/skeletons` - Shared loading skeleton components (DRY)
     - `book-cover-skeleton.js` - Reusable book cover loading state
     - `quote-skeleton.js` - Reusable quote loading state with list/grid variants
   - `/zen` - Zen mode UI components (ZenBackground, ZenControls, ZenQuoteDisplay, ZenAudioPlayer)
 - `/hooks` - React hooks
+  - `useAuthProviders.js` - Fetches enabled OAuth providers from database
   - `useClickOutside.js` - Click outside detection for dropdowns
   - `useDashboardData.js` - Dashboard data fetching with shared stats calculation
   - `useFetchUserLikes.js` - Shared liked quotes state across pages
@@ -72,10 +92,29 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
   - `useToast.js` - Toast notifications
   - `useUserStats.js` - Lightweight user statistics (books, quotes count)
 - `/lib` - Utility functions and API clients
+  - `/ai` - AI content generation
+    - `generate-author-bio.js` - OpenAI-powered author bio generation
+  - `/constants` - Shared constants
+    - `auth.js` - OAuth provider configuration
+    - `fonts.js` - Centralized font definitions for display and images
+  - `/emails` - Email templates (React Email)
+    - `welcome.jsx` - Welcome email template
+    - `styles.js` - Shared email styles
+  - `/queries` - Database query utilities with React cache
+    - `authors.js` - Author queries (getAllAuthors, getAuthorBySlug, etc.)
+    - `books.js` - Book queries (getAllBooks, getBookBySlug, etc.)
+  - `/seo` - SEO utilities
+    - `breadcrumbs.js` - Breadcrumb generation
+    - `metadata.js` - Page metadata generators
+    - `schemas.js` - JSON-LD schema generators
+    - `sitemap-utils.js` - Sitemap generation utilities
   - `/supabase` - Supabase client configurations
   - `admin.js` - Centralized admin authentication utilities
+  - `email.js` - Resend email service (fire-and-forget pattern)
   - `google-books.js` - Google Books API integration
   - `goodreads-scraper.js` - Goodreads crawler to fetch quotes from books
+  - `openai.js` - OpenAI API client wrapper
+  - `pinterest-utils.js` - Pinterest posting utilities and token management
   - `quote-similarity.js` - Quote similarity/duplicate detection utilities
   - `string-similarity.js` - Text normalization and fuzzy matching
   - `twitter-utils.js` - Twitter posting utilities and tweet composition
@@ -84,6 +123,7 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 - `/public` - Static assets
 - `/supabase` - Database schema, migrations, and Edge Functions
   - `/functions/post-random-quote` - Edge Function for automated Twitter posting
+  - `/functions/post-pinterest-quote` - Edge Function for automated Pinterest posting
 
 ## Key Files
 
@@ -181,6 +221,52 @@ When adding new quotes, the system detects similar existing quotes:
 - Admin dashboard for configuration and manual posting
 - Tracks posted quotes to prevent duplicates
 - Edge Function handles OAuth 1.0a authentication with X API v2
+
+### Automated Pinterest Posting
+
+- OAuth 2.0 authentication with token refresh
+- Pin scheduling with configurable hashtags
+- Dynamic OG image generation (`/api/og/pinterest`)
+- Tracks posted quotes to prevent duplicates
+- Edge Function: `/supabase/functions/post-pinterest-quote`
+
+### Programmatic SEO Pages
+
+Author and book pages for improved search visibility:
+
+- `/author/[slug]` - Author pages with AI-generated bios, book lists, top quotes
+- `/authors` - Alphabetical author index
+- `/book/[slug]` - Book pages with quote collections
+- `/books-browse` - Browseable book catalog
+
+**Slug generation:**
+
+```javascript
+import { slugifyAuthor } from '@/lib/queries/authors'
+import { slugifyBook } from '@/lib/queries/books'
+
+// Author: "García Márquez" → "garcia-marquez"
+slugifyAuthor(authorName)
+
+// Book: "The Great Gatsby" by Fitzgerald → "the-great-gatsby-fitzgerald"
+slugifyBook(title, author)
+```
+
+### AI-Generated Author Content
+
+Admin-triggered generation stored in `authors` table:
+
+- `bio_summary` - 3-5 sentence biography
+- `writing_style` - Distinctive writing characteristics
+- `notable_themes` - Array of 3-5 themes
+- `reader_appeal` - Why readers enjoy their work
+
+```javascript
+import { generateAuthorBio } from '@/lib/ai/generate-author-bio'
+
+// Generate bio for author with their book titles
+const bio = await generateAuthorBio('George Orwell', ['1984', 'Animal Farm'])
+```
 
 ## Admin Authentication Pattern
 
@@ -416,10 +502,27 @@ function BookCover({ book, priority = false }) {
 
 ### Sitemap Configuration
 
-- Quote coverage: 2000 URLs
-- Profile coverage: 1000 URLs
-- Configured in `app/(main)/sitemap.js`
-- Revalidates daily
+Uses sitemap index architecture with separate sitemaps per content type:
+
+- `app/(main)/sitemap.js` - Sitemap index referencing child sitemaps
+- `app/(main)/sitemap-static/route.js` - Static pages
+- `app/(main)/sitemap-quotes/route.js` - Quote pages
+- `app/(main)/sitemap-authors/route.js` - Author pages
+- `app/(main)/sitemap-books/route.js` - Book pages
+- `app/(main)/sitemap-profiles/route.js` - User profile pages
+
+**Sitemap utilities:**
+
+```javascript
+import { createSitemapEntry, generateSitemapXml, STATIC_PAGES } from '@/lib/seo/sitemap-utils'
+
+// Create entry with dynamic change frequency
+createSitemapEntry('/author/orwell', {
+  lastModified: new Date(),
+  priority: 0.7,
+  dynamicFrequency: true // Calculates based on content age
+})
+```
 
 ## Security Guidelines
 
@@ -427,3 +530,90 @@ function BookCover({ book, priority = false }) {
 - Use `verifyAdminAccess()` for all admin API routes
 - Never expose `SUPABASE_SERVICE_ROLE_KEY` to client-side code
 - Admin pages should check `isAdmin()` before rendering
+
+## Dynamic Auth Providers
+
+OAuth providers can be toggled via admin UI. Auth pages dynamically render available providers.
+
+```javascript
+// Hook for fetching enabled providers
+import { useAuthProviders } from '@/hooks/useAuthProviders'
+
+const { providers, loading } = useAuthProviders()
+// Returns: { google: true, x: false }
+
+// Reusable auth buttons component
+import { SocialAuthButtons } from '@/components/auth/social-auth-buttons'
+
+<SocialAuthButtons
+  providers={providers}
+  loading={loading}
+  onOAuthLogin={handleOAuthLogin}
+  loadingProvider={loadingProvider}
+/>
+```
+
+**Provider configuration:** `lib/constants/auth.js`
+
+## Centralized Font System
+
+Fonts are managed centrally with separate lists for display and image generation:
+
+```javascript
+import { DISPLAY_FONTS, IMAGE_FONTS, getFontFamilyCSS, loadGoogleFont } from '@/lib/constants/fonts'
+
+// Get fonts for user profile selector
+DISPLAY_FONTS // forDisplay: true
+
+// Get fonts for share image generation
+IMAGE_FONTS // forImage: true
+
+// Get CSS font-family with fallbacks
+getFontFamilyCSS('Merriweather') // "'Merriweather', Georgia, serif"
+
+// Dynamically load a Google Font
+await loadGoogleFont('Playfair Display')
+```
+
+**Admin UI:** `/admin/fonts` - Toggle which fonts are enabled for display/image use
+
+## Transactional Emails
+
+Uses Resend with fire-and-forget pattern. Emails never block user flows.
+
+```javascript
+import { sendWelcomeEmail } from '@/lib/email'
+
+// Fire-and-forget - don't await
+sendWelcomeEmail(user.email, username)
+```
+
+**Email templates:** `lib/emails/` - React Email components
+
+## Query Utilities with React Cache
+
+Database queries use React's `cache()` for request deduplication:
+
+```javascript
+import { getAllAuthors, getAuthorBySlug, getTopAuthors } from '@/lib/queries/authors'
+import { getAllBooks, getBookBySlug, getTopBooks } from '@/lib/queries/books'
+
+// All functions are cached per-request
+const authors = await getAllAuthors(supabase)
+const author = await getAuthorBySlug(supabase, 'george-orwell')
+const topAuthors = await getTopAuthors(supabase, 50)
+```
+
+## SEO Metadata Generators
+
+Consistent metadata generation for SEO pages:
+
+```javascript
+import { generateAuthorMetadata, generateBookMetadata } from '@/lib/seo/metadata'
+
+// In page component
+export async function generateMetadata({ params }) {
+  const author = await getAuthorBySlug(supabase, params.slug)
+  return generateAuthorMetadata(author)
+}
+```
