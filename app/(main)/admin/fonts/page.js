@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/hooks/useToast'
@@ -19,6 +19,20 @@ export default function FontManagementPage() {
   const [newFontName, setNewFontName] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
 
+  const fetchFonts = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin/fonts')
+      if (response.ok) {
+        const data = await response.json()
+        setFonts(data.fonts)
+      }
+    } catch (error) {
+      showError('Failed to load fonts')
+    } finally {
+      setLoading(false)
+    }
+  }, [showError])
+
   useEffect(() => {
     if (!user) {
       router.push('/auth/login')
@@ -31,7 +45,7 @@ export default function FontManagementPage() {
     }
 
     fetchFonts()
-  }, [user, router])
+  }, [user, router, fetchFonts])
 
   // Load all fonts for preview using centralized loadGoogleFont
   useEffect(() => {
@@ -41,20 +55,6 @@ export default function FontManagementPage() {
       })
     })
   }, [fonts])
-
-  const fetchFonts = async () => {
-    try {
-      const response = await fetch('/api/admin/fonts')
-      if (response.ok) {
-        const data = await response.json()
-        setFonts(data.fonts)
-      }
-    } catch (error) {
-      showError('Failed to load fonts')
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const handleSave = async () => {
     setSaving(true)

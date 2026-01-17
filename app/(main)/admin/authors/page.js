@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { isAdmin } from '@/lib/admin'
 import { useRouter } from 'next/navigation'
@@ -24,14 +24,7 @@ export default function AdminAuthorsPage() {
     }
   }, [user, authLoading, router])
 
-  // Fetch authors
-  useEffect(() => {
-    if (user && isAdmin(user.email)) {
-      fetchAuthors()
-    }
-  }, [user])
-
-  const fetchAuthors = async () => {
+  const fetchAuthors = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/authors')
       if (!res.ok) throw new Error('Failed to fetch authors')
@@ -43,7 +36,14 @@ export default function AdminAuthorsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [showError])
+
+  // Fetch authors
+  useEffect(() => {
+    if (user && isAdmin(user.email)) {
+      fetchAuthors()
+    }
+  }, [user, fetchAuthors])
 
   const handleGenerateBio = async (authorName, slug) => {
     setGenerating(slug)
