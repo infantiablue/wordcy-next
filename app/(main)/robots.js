@@ -7,6 +7,14 @@ export default function robots() {
         userAgent: '*',
         allow: [
           '/',
+          '/explore',
+          '/zen',
+          '/q/',
+          '/u/',
+          '/author/',
+          '/book/',
+          '/authors',
+          '/books-browse',
           '/api/og/',  // Allow OG image generation for social media crawlers
         ],
         disallow: [
@@ -14,9 +22,9 @@ export default function robots() {
           '/dashboard/',
           '/profile/',
           '/quotes/',
-          '/books/',
+          '/books/',        // User's private books page (not /book/ which is public)
           '/api/',
-          '/auth/callback',
+          '/auth/',
         ],
       },
     ],

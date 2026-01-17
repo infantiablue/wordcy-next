@@ -79,6 +79,14 @@ export default function Navigation() {
 
 	const navItems = isAdmin ? [...baseNavItems, adminNavItem] : baseNavItems;
 
+	// Navigation items for non-logged-in users (guest/public pages)
+	const guestNavItems = [
+		{ href: "/explore", label: "Explore", icon: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" },
+		{ href: "/authors", label: "Authors", icon: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" },
+		{ href: "/books-browse", label: "Books", icon: "M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" },
+		{ href: "/zen", label: "Zen Mode", icon: "M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" },
+	];
+
 	const isActive = (href) => {
 		if (href === "/dashboard") {
 			return pathname === "/dashboard" || pathname === "/";
@@ -110,45 +118,18 @@ export default function Navigation() {
 						
 						<div className='flex items-center space-x-3'>
 							{/* Desktop navigation links - hidden on mobile */}
-							<Link
-								href='/explore'
-								className='hidden sm:flex text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 text-sm font-medium transition-colors duration-200 items-center space-x-2'
-							>
-								<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' />
-								</svg>
-								<span>Explore</span>
-							</Link>
-
-							<Link
-								href='/authors'
-								className='hidden sm:flex text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 text-sm font-medium transition-colors duration-200 items-center space-x-2'
-							>
-								<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' />
-								</svg>
-								<span>Authors</span>
-							</Link>
-
-							<Link
-								href='/books-browse'
-								className='hidden sm:flex text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 text-sm font-medium transition-colors duration-200 items-center space-x-2'
-							>
-								<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' />
-								</svg>
-								<span>Books</span>
-							</Link>
-
-							<Link
-								href='/zen'
-								className='hidden sm:flex text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 text-sm font-medium transition-colors duration-200 items-center space-x-2'
-							>
-								<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' />
-								</svg>
-								<span>Zen Mode</span>
-							</Link>
+							{guestNavItems.map((item) => (
+								<Link
+									key={item.href}
+									href={item.href}
+									className='hidden sm:flex text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 text-sm font-medium transition-colors duration-200 items-center space-x-2'
+								>
+									<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+										<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d={item.icon} />
+									</svg>
+									<span>{item.label}</span>
+								</Link>
+							))}
 
 							<Link
 								href='/auth/login'
@@ -164,8 +145,9 @@ export default function Navigation() {
 							<button
 								onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
 								className='sm:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200'
-								aria-label='Open menu'
+								aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
 								aria-expanded={isMobileMenuOpen}
+								aria-controls='guest-mobile-menu'
 							>
 								<svg className='w-6 h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
 									{isMobileMenuOpen ? (
@@ -181,51 +163,21 @@ export default function Navigation() {
 
 				{/* Mobile Navigation Menu */}
 				{isMobileMenuOpen && (
-					<div className='sm:hidden border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900'>
+					<div id='guest-mobile-menu' className='sm:hidden border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900'>
 						<div className='px-4 py-3 space-y-1'>
-							<Link
-								href='/explore'
-								onClick={() => setIsMobileMenuOpen(false)}
-								className='flex items-center px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors'
-							>
-								<svg className='w-5 h-5 mr-3 text-slate-500 dark:text-slate-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' />
-								</svg>
-								Explore
-							</Link>
-
-							<Link
-								href='/authors'
-								onClick={() => setIsMobileMenuOpen(false)}
-								className='flex items-center px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors'
-							>
-								<svg className='w-5 h-5 mr-3 text-slate-500 dark:text-slate-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' />
-								</svg>
-								Authors
-							</Link>
-
-							<Link
-								href='/books-browse'
-								onClick={() => setIsMobileMenuOpen(false)}
-								className='flex items-center px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors'
-							>
-								<svg className='w-5 h-5 mr-3 text-slate-500 dark:text-slate-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' />
-								</svg>
-								Books
-							</Link>
-
-							<Link
-								href='/zen'
-								onClick={() => setIsMobileMenuOpen(false)}
-								className='flex items-center px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors'
-							>
-								<svg className='w-5 h-5 mr-3 text-slate-500 dark:text-slate-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-									<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' />
-								</svg>
-								Zen Mode
-							</Link>
+							{guestNavItems.map((item) => (
+								<Link
+									key={item.href}
+									href={item.href}
+									onClick={() => setIsMobileMenuOpen(false)}
+									className='flex items-center px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors'
+								>
+									<svg className='w-5 h-5 mr-3 text-slate-500 dark:text-slate-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+										<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d={item.icon} />
+									</svg>
+									{item.label}
+								</Link>
+							))}
 
 							<div className='pt-2 mt-2 border-t border-gray-200 dark:border-gray-700'>
 								<Link

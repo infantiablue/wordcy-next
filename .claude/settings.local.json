@@ -61,7 +61,8 @@
       "Bash(npx tsc:*)",
       "mcp__supabase__get_project_url",
       "Skill(frontend-design)",
-      "Skill(frontend-design:*)"
+      "Skill(frontend-design:*)",
+      "Bash(git show:*)"
     ],
     "deny": []
   },

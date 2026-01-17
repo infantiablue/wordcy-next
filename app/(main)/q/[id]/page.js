@@ -1,6 +1,7 @@
 import ShareButton from "@/components/share-button";
 import { LikeButton } from "@/components/like-button";
 import { SaveButton } from "@/components/save-button";
+import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { BASE_URL } from "@/lib/constants";
 import { fetchQuoteById } from "@/lib/queries/quotes";
 import { createClient } from "@/lib/supabase/server";
@@ -89,6 +90,19 @@ export default async function QuoteDetailPage({ params }) {
   const authorSlug = slugifyAuthor(quote.books.author);
   const bookSlug = slugifyBook(quote.books.title, quote.books.author);
 
+  // Truncate quote for breadcrumb display
+  const truncatedQuote = quote.content.length > 30
+    ? quote.content.substring(0, 27) + "..."
+    : quote.content;
+
+  // Breadcrumb items for navigation
+  const breadcrumbItems = [
+    { name: "Home", href: "/", url: BASE_URL },
+    { name: quote.books.author, href: `/author/${authorSlug}`, url: `${BASE_URL}/author/${authorSlug}` },
+    { name: quote.books.title, href: `/book/${bookSlug}`, url: `${BASE_URL}/book/${bookSlug}` },
+    { name: `"${truncatedQuote}"`, href: `/q/${id}`, url: `${BASE_URL}/q/${id}` },
+  ];
+
   // JSON-LD structured data for rich snippets
   const jsonLd = {
     "@context": "https://schema.org",
@@ -114,9 +128,12 @@ export default async function QuoteDetailPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="min-h-screen flex flex-col items-center justify-center p-4">
         <div className="max-w-2xl w-full">
-        {/* Quote Card */}
+          {/* Breadcrumb Navigation */}
+          <Breadcrumbs items={breadcrumbItems} />
+
+          {/* Quote Card */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 md:p-12">
           {/* Book Cover */}
           <div className="flex justify-center mb-8">

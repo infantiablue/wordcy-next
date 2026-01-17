@@ -163,11 +163,11 @@ export default async function Home() {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "Wordcy",
-    "url": "https://wordcy.app",
+    "url": "https://wordcy.com",
     "description": "Save and organize your favorite book quotes",
     "potentialAction": {
       "@type": "SearchAction",
-      "target": "https://wordcy.app/explore?search={search_term}",
+      "target": "https://wordcy.com/explore?search={search_term}",
       "query-input": "required name=search_term"
     }
   }
