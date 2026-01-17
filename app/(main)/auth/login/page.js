@@ -1,91 +1,12 @@
 'use client'
 
-import { useState, useEffect, useCallback, Suspense } from 'react'
+import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import RandomQuote from '@/components/random-quote'
-import { devError } from '@/lib/utils'
-
-const DEFAULT_PROVIDERS = { google: true, twitter: false }
-
-// Skeleton loading component for form interactions
-const ButtonSkeleton = () => (
-  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-lg h-12 animate-pulse"></div>
-)
-
-const FormSkeleton = () => (
-  <div className="space-y-4">
-    <div>
-      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24 mb-2"></div>
-      <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
-    </div>
-    <div>
-      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20 mb-2"></div>
-      <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
-    </div>
-    <ButtonSkeleton />
-  </div>
-)
-
-
-// Social Login Buttons Component - dynamically renders based on enabled providers
-const SocialLoginButtons = ({ onSocialLogin, loading, providers, providersLoading }) => {
-  // Show skeleton while loading provider config
-  if (providersLoading) {
-    return (
-      <div className="space-y-3 mb-6">
-        <ButtonSkeleton />
-      </div>
-    )
-  }
-
-  const hasAnyProvider = providers.google || providers.twitter
-
-  if (!hasAnyProvider) {
-    return (
-      <div className="text-center text-gray-700 dark:text-gray-300 mb-6">
-        No sign-in methods available. Please contact support.
-      </div>
-    )
-  }
-
-  return (
-    <div className="space-y-3 mb-6">
-      {providers.google && (
-        <button
-          type="button"
-          onClick={() => onSocialLogin('google')}
-          disabled={loading}
-          className="w-full bg-white dark:bg-gray-700 text-gray-900 dark:text-white py-3 px-6 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all duration-200 flex items-center justify-center space-x-3 border border-gray-200 dark:border-gray-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-md transform hover:scale-[1.01]"
-        >
-          <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-          </svg>
-          <span>Continue with Google</span>
-        </button>
-      )}
-
-      {providers.twitter && (
-        <button
-          type="button"
-          onClick={() => onSocialLogin('twitter')}
-          disabled={loading}
-          className="w-full bg-black dark:bg-white text-white dark:text-black py-3 px-6 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all duration-200 flex items-center justify-center space-x-3 border border-gray-200 dark:border-gray-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-md transform hover:scale-[1.01]"
-          aria-label="Sign in with X"
-        >
-          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-          </svg>
-          <span>Continue with X</span>
-        </button>
-      )}
-    </div>
-  )
-}
+import { SocialAuthButtons } from '@/components/auth/social-auth-buttons'
+import { useAuthProviders } from '@/hooks/useAuthProviders'
 
 // Main Login Form Component
 const LoginForm = ({ onEmailLogin, email, setEmail, password, setPassword, loading }) => (
@@ -146,32 +67,11 @@ export default function OptimizedLoginPage() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const [providers, setProviders] = useState(DEFAULT_PROVIDERS)
-  const [providersLoading, setProvidersLoading] = useState(true)
+  const { providers, loading: providersLoading } = useAuthProviders()
   const router = useRouter()
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get('redirect') || '/dashboard'
   const supabase = createClient()
-
-  // Fetch enabled auth providers
-  const fetchProviders = useCallback(async () => {
-    try {
-      const response = await fetch('/api/admin/auth-providers')
-      if (response.ok) {
-        const data = await response.json()
-        setProviders(data.providers || DEFAULT_PROVIDERS)
-      }
-    } catch (error) {
-      devError('Failed to fetch auth providers:', error)
-      // Keep defaults on error
-    } finally {
-      setProvidersLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    fetchProviders()
-  }, [fetchProviders])
 
   const handleEmailLogin = async (e) => {
     e.preventDefault()
@@ -295,11 +195,12 @@ export default function OptimizedLoginPage() {
               )}
 
               {/* Social Login Buttons */}
-              <SocialLoginButtons
-                onSocialLogin={handleSocialLogin}
+              <SocialAuthButtons
+                onAuth={handleSocialLogin}
                 loading={loading}
                 providers={providers}
                 providersLoading={providersLoading}
+                mode="signin"
               />
 
               {/* TODO: Re-enable email login when needed

@@ -6,28 +6,19 @@ import { useRouter } from 'next/navigation'
 import { useToast } from '@/hooks/useToast'
 import { isAdmin } from '@/lib/admin'
 import Link from 'next/link'
+import { GoogleIcon } from '@/components/icons/google-icon'
+import { XIcon } from '@/components/icons/x-icon'
+import { DEFAULT_PROVIDERS, PROVIDER_CONFIG } from '@/lib/constants/auth'
 
-const PROVIDER_CONFIG = {
+// Extended config with icons for admin UI
+const PROVIDER_UI_CONFIG = {
   google: {
-    name: 'Google',
-    icon: (
-      <svg className="w-6 h-6" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-      </svg>
-    ),
-    description: 'Allow users to sign in with their Google account'
+    ...PROVIDER_CONFIG.google,
+    icon: <GoogleIcon className="w-6 h-6" />
   },
-  twitter: {
-    name: 'X (Twitter)',
-    icon: (
-      <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-      </svg>
-    ),
-    description: 'Allow users to sign in with their X (Twitter) account'
+  x: {
+    ...PROVIDER_CONFIG.x,
+    icon: <XIcon className="w-6 h-6" />
   }
 }
 
@@ -36,18 +27,18 @@ export default function AuthProvidersPage() {
   const router = useRouter()
   const { showSuccess, showError } = useToast()
 
-  const [providers, setProviders] = useState({ google: true, twitter: false })
+  const [providers, setProviders] = useState(DEFAULT_PROVIDERS)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
-  const [originalProviders, setOriginalProviders] = useState({ google: true, twitter: false })
+  const [originalProviders, setOriginalProviders] = useState(DEFAULT_PROVIDERS)
 
   const fetchProviders = useCallback(async () => {
     try {
       const response = await fetch('/api/admin/auth-providers')
       if (response.ok) {
         const data = await response.json()
-        const providerConfig = data.providers || { google: true, twitter: false }
+        const providerConfig = data.providers || DEFAULT_PROVIDERS
         setProviders(providerConfig)
         setOriginalProviders(providerConfig)
       }
@@ -133,7 +124,7 @@ export default function AuthProvidersPage() {
           </p>
           <Link
             href="/dashboard"
-            className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="inline-block px-6 py-3 bg-amber-700 text-white rounded-lg hover:bg-amber-800 transition-colors"
           >
             Go to Dashboard
           </Link>
@@ -177,7 +168,7 @@ export default function AuthProvidersPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-700 dark:text-gray-300">Active Providers</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{enabledCount} of {Object.keys(PROVIDER_CONFIG).length}</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{enabledCount} of {Object.keys(PROVIDER_UI_CONFIG).length}</p>
               </div>
               {enabledCount === 1 && (
                 <div className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-200 px-3 py-1 rounded-full text-sm">
@@ -197,7 +188,7 @@ export default function AuthProvidersPage() {
             </div>
 
             <div className="divide-y divide-gray-200 dark:divide-gray-700">
-              {Object.entries(PROVIDER_CONFIG).map(([key, config]) => (
+              {Object.entries(PROVIDER_UI_CONFIG).map(([key, config]) => (
                 <div key={key} className="p-4 flex items-center justify-between">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">

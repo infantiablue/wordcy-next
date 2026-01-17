@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { verifyAdminAccess } from '@/lib/admin'
-
-const DEFAULT_PROVIDERS = { google: true, twitter: false }
+import { DEFAULT_PROVIDERS, VALID_PROVIDERS } from '@/lib/constants/auth'
 
 async function verifyAdmin() {
   return verifyAdminAccess(createServerSupabase)
@@ -74,8 +73,7 @@ export async function PUT(request) {
     }
 
     // Validate provider values are booleans
-    const validProviders = ['google', 'twitter']
-    for (const provider of validProviders) {
+    for (const provider of VALID_PROVIDERS) {
       if (providers[provider] !== undefined && typeof providers[provider] !== 'boolean') {
         return NextResponse.json(
           { error: `Invalid value for ${provider}: must be boolean` },
@@ -85,7 +83,7 @@ export async function PUT(request) {
     }
 
     // Ensure at least one provider is enabled
-    const enabledCount = validProviders.filter(p => providers[p] === true).length
+    const enabledCount = VALID_PROVIDERS.filter(p => providers[p] === true).length
     if (enabledCount === 0) {
       return NextResponse.json(
         { error: 'At least one authentication provider must be enabled' },
@@ -96,7 +94,7 @@ export async function PUT(request) {
     // Build clean providers object with only valid keys
     const cleanProviders = {
       google: providers.google ?? false,
-      twitter: providers.twitter ?? false,
+      x: providers.x ?? false,
     }
 
     const service = createServiceClient()
