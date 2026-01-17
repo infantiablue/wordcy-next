@@ -15,6 +15,7 @@ interface Quote {
   content: string;
   author: string;
   book_title: string;
+  book_id: string;
   source: "quotes" | "crawled";
 }
 
@@ -112,7 +113,51 @@ async function getValidAccessToken(
 }
 
 /**
+ * Get the book_id of the last successfully posted quote
+ * Used to prevent consecutive posts from the same book
+ */
+async function getLastPostedBookId(
+  supabase: ReturnType<typeof createClient>
+): Promise<string | null> {
+  const { data: lastPost } = await supabase
+    .from("pinterest_posts")
+    .select("book_id")
+    .not("pin_id", "is", null) // Only successful posts
+    .order("posted_at", { ascending: false })
+    .limit(1)
+    .single();
+
+  return lastPost?.book_id || null;
+}
+
+/**
+ * Helper to transform raw quote data into Quote objects
+ * DRY: Avoids repeated type casting and object construction
+ *
+ * NOTE: This logic is duplicated from supabase/functions/post-random-quote/index.ts
+ * Edge Functions cannot easily share code. Keep both implementations in sync.
+ */
+function transformQuoteData(
+  // deno-lint-ignore no-explicit-any
+  rawQuotes: any[],
+  sourceType: "quotes" | "crawled"
+): Quote[] {
+  return rawQuotes.map((quote) => ({
+    id: quote.id,
+    content: quote.content,
+    book_id: quote.book_id,
+    author: (quote.books as { author: string }).author,
+    book_title: (quote.books as { title: string }).title,
+    source: sourceType,
+  }));
+}
+
+/**
  * Fetch a random unposted quote from database
+ * - Excludes quotes from the last posted book to prevent consecutive same-book posts
+ * - Uses a larger pool (500 quotes) for better randomness
+ * - Falls back to any book if no other options available
+ * - Respects quoteSource config setting
  *
  * NOTE: This logic is duplicated from supabase/functions/post-random-quote/index.ts
  * Edge Functions cannot easily share code. Keep both implementations in sync.
@@ -121,50 +166,70 @@ async function getRandomUnpostedQuote(
   supabase: ReturnType<typeof createClient>,
   quoteSource: string = "both"
 ): Promise<Quote | null> {
-  // Build queries based on quote source preference
-  const queries = [];
+  // Get the last posted book to exclude it
+  const lastBookId = await getLastPostedBookId(supabase);
+
+  // Build query for a specific source type
+  const buildQuery = (source: "user" | "crawled", excludeBookId: string | null) => {
+    let query = supabase
+      .from("quotes")
+      .select(`id, content, book_id, source, books!inner (title, author)`)
+      .eq("is_public", true)
+      .is("posted_to_pinterest_at", null);
+
+    if (source === "user") {
+      query = query.or("source.is.null,source.eq.user");
+    } else {
+      query = query.eq("source", "crawled");
+    }
+
+    // Exclude last posted book to prevent consecutive same-book posts
+    if (excludeBookId) {
+      query = query.neq("book_id", excludeBookId);
+    }
+
+    return query.limit(250);
+  };
+
+  // Build queries based on quote source preference (respects config.quote_source)
+  const queries: Array<{ query: ReturnType<typeof buildQuery>; sourceType: "quotes" | "crawled" }> = [];
 
   if (quoteSource === "both" || quoteSource === "quotes") {
-    queries.push(
-      supabase
-        .from("quotes")
-        .select(`id, content, books!inner (title, author)`)
-        .eq("is_public", true)
-        .is("posted_to_pinterest_at", null)
-        .or("source.is.null,source.eq.user")
-        .order("created_at", { ascending: false })
-        .limit(100)
-    );
+    queries.push({ query: buildQuery("user", lastBookId), sourceType: "quotes" });
   }
 
   if (quoteSource === "both" || quoteSource === "crawled") {
-    queries.push(
-      supabase
-        .from("quotes")
-        .select(`id, content, books!inner (title, author)`)
-        .eq("source", "crawled")
-        .is("posted_to_pinterest_at", null)
-        .order("created_at", { ascending: false })
-        .limit(100)
-    );
+    queries.push({ query: buildQuery("crawled", lastBookId), sourceType: "crawled" });
   }
 
-  const results = await Promise.all(queries);
+  const results = await Promise.all(queries.map((q) => q.query));
 
-  // Build combined pool
+  // Build combined pool with source tracking
   const pool: Quote[] = [];
-
-  for (const result of results) {
+  results.forEach((result, index) => {
     const quotes = result.data || [];
-    for (const quote of quotes) {
-      pool.push({
-        id: quote.id,
-        content: quote.content,
-        author: (quote.books as { author: string }).author,
-        book_title: (quote.books as { title: string }).title,
-        source: quote.source === "crawled" ? "crawled" : "quotes",
-      });
+    pool.push(...transformQuoteData(quotes, queries[index].sourceType));
+  });
+
+  // If pool is empty (all unposted quotes are from the last book), fallback to allow any book
+  if (pool.length === 0 && lastBookId) {
+    console.log("No quotes available excluding last book, falling back to any book");
+
+    const fallbackQueries: Array<{ query: ReturnType<typeof buildQuery>; sourceType: "quotes" | "crawled" }> = [];
+
+    if (quoteSource === "both" || quoteSource === "quotes") {
+      fallbackQueries.push({ query: buildQuery("user", null), sourceType: "quotes" });
     }
+
+    if (quoteSource === "both" || quoteSource === "crawled") {
+      fallbackQueries.push({ query: buildQuery("crawled", null), sourceType: "crawled" });
+    }
+
+    const fallbackResults = await Promise.all(fallbackQueries.map((q) => q.query));
+    fallbackResults.forEach((result, index) => {
+      const quotes = result.data || [];
+      pool.push(...transformQuoteData(quotes, fallbackQueries[index].sourceType));
+    });
   }
 
   if (pool.length === 0) {
@@ -302,9 +367,10 @@ async function markQuoteAsPosted(
     .update({ posted_to_pinterest_at: now })
     .eq("id", quote.id);
 
-  // Log to history table
+  // Log to history table (including book_id for same-book prevention)
   await supabase.from("pinterest_posts").insert({
     quote_id: quote.id,
+    book_id: quote.book_id,
     quote_source: quote.source,
     pin_id: pinId,
     pin_url: `https://www.pinterest.com/pin/${pinId}/`,
@@ -416,10 +482,10 @@ Deno.serve(async (req) => {
 
     // If custom content is provided with quote info, use it
     if (quoteId && quoteSource) {
-      // Fetch the quote for metadata
+      // Fetch the quote for metadata (including book_id for tracking)
       const { data: quoteData } = await supabase
         .from("quotes")
-        .select("id, content, books!inner(title, author)")
+        .select("id, content, book_id, books!inner(title, author)")
         .eq("id", quoteId)
         .single();
 
@@ -427,6 +493,7 @@ Deno.serve(async (req) => {
         quote = {
           id: quoteData.id,
           content: quoteData.content,
+          book_id: quoteData.book_id,
           author: (quoteData.books as { author: string }).author,
           book_title: (quoteData.books as { title: string }).title,
           source: quoteSource,

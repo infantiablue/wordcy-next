@@ -62,7 +62,9 @@
       "mcp__supabase__get_project_url",
       "Skill(frontend-design)",
       "Skill(frontend-design:*)",
-      "Bash(git show:*)"
+      "Bash(git show:*)",
+      "Bash(git log:*)",
+      "Bash(supabase functions deploy:*)"
     ],
     "deny": []
   },

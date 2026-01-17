@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { isAdmin } from '@/lib/admin'
 import { useRouter } from 'next/navigation'
@@ -16,6 +16,7 @@ export default function AdminAuthorsPage() {
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(null) // authorSlug or 'all'
   const [editingAuthor, setEditingAuthor] = useState(null)
+  const [filterMode, setFilterMode] = useState('pending') // 'pending' | 'all'
 
   // Auth check
   useEffect(() => {
@@ -44,6 +45,13 @@ export default function AdminAuthorsPage() {
       fetchAuthors()
     }
   }, [user, fetchAuthors])
+
+  // Filter authors based on filter mode (must be before early returns)
+  const filteredAuthors = useMemo(() => {
+    return filterMode === 'pending'
+      ? authors.filter(author => !author.hasGeneratedContent)
+      : authors
+  }, [authors, filterMode])
 
   const handleGenerateBio = async (authorName, slug) => {
     setGenerating(slug)
@@ -108,7 +116,7 @@ export default function AdminAuthorsPage() {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-700"></div>
       </div>
     )
   }
@@ -156,6 +164,43 @@ export default function AdminAuthorsPage() {
             </div>
           </div>
 
+          {/* Filter Toggle */}
+          <div className="flex items-center gap-2 mb-4">
+            <span id="filter-label" className="text-sm text-gray-700 dark:text-gray-300">Show:</span>
+            <div
+              role="tablist"
+              aria-labelledby="filter-label"
+              className="inline-flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1"
+            >
+              <button
+                role="tab"
+                aria-selected={filterMode === 'pending'}
+                tabIndex={filterMode === 'pending' ? 0 : -1}
+                onClick={() => setFilterMode('pending')}
+                className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                  filterMode === 'pending'
+                    ? 'bg-white dark:bg-gray-600 text-amber-700 dark:text-amber-300 shadow-sm'
+                    : 'text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                Pending ({stats.total - stats.generated})
+              </button>
+              <button
+                role="tab"
+                aria-selected={filterMode === 'all'}
+                tabIndex={filterMode === 'all' ? 0 : -1}
+                onClick={() => setFilterMode('all')}
+                className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                  filterMode === 'all'
+                    ? 'bg-white dark:bg-gray-600 text-amber-700 dark:text-amber-300 shadow-sm'
+                    : 'text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                All ({stats.total})
+              </button>
+            </div>
+          </div>
+
           {/* Authors Table */}
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden">
             <table className="w-full">
@@ -169,7 +214,7 @@ export default function AdminAuthorsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {authors.map((author) => (
+                {filteredAuthors.map((author) => (
                   <tr key={author.slug} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td className="px-4 py-3">
                       <div>
@@ -229,6 +274,17 @@ export default function AdminAuthorsPage() {
                 ))}
               </tbody>
             </table>
+
+            {/* Empty State */}
+            {filteredAuthors.length === 0 && (
+              <div className="text-center py-8">
+                <p className="text-gray-700 dark:text-gray-300">
+                  {filterMode === 'pending'
+                    ? 'All authors have generated bios!'
+                    : 'No authors found.'}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Edit Modal */}

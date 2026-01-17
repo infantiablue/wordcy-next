@@ -17,6 +17,7 @@ interface Quote {
   content: string;
   author: string;
   book_title: string;
+  book_id: string;
   source: "quotes" | "crawled";  // 'quotes' for user quotes, 'crawled' for crawler quotes
 }
 
@@ -102,63 +103,119 @@ async function generateOAuthHeader(method: string, url: string): Promise<string>
 }
 
 /**
+ * Get the book_id of the last successfully posted quote
+ * Used to prevent consecutive posts from the same book
+ */
+async function getLastPostedBookId(
+  supabase: ReturnType<typeof createClient>
+): Promise<string | null> {
+  const { data: lastPost } = await supabase
+    .from("twitter_posts")
+    .select("book_id")
+    .not("tweet_id", "is", null) // Only successful posts
+    .order("posted_at", { ascending: false })
+    .limit(1)
+    .single();
+
+  return lastPost?.book_id || null;
+}
+
+/**
+ * Helper to transform raw quote data into Quote objects
+ * DRY: Avoids repeated type casting and object construction
+ */
+function transformQuoteData(
+  // deno-lint-ignore no-explicit-any
+  rawQuotes: any[],
+  sourceType: "quotes" | "crawled"
+): Quote[] {
+  return rawQuotes.map((quote) => ({
+    id: quote.id,
+    content: quote.content,
+    book_id: quote.book_id,
+    author: (quote.books as { author: string }).author,
+    book_title: (quote.books as { title: string }).title,
+    source: sourceType,
+  }));
+}
+
+/**
  * Fetch a random unposted quote from database
- * Uses Promise.all for parallel queries to improve performance
+ * - Excludes quotes from the last posted book to prevent consecutive same-book posts
+ * - Uses a larger pool (500 quotes) for better randomness
+ * - Falls back to any book if no other options available
+ * - Respects quoteSource config setting
+ *
+ * NOTE: This logic is duplicated from supabase/functions/post-pinterest-quote/index.ts
+ * Edge Functions cannot easily share code. Keep both implementations in sync.
  */
 async function getRandomUnpostedQuote(
-  supabase: ReturnType<typeof createClient>
+  supabase: ReturnType<typeof createClient>,
+  quoteSource: string = "both"
 ): Promise<Quote | null> {
-  // Fetch both sources in parallel for better performance
-  // Fetch both user quotes and crawled quotes from unified quotes table
-  const [userQuotesResult, crawledQuotesResult] = await Promise.all([
-    supabase
-      .from("quotes")
-      .select(`
-        id,
-        content,
-        books!inner (title, author)
-      `)
-      .eq("is_public", true)
-      .is("posted_to_twitter_at", null)
-      .or("source.is.null,source.eq.user")
-      .order("created_at", { ascending: false })
-      .limit(100),
-    supabase
-      .from("quotes")
-      .select(`
-        id,
-        content,
-        books!inner (title, author)
-      `)
-      .eq("source", "crawled")
-      .is("posted_to_twitter_at", null)
-      .order("created_at", { ascending: false })
-      .limit(100),
-  ]);
+  // Get the last posted book to exclude it
+  const lastBookId = await getLastPostedBookId(supabase);
 
-  const userQuotes = userQuotesResult.data || [];
-  const crawledQuotes = crawledQuotesResult.data || [];
+  // Build query for a specific source type
+  const buildQuery = (source: "user" | "crawled", excludeBookId: string | null) => {
+    let query = supabase
+      .from("quotes")
+      .select(`id, content, book_id, source, books!inner (title, author)`)
+      .eq("is_public", true)
+      .is("posted_to_twitter_at", null);
+
+    if (source === "user") {
+      query = query.or("source.is.null,source.eq.user");
+    } else {
+      query = query.eq("source", "crawled");
+    }
+
+    // Exclude last posted book to prevent consecutive same-book posts
+    if (excludeBookId) {
+      query = query.neq("book_id", excludeBookId);
+    }
+
+    return query.limit(250);
+  };
+
+  // Build queries based on quote source preference (respects config.quote_source)
+  const queries: Array<{ query: ReturnType<typeof buildQuery>; sourceType: "quotes" | "crawled" }> = [];
+
+  if (quoteSource === "both" || quoteSource === "quotes") {
+    queries.push({ query: buildQuery("user", lastBookId), sourceType: "quotes" });
+  }
+
+  if (quoteSource === "both" || quoteSource === "crawled") {
+    queries.push({ query: buildQuery("crawled", lastBookId), sourceType: "crawled" });
+  }
+
+  const results = await Promise.all(queries.map((q) => q.query));
 
   // Build combined pool with source tracking
   const pool: Quote[] = [];
+  results.forEach((result, index) => {
+    const quotes = result.data || [];
+    pool.push(...transformQuoteData(quotes, queries[index].sourceType));
+  });
 
-  for (const quote of userQuotes) {
-    pool.push({
-      id: quote.id,
-      content: quote.content,
-      author: (quote.books as { author: string }).author,
-      book_title: (quote.books as { title: string }).title,
-      source: "quotes",
-    });
-  }
+  // If pool is empty (all unposted quotes are from the last book), fallback to allow any book
+  if (pool.length === 0 && lastBookId) {
+    console.log("No quotes available excluding last book, falling back to any book");
 
-  for (const quote of crawledQuotes) {
-    pool.push({
-      id: quote.id,
-      content: quote.content,
-      author: (quote.books as { author: string }).author,
-      book_title: (quote.books as { title: string }).title,
-      source: "crawled",
+    const fallbackQueries: Array<{ query: ReturnType<typeof buildQuery>; sourceType: "quotes" | "crawled" }> = [];
+
+    if (quoteSource === "both" || quoteSource === "quotes") {
+      fallbackQueries.push({ query: buildQuery("user", null), sourceType: "quotes" });
+    }
+
+    if (quoteSource === "both" || quoteSource === "crawled") {
+      fallbackQueries.push({ query: buildQuery("crawled", null), sourceType: "crawled" });
+    }
+
+    const fallbackResults = await Promise.all(fallbackQueries.map((q) => q.query));
+    fallbackResults.forEach((result, index) => {
+      const quotes = result.data || [];
+      pool.push(...transformQuoteData(quotes, fallbackQueries[index].sourceType));
     });
   }
 
@@ -248,9 +305,10 @@ async function markQuoteAsPosted(
     .update({ posted_to_twitter_at: now })
     .eq("id", quote.id);
 
-  // Log to history table
+  // Log to history table (including book_id for same-book prevention)
   await supabase.from("twitter_posts").insert({
     quote_id: quote.id,
+    book_id: quote.book_id,
     quote_source: quote.source,
     tweet_id: tweetId,
     tweet_url: `https://x.com/i/web/status/${tweetId}`,
@@ -368,17 +426,25 @@ Deno.serve(async (req) => {
 
     // If custom content is provided, use it directly
     if (customContent && quoteId && quoteSource) {
+      // Fetch the quote to get book_id for tracking
+      const { data: quoteData } = await supabase
+        .from("quotes")
+        .select("book_id")
+        .eq("id", quoteId)
+        .single();
+
       quote = {
         id: quoteId,
         content: "", // Not needed for custom content
         author: "",
         book_title: "",
+        book_id: quoteData?.book_id ?? "", // Use nullish coalescing; empty string is valid for logging
         source: quoteSource,
       };
       tweetText = customContent;
     } else {
-      // Get random unposted quote
-      quote = await getRandomUnpostedQuote(supabase);
+      // Get random unposted quote (respects config.quote_source setting)
+      quote = await getRandomUnpostedQuote(supabase, config?.quote_source || "both");
 
       if (!quote) {
         return new Response(
