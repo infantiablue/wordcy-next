@@ -86,6 +86,7 @@ export const OptimizedMasonry = ({
   quotes = [],
   loading,
   onEdit,
+  onDelete,
   editingQuote,
   editFormData,
   onEditSubmit,
@@ -267,7 +268,7 @@ export const OptimizedMasonry = ({
                     <div className="flex space-x-2">
                       <button
                         onClick={() => onEditSubmit(quote.id)}
-                        className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-800 transition-colors"
+                        className="px-4 py-2 bg-amber-700 text-white rounded-md hover:bg-amber-800 transition-colors"
                       >
                         Save
                       </button>
@@ -319,17 +320,28 @@ export const OptimizedMasonry = ({
                             quoteId={isPublicView ? quote.id : (quote.is_public ? quote.id : null)}
                             size="sm"
                           />
-                          {/* Edit button - only for user-created quotes (not crawled) */}
-                          {!isPublicView && quote.canEdit && (
-                            <button
-                              onClick={() => onEdit(quote)}
-                              className="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-amber-100 dark:hover:bg-amber-900/30 group transition-colors cursor-pointer"
-                              title="Edit quote"
-                            >
-                              <svg className="w-4 h-4 text-gray-700 dark:text-gray-300 group-hover:text-amber-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                              </svg>
-                            </button>
+                          {/* Edit/Delete buttons - only for user-created quotes (not crawled) */}
+                          {!isPublicView && quote.canEdit && onEdit && onDelete && (
+                            <>
+                              <button
+                                onClick={() => onEdit(quote)}
+                                className="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-amber-100 dark:hover:bg-amber-900/30 group transition-colors cursor-pointer"
+                                title="Edit quote"
+                              >
+                                <svg className="w-4 h-4 text-gray-700 dark:text-gray-300 group-hover:text-amber-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                              </button>
+                              <button
+                                onClick={() => onDelete(quote.id)}
+                                className="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-red-100 dark:hover:bg-red-900/30 group transition-colors cursor-pointer"
+                                title="Delete quote"
+                              >
+                                <svg className="w-4 h-4 text-gray-700 dark:text-gray-300 group-hover:text-red-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                              </button>
+                            </>
                           )}
                         </div>
                         {/* Right: Word count, page, visibility */}

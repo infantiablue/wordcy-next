@@ -1,36 +1,18 @@
 'use client'
 
-import { useAuth } from '@/components/auth-provider'
-import { useFetchUserLikes } from '@/hooks/useFetchUserLikes'
-import { OptimizedMasonry } from '@/components/optimized-masonry'
+import { UserBookPageQuotes } from '@/components/user-book-page-quotes'
 
-// Default font size class for book page quotes
-const getQuoteFontSizeClass = () => 'text-base'
-
+/**
+ * BookPageQuotes - Public/SEO book page quote display
+ * Thin wrapper around UserBookPageQuotes with public view settings.
+ * No edit/delete functionality - read-only display.
+ */
 export function BookPageQuotes({ quotes, book }) {
-  const { user, supabase } = useAuth()
-  const { userLikedQuoteIds } = useFetchUserLikes(user, supabase)
-
-  // Transform quotes to match OptimizedMasonry expected format
-  const formattedQuotes = quotes.map((quote) => ({
-    ...quote,
-    books: {
-      title: book.title,
-      author: book.author,
-      thumbnail_url: book.thumbnail_url || book.cover_url
-    }
-  }))
-
   return (
-    <OptimizedMasonry
-      quotes={formattedQuotes}
-      loading={false}
-      getQuoteFontSizeClass={getQuoteFontSizeClass}
+    <UserBookPageQuotes
+      quotes={quotes}
+      book={book}
       isPublicView={true}
-      userLikedQuoteIds={userLikedQuoteIds}
-      showBookHeader={false}
-      showBookInfo={false}
-      disableProgressiveLoading={true}
     />
   )
 }
