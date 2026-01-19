@@ -6,8 +6,10 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { isAdmin } from '@/lib/admin'
 import { useToast } from '@/hooks/useToast'
+import { devError } from '@/lib/utils'
 import { formatTimeAgo } from '@/lib/twitter-utils'
 import { IMAGE_FONTS } from '@/lib/constants/share-image'
+import { REDDIT_SIZES } from '@/lib/constants/reddit-image'
 import { FontSelect } from '@/components/font-select'
 
 // Pinterest icon component
@@ -25,6 +27,303 @@ function XIcon({ className }) {
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
       <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
     </svg>
+  )
+}
+
+// Reddit icon component
+function RedditIcon({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.687-.562-1.249-1.25-1.249zm-5.466 3.99a.327.327 0 0 0-.231.094.33.33 0 0 0 0 .463c.842.842 2.484.913 2.961.913.477 0 2.105-.056 2.961-.913a.361.361 0 0 0 .029-.463.33.33 0 0 0-.464 0c-.547.533-1.684.73-2.512.73-.828 0-1.979-.196-2.512-.73a.326.326 0 0 0-.232-.095z"/>
+    </svg>
+  )
+}
+
+// REDDIT_SIZES imported from @/lib/constants/reddit-image
+
+// Reddit Tab Component - Image Generator for r/QuotesPorn
+function RedditTab({ showSuccess, showError }) {
+  const [quoteUrl, setQuoteUrl] = useState('')
+  const [size, setSize] = useState('landscape')
+  const [includeAuthor, setIncludeAuthor] = useState(false)
+  const [previewUrl, setPreviewUrl] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const [quoteData, setQuoteData] = useState(null)
+  const [imageKey, setImageKey] = useState(0)
+
+  // Extract quote ID from URL
+  const extractQuoteId = (url) => {
+    const match = url.match(/\/q\/([a-f0-9-]{36})/i)
+    return match ? match[1] : null
+  }
+
+  // Fetch quote data for preview info
+  const fetchQuoteData = async (quoteId) => {
+    try {
+      const response = await fetch(`/api/quotes/${quoteId}`)
+      if (!response.ok) throw new Error('Quote not found')
+      return await response.json()
+    } catch (error) {
+      devError('Failed to fetch quote:', error)
+      return null
+    }
+  }
+
+  const handleGenerate = async () => {
+    const quoteId = extractQuoteId(quoteUrl)
+    if (!quoteId) {
+      showError('Invalid quote URL. Use format: https://wordcy.com/q/{uuid}')
+      return
+    }
+
+    setLoading(true)
+    try {
+      // Fetch quote data for title generation
+      const data = await fetchQuoteData(quoteId)
+      if (!data) {
+        showError('Quote not found')
+        setLoading(false)
+        return
+      }
+      setQuoteData(data)
+
+      // Generate preview URL with timestamp to bust cache
+      const timestamp = Date.now()
+      setPreviewUrl(`/api/og/reddit?id=${quoteId}&size=${size}&includeAuthor=${includeAuthor}&t=${timestamp}`)
+      setImageKey(prev => prev + 1)
+      showSuccess('Image generated!')
+    } catch (error) {
+      showError('Failed to generate image')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleRegenerate = () => {
+    if (!previewUrl) return
+    // Update timestamp to fetch new Unsplash background
+    const timestamp = Date.now()
+    const quoteId = extractQuoteId(quoteUrl)
+    setPreviewUrl(`/api/og/reddit?id=${quoteId}&size=${size}&includeAuthor=${includeAuthor}&t=${timestamp}`)
+    setImageKey(prev => prev + 1)
+    showSuccess('New background loaded!')
+  }
+
+  const handleDownload = async () => {
+    if (!previewUrl) return
+
+    setDownloading(true)
+    try {
+      const response = await fetch(previewUrl)
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `quote-${size}-${Date.now()}.png`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      showSuccess('Image downloaded!')
+    } catch (error) {
+      showError('Failed to download image')
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  // Generate Reddit title format (max 300 chars for Reddit)
+  const getRedditTitle = () => {
+    if (!quoteData) return ''
+    const dims = REDDIT_SIZES[size]
+    const authorPart = includeAuthor && quoteData.author ? ` ~ ${quoteData.author}` : ''
+    const suffix = `${authorPart} [${dims.width}x${dims.height}]`
+    // Reserve space for quotes, ellipsis, and suffix (5 = "" + ...)
+    const maxContentLength = 300 - suffix.length - 5
+    const contentPreview = quoteData.content?.length > maxContentLength
+      ? quoteData.content.slice(0, maxContentLength) + '...'
+      : quoteData.content
+    return `"${contentPreview}"${suffix}`
+  }
+
+  const handleCopyTitle = () => {
+    const title = getRedditTitle()
+    if (title) {
+      navigator.clipboard.writeText(title)
+      showSuccess('Title copied to clipboard!')
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+          Reddit Image Generator
+        </h2>
+        <p className="text-gray-700 dark:text-gray-300">
+          Generate quote images for r/QuotesPorn with Unsplash nature backgrounds
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Left Column - Controls */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 space-y-6">
+          {/* Quote URL Input */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Quote URL
+            </label>
+            <input
+              type="text"
+              value={quoteUrl}
+              onChange={(e) => setQuoteUrl(e.target.value)}
+              placeholder="https://wordcy.com/q/ba8a33ed-4d4f-4c57-9076-72a7bba40297"
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+            />
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              Paste a Wordcy quote URL to generate an image
+            </p>
+          </div>
+
+          {/* Image Size */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Image Size
+            </label>
+            <select
+              value={size}
+              onChange={(e) => setSize(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+            >
+              {Object.entries(REDDIT_SIZES).map(([key, { label }]) => (
+                <option key={key} value={key}>{label}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Include Author Toggle */}
+          <div className="flex items-center justify-between">
+            <div>
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Include Author
+              </label>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Show author name below the quote
+              </p>
+            </div>
+            <button
+              onClick={() => setIncludeAuthor(!includeAuthor)}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                includeAuthor ? 'bg-orange-600' : 'bg-gray-300 dark:bg-gray-600'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  includeAuthor ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-3">
+            <button
+              onClick={handleGenerate}
+              disabled={loading || !quoteUrl}
+              className="flex-1 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+            >
+              {loading ? 'Generating...' : 'Generate Preview'}
+            </button>
+            <button
+              onClick={handleRegenerate}
+              disabled={!previewUrl || loading}
+              className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              title="Get new background image"
+            >
+              🔄 New BG
+            </button>
+          </div>
+
+          {/* Reddit Title */}
+          {quoteData && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Reddit Title (click to copy)
+              </label>
+              <div
+                onClick={handleCopyTitle}
+                className="p-3 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors break-words"
+              >
+                {getRedditTitle()}
+              </div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Format: &quot;Quote...&quot; ~ Author [WIDTHxHEIGHT]
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Right Column - Preview */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+              Preview
+            </h3>
+            {previewUrl && (
+              <button
+                onClick={handleDownload}
+                disabled={downloading}
+                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors font-medium"
+              >
+                {downloading ? 'Downloading...' : '⬇️ Download'}
+              </button>
+            )}
+          </div>
+
+          {previewUrl ? (
+            <div className="relative">
+              <img
+                key={imageKey}
+                src={previewUrl}
+                alt="Quote preview"
+                className="w-full rounded-lg shadow-lg"
+                style={{
+                  aspectRatio: `${REDDIT_SIZES[size].width} / ${REDDIT_SIZES[size].height}`,
+                  objectFit: 'contain',
+                  backgroundColor: '#1a1a1a',
+                }}
+              />
+              <div className="absolute bottom-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                {REDDIT_SIZES[size].width} × {REDDIT_SIZES[size].height}
+              </div>
+            </div>
+          ) : (
+            <div
+              className="flex items-center justify-center bg-gray-100 dark:bg-gray-700 rounded-lg"
+              style={{ aspectRatio: '1200 / 630' }}
+            >
+              <p className="text-gray-500 dark:text-gray-400 text-center">
+                Paste a quote URL and click<br />&quot;Generate Preview&quot; to see the image
+              </p>
+            </div>
+          )}
+
+          {/* Quote Info */}
+          {quoteData && (
+            <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+              <p className="text-sm text-gray-700 dark:text-gray-300 italic mb-2">
+                &ldquo;{quoteData.content?.slice(0, 150)}{quoteData.content?.length > 150 ? '...' : ''}&rdquo;
+              </p>
+              <p className="text-sm font-medium text-gray-900 dark:text-white">
+                — {quoteData.author || 'Unknown'}{quoteData.book_title ? `, ${quoteData.book_title}` : ''}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -73,7 +372,7 @@ function TwitterTab({ showSuccess, showError }) {
         showError(data.error || 'Failed to fetch data')
       }
     } catch (error) {
-      console.error('Error fetching twitter posting data:', error)
+      devError('Error fetching twitter posting data:', error)
       showError('Failed to fetch data')
     } finally {
       setLoadingPosts(false)
@@ -117,7 +416,7 @@ function TwitterTab({ showSuccess, showError }) {
         showError(data.error || 'Failed to fetch stats')
       }
     } catch (error) {
-      console.error('Error fetching stats:', error)
+      devError('Error fetching stats:', error)
       showError('Failed to fetch stats')
     } finally {
       setRefreshingStats(false)
@@ -141,7 +440,7 @@ function TwitterTab({ showSuccess, showError }) {
         showError(data.error || 'Failed to save config')
       }
     } catch (error) {
-      console.error('Error saving config:', error)
+      devError('Error saving config:', error)
       showError('Failed to save config')
     } finally {
       setSaving(false)
@@ -166,7 +465,7 @@ function TwitterTab({ showSuccess, showError }) {
         showError(data.message || 'No quotes available')
       }
     } catch (error) {
-      console.error('Error previewing quote:', error)
+      devError('Error previewing quote:', error)
       showError('Failed to preview quote')
     } finally {
       setPreviewing(false)
@@ -201,7 +500,7 @@ function TwitterTab({ showSuccess, showError }) {
         showError(data.message || 'Failed to post tweet')
       }
     } catch (error) {
-      console.error('Error posting tweet:', error)
+      devError('Error posting tweet:', error)
       showError('Failed to post tweet')
     } finally {
       setPosting(false)
@@ -668,7 +967,7 @@ function PinterestTab({ showSuccess, showError }) {
         showError(data.error || 'Failed to fetch data')
       }
     } catch (error) {
-      console.error('Error fetching pinterest posting data:', error)
+      devError('Error fetching pinterest posting data:', error)
       showError('Failed to fetch data')
     } finally {
       setLoadingPosts(false)
@@ -717,7 +1016,7 @@ function PinterestTab({ showSuccess, showError }) {
         showError(data.error || 'Failed to disconnect')
       }
     } catch (error) {
-      console.error('Error disconnecting Pinterest:', error)
+      devError('Error disconnecting Pinterest:', error)
       showError('Failed to disconnect')
     } finally {
       setDisconnecting(false)
@@ -741,7 +1040,7 @@ function PinterestTab({ showSuccess, showError }) {
         showError(data.message || 'Failed to fetch boards')
       }
     } catch (error) {
-      console.error('Error fetching boards:', error)
+      devError('Error fetching boards:', error)
       showError('Failed to fetch boards')
     } finally {
       setFetchingBoards(false)
@@ -765,7 +1064,7 @@ function PinterestTab({ showSuccess, showError }) {
         showError(data.error || 'Failed to save config')
       }
     } catch (error) {
-      console.error('Error saving config:', error)
+      devError('Error saving config:', error)
       showError('Failed to save config')
     } finally {
       setSaving(false)
@@ -797,7 +1096,7 @@ function PinterestTab({ showSuccess, showError }) {
         showError(data.message || 'No quotes available')
       }
     } catch (error) {
-      console.error('Error previewing quote:', error)
+      devError('Error previewing quote:', error)
       showError('Failed to preview quote')
     } finally {
       setPreviewing(false)
@@ -834,7 +1133,7 @@ function PinterestTab({ showSuccess, showError }) {
         showError(data.message || 'Failed to post pin')
       }
     } catch (error) {
-      console.error('Error posting pin:', error)
+      devError('Error posting pin:', error)
       showError('Failed to post pin')
     } finally {
       setPosting(false)
@@ -1385,7 +1684,8 @@ export default function SocialPostingPage() {
   const { showSuccess, showError } = useToast()
 
   // Initialize tab from URL param - avoids setState in effect
-  const initialTab = searchParams.get('tab') === 'pinterest' ? 'pinterest' : 'twitter'
+  const tabParam = searchParams.get('tab')
+  const initialTab = ['twitter', 'pinterest', 'reddit'].includes(tabParam) ? tabParam : 'twitter'
   const [activeTab, setActiveTab] = useState(initialTab)
 
   // Compute loading state from user - avoids setState in effect
@@ -1482,13 +1782,28 @@ export default function SocialPostingPage() {
               <PinterestIcon className="w-5 h-5" />
               Pinterest
             </button>
+            <button
+              onClick={() => handleTabChange('reddit')}
+              className={`flex items-center gap-2 px-6 py-3 font-medium transition-colors ${
+                activeTab === 'reddit'
+                  ? 'border-b-2 border-orange-500 text-orange-600 dark:text-orange-400'
+                  : 'text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
+              }`}
+            >
+              <RedditIcon className="w-5 h-5" />
+              Reddit
+            </button>
           </div>
 
           {/* Tab Content */}
-          {activeTab === 'twitter' ? (
+          {activeTab === 'twitter' && (
             <TwitterTab showSuccess={showSuccess} showError={showError} />
-          ) : (
+          )}
+          {activeTab === 'pinterest' && (
             <PinterestTab showSuccess={showSuccess} showError={showError} />
+          )}
+          {activeTab === 'reddit' && (
+            <RedditTab showSuccess={showSuccess} showError={showError} />
           )}
         </div>
       </div>

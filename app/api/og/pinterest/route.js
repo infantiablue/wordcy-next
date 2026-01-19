@@ -1,8 +1,9 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { getBookCoverUrl } from '@/lib/utils'
+import { getBookCoverUrl, isValidUUID } from '@/lib/utils'
 import { fetchQuoteForOG } from '@/lib/queries/quotes'
+import { loadGoogleFontForSatori } from '@/lib/utils/og-fonts'
 import {
   COLORS,
   COVER_SIZES,
@@ -10,54 +11,12 @@ import {
   DIMENSIONS,
   DEFAULT_BRANDING,
   VALID_FONTS,
-  IMAGE_FONTS,
-  getGoogleFontUrlName,
   getFontSize,
   truncateContent,
 } from '@/lib/constants/share-image'
 
-// UUID regex for validation
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
 // Valid Pinterest shapes - maps to existing format dimensions
 const VALID_SHAPES = ['square', 'landscape', 'portrait']
-
-// In-memory font cache to avoid repeated Google Fonts API calls
-const fontCache = new Map()
-
-/**
- * Load Google Font for Satori with caching
- * Fetches font data as ArrayBuffer for server-side rendering
- * @param {string} fontName - Google Font name (e.g., 'Crimson Text')
- * @returns {Promise<ArrayBuffer>} Font data
- */
-async function loadGoogleFontForSatori(fontName) {
-  // Return cached font if available
-  if (fontCache.has(fontName)) {
-    return fontCache.get(fontName)
-  }
-
-  const urlFontName = getGoogleFontUrlName(fontName)
-  // Request regular 400 weight italic for quotes
-  const url = `https://fonts.googleapis.com/css2?family=${urlFontName}:ital,wght@0,400;0,600;1,400&display=swap`
-
-  const css = await (await fetch(url)).text()
-  // Extract TTF/OTF font URL from CSS
-  const resource = css.match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/)
-
-  if (resource) {
-    const fontUrl = resource[1]
-    const response = await fetch(fontUrl)
-    if (response.ok) {
-      const fontData = await response.arrayBuffer()
-      // Cache the font data for future requests
-      fontCache.set(fontName, fontData)
-      return fontData
-    }
-  }
-
-  throw new Error(`Failed to load font: ${fontName}`)
-}
 
 /**
  * Get the format key for Pinterest based on shape
@@ -401,7 +360,7 @@ export async function GET(request) {
     const fontParam = searchParams.get('font') // 'serif' or 'sans-serif'
 
     // Validate UUID format
-    if (!id || !UUID_REGEX.test(id)) {
+    if (!id || !isValidUUID(id)) {
       return new Response('Invalid quote ID', { status: 400 })
     }
 

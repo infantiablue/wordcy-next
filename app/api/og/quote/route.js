@@ -1,21 +1,17 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { getBookCoverUrl } from '@/lib/utils'
+import { getBookCoverUrl, isValidUUID } from '@/lib/utils'
 import { fetchQuoteForOG } from '@/lib/queries/quotes'
 import {
   COLORS,
   COVER_SIZES,
   FONT_SIZES,
   DIMENSIONS,
-  CONTENT_LIMITS,
   DEFAULT_BRANDING,
   getFontSize,
   truncateContent,
 } from '@/lib/constants/share-image'
-
-// UUID regex for validation
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
  * Book cover fallback placeholder for OG images
@@ -324,7 +320,7 @@ export async function GET(request) {
     const id = searchParams.get('id')
 
     // Validate UUID format
-    if (!id || !UUID_REGEX.test(id)) {
+    if (!id || !isValidUUID(id)) {
       return new Response('Invalid quote ID', { status: 400 })
     }
 

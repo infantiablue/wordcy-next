@@ -75,7 +75,9 @@
       "mcp__playwright__browser_press_key",
       "mcp__playwright__browser_resize",
       "mcp__playwright__browser_evaluate",
-      "mcp__playwright__browser_close"
+      "mcp__playwright__browser_close",
+      "Bash(open \"http://localhost:3000/admin/twitter-posting?tab=reddit\")",
+      "mcp__playwright__browser_network_requests"
     ],
     "deny": []
   },
