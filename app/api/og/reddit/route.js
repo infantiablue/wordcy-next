@@ -1,8 +1,9 @@
 import { ImageResponse } from 'next/og'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createClient } from '@/lib/supabase/server'
 import { isValidUUID } from '@/lib/utils'
 import { loadGoogleFontForSatori } from '@/lib/utils/og-fonts'
-import { REDDIT_SIZES, getRedditDimensions, isValidRedditSize } from '@/lib/constants/reddit-image'
+import { getRedditDimensions, isValidRedditSize } from '@/lib/constants/reddit-image'
+import { fetchUnsplashImage } from '@/lib/unsplash'
 
 /**
  * Get font size based on content length and image size
@@ -142,16 +143,18 @@ function RedditQuoteLayout({ content, author, backgroundUrl, size }) {
 }
 
 /**
- * Fetch quote by ID
+ * Fetch quote by ID (only public quotes)
+ * Uses regular client with RLS + is_public filter for security
  */
-async function fetchQuoteById(serviceClient, id) {
-  const { data, error } = await serviceClient
+async function fetchQuoteById(supabase, id) {
+  const { data, error } = await supabase
     .from('quotes')
-    .select('id, content, books(title, author)')
+    .select('id, content, is_public, books(title, author)')
     .eq('id', id)
+    .eq('is_public', true) // Security: Only return public quotes
     .single()
 
-  if (error) {
+  if (error || !data) {
     console.error('Quote fetch error:', error)
     return null
   }
@@ -165,10 +168,11 @@ async function fetchQuoteById(serviceClient, id) {
 }
 
 /**
- * Fetch random quote
+ * Fetch random public quote
+ * Uses RPC function that already filters for public quotes
  */
-async function fetchRandomQuote(serviceClient) {
-  const { data, error } = await serviceClient
+async function fetchRandomQuote(supabase) {
+  const { data, error } = await supabase
     .rpc('get_random_zen_quote', {
       p_source: 'explore',
       p_user_id: null,
@@ -213,12 +217,13 @@ export async function GET(request) {
       return new Response('Invalid quote ID', { status: 400 })
     }
 
-    const serviceClient = createServiceClient()
+    // Use regular client (respects RLS) instead of service client for security
+    const supabase = await createClient()
 
     // Fetch quote (by ID or random) and Unsplash image in parallel
     const [quote, unsplashResult, fontData] = await Promise.all([
-      id ? fetchQuoteById(serviceClient, id) : fetchRandomQuote(serviceClient),
-      fetchUnsplashImage(),
+      id ? fetchQuoteById(supabase, id) : fetchRandomQuote(supabase),
+      fetchUnsplashImage(), // Uses shared utility from lib/unsplash.js
       loadGoogleFontForSatori('Merriweather').catch(() => null),
     ])
 
@@ -259,34 +264,3 @@ export async function GET(request) {
   }
 }
 
-/**
- * Fetch a random landscape nature image from Unsplash
- */
-async function fetchUnsplashImage() {
-  const accessKey = process.env.UNSPLASH_ACCESS_KEY
-  if (!accessKey) {
-    console.error('UNSPLASH_ACCESS_KEY not configured')
-    return null
-  }
-
-  try {
-    const response = await fetch(
-      `https://api.unsplash.com/photos/random?client_id=${accessKey}&query=nature&orientation=landscape`,
-      { next: { revalidate: 0 } }
-    )
-
-    if (!response.ok) {
-      console.error('Unsplash API error:', response.status)
-      return null
-    }
-
-    const photo = await response.json()
-    return {
-      url: photo.urls?.regular || photo.urls?.full,
-      photographer: photo.user?.name || 'Unknown',
-    }
-  } catch (error) {
-    console.error('Unsplash fetch error:', error)
-    return null
-  }
-}

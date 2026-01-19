@@ -11,35 +11,9 @@ import { formatTimeAgo } from '@/lib/twitter-utils'
 import { IMAGE_FONTS } from '@/lib/constants/share-image'
 import { REDDIT_SIZES } from '@/lib/constants/reddit-image'
 import { FontSelect } from '@/components/font-select'
-
-// Pinterest icon component
-function PinterestIcon({ className }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 0a12 12 0 0 0-4.373 23.178c-.07-.633-.133-1.605.028-2.296.146-.626.943-3.998.943-3.998s-.24-.481-.24-1.192c0-1.117.647-1.951 1.453-1.951.685 0 1.016.515 1.016 1.131 0 .69-.439 1.72-.666 2.677-.189.802.402 1.456 1.193 1.456 1.432 0 2.532-1.51 2.532-3.689 0-1.929-1.386-3.276-3.367-3.276-2.293 0-3.64 1.72-3.64 3.497 0 .693.266 1.435.599 1.838.066.08.076.149.056.23-.061.254-.197.802-.224.915-.035.147-.116.178-.267.107-.997-.464-1.62-1.923-1.62-3.093 0-2.518 1.83-4.831 5.278-4.831 2.77 0 4.924 1.974 4.924 4.612 0 2.753-1.736 4.97-4.147 4.97-.81 0-1.572-.421-1.834-.919l-.498 1.902c-.181.696-.669 1.568-.994 2.1A12 12 0 1 0 12 0z"/>
-    </svg>
-  )
-}
-
-// X/Twitter icon component
-function XIcon({ className }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-    </svg>
-  )
-}
-
-// Reddit icon component
-function RedditIcon({ className }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.687-.562-1.249-1.25-1.249zm-5.466 3.99a.327.327 0 0 0-.231.094.33.33 0 0 0 0 .463c.842.842 2.484.913 2.961.913.477 0 2.105-.056 2.961-.913a.361.361 0 0 0 .029-.463.33.33 0 0 0-.464 0c-.547.533-1.684.73-2.512.73-.828 0-1.979-.196-2.512-.73a.326.326 0 0 0-.232-.095z"/>
-    </svg>
-  )
-}
-
-// REDDIT_SIZES imported from @/lib/constants/reddit-image
+import { XIcon } from '@/components/icons/x-icon'
+import { PinterestIcon } from '@/components/icons/pinterest-icon'
+import { RedditIcon } from '@/components/icons/reddit-icon'
 
 // Reddit Tab Component - Image Generator for r/QuotesPorn
 function RedditTab({ showSuccess, showError }) {
