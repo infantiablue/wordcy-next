@@ -10,6 +10,7 @@ import { generateAuthorSchema, generateAuthorFAQs } from '@/lib/seo/schemas'
 import { getAuthorBreadcrumbs } from '@/lib/seo/breadcrumbs'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { FAQSection } from '@/components/seo/faq-section'
+import { AuthorPageQuotes } from '@/components/author-page-quotes'
 import { getBookCoverUrl } from '@/lib/utils'
 
 // ISR: Revalidate every 24 hours
@@ -148,27 +149,7 @@ export default async function AuthorDetailPage({ params }) {
               <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
                 Popular Quotes
               </h2>
-              <div className="space-y-4">
-                {author.quotes.map((quote) => (
-                  <Link
-                    key={quote.id}
-                    href={`/q/${quote.id}`}
-                    className="block bg-white dark:bg-gray-800 rounded-lg p-4 hover:shadow-md transition-shadow"
-                  >
-                    <blockquote className="text-gray-700 dark:text-gray-300 italic line-clamp-3 leading-relaxed">
-                      &ldquo;{quote.content}&rdquo;
-                    </blockquote>
-                    <div className="flex items-center justify-between mt-3 text-sm">
-                      <span className="text-gray-500 dark:text-gray-400">
-                        {quote.like_count > 0 && `${quote.like_count} likes`}
-                      </span>
-                      <span className="text-amber-700 dark:text-amber-300">
-                        Read more →
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+              <AuthorPageQuotes quotes={author.quotes} authorName={author.name} />
 
               {author.totalQuotes > 20 && (
                 <div className="mt-6 text-center">

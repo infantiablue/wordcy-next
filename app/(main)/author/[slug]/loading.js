@@ -35,9 +35,9 @@ export default function AuthorLoading() {
           {/* Quotes section skeleton */}
           <div className="mb-8">
             <div className="h-6 w-36 bg-gray-200 dark:bg-gray-700 rounded mb-4 animate-pulse" />
-            <div className="space-y-4">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <QuoteSkeleton key={i} />
+            <div className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <QuoteSkeleton key={i} variant="masonry" />
               ))}
             </div>
           </div>
