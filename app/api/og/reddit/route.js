@@ -4,9 +4,16 @@ import { isValidUUID } from '@/lib/utils'
 import { loadGoogleFontForSatori } from '@/lib/utils/og-fonts'
 import { getRedditDimensions, isValidRedditSize } from '@/lib/constants/reddit-image'
 import { fetchUnsplashImage } from '@/lib/unsplash'
+import { getQuoteById, truncateQuoteContent } from '@/lib/queries/quotes'
 
 /**
  * Get font size based on content length and image size
+ *
+ * NOTE: Reddit images use custom font sizes optimized for full-bleed Unsplash backgrounds.
+ * These differ from FONT_SIZES in lib/constants/share-image.js because:
+ * - Reddit layout is text-only on photo (no book cover)
+ * - Larger canvas sizes (up to 2400x1350 for 2x)
+ * - Text needs more contrast against varied photo backgrounds
  */
 function getQuoteFontSize(content, size) {
   const length = content.length
@@ -35,14 +42,6 @@ function getQuoteFontSize(content, size) {
   if (length > 200) return 44
   if (length > 100) return 56
   return 72
-}
-
-/**
- * Truncate content if too long
- */
-function truncateContent(content, maxLength = 300) {
-  if (content.length <= maxLength) return content
-  return content.substring(0, maxLength - 3) + '...'
 }
 
 /**
@@ -143,31 +142,6 @@ function RedditQuoteLayout({ content, author, backgroundUrl, size }) {
 }
 
 /**
- * Fetch quote by ID (only public quotes)
- * Uses regular client with RLS + is_public filter for security
- */
-async function fetchQuoteById(supabase, id) {
-  const { data, error } = await supabase
-    .from('quotes')
-    .select('id, content, is_public, books(title, author)')
-    .eq('id', id)
-    .eq('is_public', true) // Security: Only return public quotes
-    .single()
-
-  if (error || !data) {
-    console.error('Quote fetch error:', error)
-    return null
-  }
-
-  return {
-    id: data.id,
-    content: data.content,
-    author: data.books?.author || 'Unknown',
-    book_title: data.books?.title || 'Unknown',
-  }
-}
-
-/**
  * Fetch random public quote
  * Uses RPC function that already filters for public quotes
  */
@@ -222,7 +196,7 @@ export async function GET(request) {
 
     // Fetch quote (by ID or random) and Unsplash image in parallel
     const [quote, unsplashResult, fontData] = await Promise.all([
-      id ? fetchQuoteById(supabase, id) : fetchRandomQuote(supabase),
+      id ? getQuoteById(supabase, id, true) : fetchRandomQuote(supabase), // requirePublic=true for security
       fetchUnsplashImage(), // Uses shared utility from lib/unsplash.js
       loadGoogleFontForSatori('Merriweather').catch(() => null),
     ])
@@ -235,7 +209,7 @@ export async function GET(request) {
       return new Response('Failed to fetch background image', { status: 500 })
     }
 
-    const displayContent = truncateContent(quote.content)
+    const displayContent = truncateQuoteContent(quote.content)
 
     const fonts = fontData
       ? [{ name: 'Merriweather', data: fontData, style: 'italic', weight: 400 }]

@@ -1,8 +1,9 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@/lib/supabase/server'
-import { createServiceClient } from '@/lib/supabase/service'
 import { getBookCoverUrl, isValidUUID } from '@/lib/utils'
 import { fetchQuoteForOG } from '@/lib/queries/quotes'
+import { getShareTemplate } from '@/lib/queries/config'
+import { OGCoverFallback } from '@/lib/utils/og-components'
 import {
   COLORS,
   COVER_SIZES,
@@ -12,29 +13,6 @@ import {
   getFontSize,
   truncateContent,
 } from '@/lib/constants/share-image'
-
-/**
- * Book cover fallback placeholder for OG images
- * Note: Satori doesn't support emoji, using gradient-only fallback
- */
-function OGCoverFallback({ width, height, borderRadius = 8, fontSize = 56 }) {
-  return (
-    <div
-      style={{
-        width,
-        height,
-        borderRadius,
-        background: COLORS.coverFallback,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize,
-      }}
-    >
-      📖
-    </div>
-  )
-}
 
 /**
  * Editorial Magazine Template - OG Image
@@ -289,23 +267,6 @@ function getOGLayout(template, props) {
     case 'editorial':
     default:
       return <EditorialOGLayout {...props} />
-  }
-}
-
-/**
- * Fetch share template from app_config
- */
-async function getShareTemplate() {
-  try {
-    const service = createServiceClient()
-    const { data } = await service
-      .from('app_config')
-      .select('share_template')
-      .limit(1)
-      .single()
-    return data?.share_template || 'editorial'
-  } catch {
-    return 'editorial'
   }
 }
 

@@ -1,9 +1,10 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@/lib/supabase/server'
-import { createServiceClient } from '@/lib/supabase/service'
 import { getBookCoverUrl, isValidUUID } from '@/lib/utils'
 import { fetchQuoteForOG } from '@/lib/queries/quotes'
 import { loadGoogleFontForSatori } from '@/lib/utils/og-fonts'
+import { getShareTemplate } from '@/lib/queries/config'
+import { OGCoverFallback } from '@/lib/utils/og-components'
 import {
   COLORS,
   COVER_SIZES,
@@ -31,30 +32,6 @@ function getFormatFromShape(shape) {
     case 'portrait':
     default: return 'story'              // 1080x1920 - Instagram/TikTok Stories
   }
-}
-
-/**
- * Book cover fallback placeholder for Pinterest images
- * Note: Satori doesn't support emoji, using gradient-only fallback
- */
-function PinterestCoverFallback({ width, height, borderRadius = 12, fontSize = 72 }) {
-  return (
-    <div
-      style={{
-        width,
-        height,
-        borderRadius,
-        background: COLORS.coverFallback,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize,
-        boxShadow: '0 12px 40px rgba(0,0,0,0.2)',
-      }}
-    >
-      📖
-    </div>
-  )
 }
 
 /**
@@ -96,7 +73,7 @@ function EditorialPinterestLayout({ quote, displayContent, coverUrl, shape = 'po
             }}
           />
         ) : (
-          <PinterestCoverFallback width={cover.width} height={cover.height} />
+          <OGCoverFallback width={cover.width} height={cover.height} withShadow />
         )}
       </div>
 
@@ -201,7 +178,7 @@ function GradientPinterestLayout({ quote, displayContent, coverUrl, shape = 'por
               }}
             />
           ) : (
-            <PinterestCoverFallback width={cover.width} height={cover.height} borderRadius={10} fontSize={56} />
+            <OGCoverFallback width={cover.width} height={cover.height} borderRadius={10} fontSize={56} withShadow />
           )}
         </div>
 
@@ -268,7 +245,7 @@ function BookHeroPinterestLayout({ quote, displayContent, coverUrl, shape = 'por
             }}
           />
         ) : (
-          <PinterestCoverFallback width={cover.width} height={cover.height} borderRadius={14} fontSize={80} />
+          <OGCoverFallback width={cover.width} height={cover.height} borderRadius={14} fontSize={80} withShadow />
         )}
       </div>
 
@@ -326,23 +303,6 @@ function getPinterestLayout(template, props) {
     case 'editorial':
     default:
       return <EditorialPinterestLayout {...props} />
-  }
-}
-
-/**
- * Fetch share template from app_config
- */
-async function getShareTemplate() {
-  try {
-    const service = createServiceClient()
-    const { data } = await service
-      .from('app_config')
-      .select('share_template')
-      .limit(1)
-      .single()
-    return data?.share_template || 'editorial'
-  } catch {
-    return 'editorial'
   }
 }
 

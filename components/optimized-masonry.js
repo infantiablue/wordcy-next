@@ -42,38 +42,22 @@ const OptimizedBookCover = ({
         />
       )}
 
-      {isSupabaseImage(src) ? (
-        <Image
-          src={src}
-          alt={alt}
-          width={imgFetchWidth}
-          height={imgFetchHeight}
-          className={`shadow-lg rounded object-cover transition-opacity duration-300 ${
-            imageLoaded ? 'opacity-100' : 'opacity-0'
-          }`}
-          style={{ width, height }}
-          onLoad={() => setImageLoaded(true)}
-          onError={() => setImageError(true)}
-          sizes={`${width}px`}
-          priority={false}
-        />
-      ) : (
-        <Image
-          src={src}
-          alt={alt}
-          width={imgFetchWidth}
-          height={imgFetchHeight}
-          className={`shadow-lg rounded object-cover transition-opacity duration-300 ${
-            imageLoaded ? 'opacity-100' : 'opacity-0'
-          }`}
-          style={{ width, height }}
-          onLoad={() => setImageLoaded(true)}
-          onError={() => setImageError(true)}
-          sizes={`${width}px`}
-          priority={false}
-          unoptimized={src?.includes('books.google') || src?.includes('googleusercontent')}
-        />
-      )}
+      <Image
+        src={src}
+        alt={alt}
+        width={imgFetchWidth}
+        height={imgFetchHeight}
+        className={`shadow-lg rounded object-cover transition-opacity duration-300 ${
+          imageLoaded ? 'opacity-100' : 'opacity-0'
+        }`}
+        style={{ width, height }}
+        onLoad={() => setImageLoaded(true)}
+        onError={() => setImageError(true)}
+        sizes={`${width}px`}
+        priority={false}
+        // Supabase images can be optimized, but Google Books images need unoptimized flag
+        unoptimized={!isSupabaseImage(src) && (src?.includes('books.google') || src?.includes('googleusercontent'))}
+      />
     </div>
   )
 }
