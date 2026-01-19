@@ -138,6 +138,38 @@ describe('GoodreadsScraper', () => {
     })
   })
 
+  describe('extractWorkIdFromHtml', () => {
+    it('should extract work ID from Apollo state key format', () => {
+      const html = '<script>window.__APOLLO_STATE__ = {"Work:95096793": {"id": "95096793"}}</script>'
+      expect(scraper.extractWorkIdFromHtml(html)).toBe('95096793')
+    })
+
+    it('should extract work ID from legacyId with __typename', () => {
+      const html = '<script>{"legacyId":12345678,"__typename":"Work","title":"Test"}</script>'
+      expect(scraper.extractWorkIdFromHtml(html)).toBe('12345678')
+    })
+
+    it('should extract work ID from work/quotes URL in page data', () => {
+      const html = '<script>{"quotesUrl":"/work/quotes/87654321-book-title"}</script>'
+      expect(scraper.extractWorkIdFromHtml(html)).toBe('87654321')
+    })
+
+    it('should extract work ID from work/editions URL', () => {
+      const html = '<a href="/work/editions/11223344-book-title">See all editions</a>'
+      expect(scraper.extractWorkIdFromHtml(html)).toBe('11223344')
+    })
+
+    it('should extract work ID from explicit workId field', () => {
+      const html = '<script>{"workId":"99887766"}</script>'
+      expect(scraper.extractWorkIdFromHtml(html)).toBe('99887766')
+    })
+
+    it('should return null when no work ID found', () => {
+      const html = '<html><body>No work data here</body></html>'
+      expect(scraper.extractWorkIdFromHtml(html)).toBeNull()
+    })
+  })
+
   describe('cleanQuoteText', () => {
     it('should remove HTML tags and spans', () => {
       const input = 'This is a <span>test</span> quote with <strong>HTML</strong>'
@@ -230,36 +262,6 @@ describe('GoodreadsScraper', () => {
     })
   })
 
-  describe('generateDemoQuotes', () => {
-    it('should generate correct number of quotes', () => {
-      const result = scraper.generateDemoQuotes('123', 5, false, false)
-      expect(result).toHaveLength(5)
-    })
-
-    it('should include page numbers when requested', () => {
-      const result = scraper.generateDemoQuotes('123', 3, true, false)
-      result.forEach(quote => {
-        expect(quote.page_number).toBeGreaterThan(0)
-        expect(quote.page_number).toBeLessThanOrEqual(300)
-      })
-    })
-
-    it('should include additional metadata for work/quotes URLs', () => {
-      const result = scraper.generateDemoQuotes('123', 3, false, true)
-      result.forEach(quote => {
-        expect(quote).toHaveProperty('likes')
-        expect(quote).toHaveProperty('tagged')
-        expect(quote.likes).toBeGreaterThanOrEqual(10)
-        expect(quote.tagged).toBeGreaterThanOrEqual(1)
-      })
-    })
-
-    it('should not exceed available sample quotes', () => {
-      const result = scraper.generateDemoQuotes('123', 100, false, false)
-      expect(result.length).toBeLessThanOrEqual(20) // Max sample quotes available
-    })
-  })
-
   describe('getQuotesUrl', () => {
     it('should generate correct quotes URL', () => {
       const result = scraper.getQuotesUrl('123456')
@@ -316,15 +318,17 @@ describe('GoodreadsScraper', () => {
       expect(result.metadata).toHaveProperty('scrapedAt')
     })
 
-    it('should return demo quotes when scraping fails', async () => {
+    it('should return error when scraping fails', async () => {
       global.fetch.mockRejectedValueOnce(new Error('Network error'))
 
       const result = await scraper.scrapeQuotes('https://www.goodreads.com/work/quotes/123456')
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBe(false)
       expect(result.bookId).toBe('123456')
-      expect(result.quotes.length).toBeGreaterThan(0)
-      expect(result.metadata.note).toContain('Fallback demo data')
+      expect(result.quotes).toHaveLength(0)
+      expect(result.error).toContain('Network error')
+      expect(result.metadata).toHaveProperty('totalParsed')
+      expect(result.metadata).toHaveProperty('pagesScraped')
     })
 
     it('should handle invalid URL', async () => {
@@ -354,8 +358,11 @@ describe('GoodreadsScraper', () => {
 
       const result = await scraper.scrapeQuotes('https://www.goodreads.com/work/quotes/123456')
 
-      expect(result.success).toBe(true) // Should fallback to demo data
-      expect(result.metadata.note).toContain('Fallback demo data')
+      expect(result.success).toBe(false)
+      expect(result.quotes).toHaveLength(0)
+      expect(result.error).toContain('HTTP 404')
+      expect(result.metadata).toHaveProperty('totalParsed')
+      expect(result.metadata).toHaveProperty('minLikesFilter')
     })
   })
 

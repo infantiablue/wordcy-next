@@ -73,7 +73,7 @@ export async function POST(request) {
       })
 
       if (!scrapingResult.success) {
-        throw new Error('Failed to scrape quotes from Goodreads')
+        throw new Error(scrapingResult.error || 'Failed to scrape quotes from Goodreads')
       }
 
       const quotes = scrapingResult.quotes
