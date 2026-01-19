@@ -47,7 +47,7 @@ export function ZenModePreview({ quotes }) {
   if (!quotes || quotes.length === 0) {
     return (
       <div className={`absolute inset-0 bg-gradient-to-br ${gradients[0]} flex items-center justify-center`}>
-        <p className="text-white/60 text-lg">Loading quotes...</p>
+        <p className="text-white/60 text-lg">Discover quotes in Zen Mode</p>
       </div>
     )
   }

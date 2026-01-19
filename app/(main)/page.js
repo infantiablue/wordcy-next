@@ -25,41 +25,58 @@ export const dynamic = 'force-dynamic'
 // Cache the raw quotes data for 1 hour (3600 seconds)
 const getCachedQuotesData = unstable_cache(
   async () => {
-    const supabase = createServiceClient()
+    try {
+      const supabase = createServiceClient()
 
-    const { data: quotes } = await supabase
-      .from('quotes')
-      .select(`
-        id,
-        content,
-        page_number,
-        created_at,
-        user_id,
-        book_id,
-        books!inner (
+      const { data: quotes, error: quotesError } = await supabase
+        .from('quotes')
+        .select(`
           id,
-          title,
-          author,
-          cover_url,
-          thumbnail_url
-        )
-      `)
-      .eq('is_public', true)
-      .order('created_at', { ascending: false })
-      .limit(500)
+          content,
+          page_number,
+          created_at,
+          user_id,
+          book_id,
+          books!inner (
+            id,
+            title,
+            author,
+            cover_url,
+            thumbnail_url
+          )
+        `)
+        .eq('is_public', true)
+        .order('created_at', { ascending: false })
+        .limit(500)
 
-    if (!quotes || quotes.length === 0) return { quotes: [], profiles: [] }
+      if (quotesError) {
+        console.error('[Landing Page] Quotes query error:', quotesError.message)
+        return { quotes: [], profiles: [] }
+      }
 
-    const userIds = [...new Set(quotes.map(q => q.user_id))]
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('id, username, avatar_url')
-      .in('id', userIds)
+      if (!quotes || quotes.length === 0) {
+        console.warn('[Landing Page] No public quotes found')
+        return { quotes: [], profiles: [] }
+      }
 
-    return { quotes, profiles: profiles || [] }
+      const userIds = [...new Set(quotes.map(q => q.user_id).filter(Boolean))]
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id, username, avatar_url')
+        .in('id', userIds)
+
+      if (profilesError) {
+        console.error('[Landing Page] Profiles query error:', profilesError.message)
+      }
+
+      return { quotes, profiles: profiles || [] }
+    } catch (error) {
+      console.error('[Landing Page] Failed to fetch quotes:', error.message)
+      return { quotes: [], profiles: [] }
+    }
   },
   ['landing-page-quotes'],
-  { revalidate: 3600 }
+  { revalidate: 3600, tags: ['landing-quotes'] }
 )
 
 async function getPublicQuotesForLanding(heroCount = 5, communityCount = 3) {
