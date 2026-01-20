@@ -244,23 +244,15 @@ export default function BookDetailPage() {
                 </p>
 
                 {/* Book metadata */}
-                <div className="flex flex-wrap gap-4 text-sm text-gray-500 dark:text-gray-400 justify-center sm:justify-start">
-                  {book.publication_year && (
-                    <span>Published: {book.publication_year}</span>
-                  )}
-                  {book.page_count && (
-                    <span>{book.page_count} pages</span>
-                  )}
-                  {book.publisher && (
-                    <span>{book.publisher}</span>
-                  )}
-                </div>
-
-                {/* ISBN if available */}
-                {(book.isbn || book.isbn_13) && (
-                  <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">
-                    ISBN: {book.isbn_13 || book.isbn}
-                  </p>
+                {(book.page_count || book.publisher) && (
+                  <div className="flex flex-wrap gap-4 text-sm text-gray-500 dark:text-gray-400 justify-center sm:justify-start">
+                    {book.page_count && (
+                      <span>{book.page_count} pages</span>
+                    )}
+                    {book.publisher && (
+                      <span>{book.publisher}</span>
+                    )}
+                  </div>
                 )}
 
                 {/* Add Quote Button */}

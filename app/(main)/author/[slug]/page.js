@@ -133,11 +133,6 @@ export default async function AuthorDetailPage({ params }) {
                       <p className="text-sm font-medium text-gray-900 dark:text-white line-clamp-2">
                         {book.title}
                       </p>
-                      {book.publication_year && (
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                          {book.publication_year}
-                        </p>
-                      )}
                     </Link>
                   )
                 })}
