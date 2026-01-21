@@ -123,7 +123,7 @@ export default async function ExplorePage() {
 	const initialQuotes = await getInitialQuotes(10);
 
 	return (
-		<div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+		<div className="min-h-screen">
 			<script
 				type="application/ld+json"
 				dangerouslySetInnerHTML={{ __html: JSON.stringify(getCollectionPageSchema()) }}

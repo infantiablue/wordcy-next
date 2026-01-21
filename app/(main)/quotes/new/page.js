@@ -3,12 +3,12 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
-import { GoogleBooksAPI, searchBooksAutocomplete } from '@/lib/google-books'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { DuplicateCheckModal } from '@/components/duplicate-check-modal'
 import { SimilarBookModal } from '@/components/similar-book-modal'
+import { BookSearchAutocomplete } from '@/components/book-search-autocomplete'
 import { devError } from '@/lib/utils'
 
 // Initial state for book data - used in multiple places
@@ -25,17 +25,43 @@ const INITIAL_BOOK_DATA = {
   publisher: ''
 }
 
-// Debounce delay for book search (in milliseconds)
-const SEARCH_DEBOUNCE_DELAY = 300
+// Default book cover component - moved outside for performance
+const DefaultBookCover = ({ title, author, width = 200, height = 300 }) => (
+  <div
+    className="flex flex-col justify-between p-4 bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 text-white rounded-lg shadow-lg relative overflow-hidden"
+    style={{ width, height, minWidth: width, minHeight: height }}
+  >
+    {/* Decorative pattern overlay */}
+    <div className="absolute inset-0 opacity-10">
+      <div className="absolute top-4 left-4 w-8 h-8 border-2 border-white rounded-full"></div>
+      <div className="absolute top-8 right-6 w-4 h-4 border border-white rotate-45"></div>
+      <div className="absolute bottom-12 left-6 w-6 h-6 border border-white"></div>
+      <div className="absolute bottom-6 right-4 w-3 h-3 bg-white rounded-full"></div>
+    </div>
+
+    {/* Content */}
+    <div className="relative z-10">
+      <div className="text-xs font-medium opacity-75 mb-2">BOOK</div>
+      <h3 className="text-sm font-bold leading-tight mb-1 line-clamp-4">
+        {title || 'Book Title'}
+      </h3>
+    </div>
+
+    <div className="relative z-10">
+      <div className="text-xs opacity-75 mb-1">by</div>
+      <div className="text-xs font-medium line-clamp-2">
+        {author || 'Author Name'}
+      </div>
+    </div>
+  </div>
+)
 
 export default function NewQuotePage() {
   const { user, supabase } = useAuth()
   const { showSuccess, showError } = useToast()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const searchContainerRef = useRef(null)
   const autoFillShownRef = useRef(false)
-  const abortControllerRef = useRef(null) // For canceling in-flight requests
   const [formData, setFormData] = useState({
     content: '',
     pageNumber: '',
@@ -43,16 +69,10 @@ export default function NewQuotePage() {
   })
   const [bookData, setBookData] = useState(INITIAL_BOOK_DATA)
   const [bookSearchQuery, setBookSearchQuery] = useState('')
-  const [bookSuggestions, setBookSuggestions] = useState([])
-  const [showSuggestions, setShowSuggestions] = useState(false)
-  const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [apiError, setApiError] = useState(false)
   const [manualEntry, setManualEntry] = useState(false)
   const [uploadedCover, setUploadedCover] = useState(null)
   const [uploadingCover, setUploadingCover] = useState(false)
-  const [lastSearchQuery, setLastSearchQuery] = useState('') // Track last search to prevent duplicate searches
-  const [searchError, setSearchError] = useState(null) // Track search error messages
   const [showDuplicateModal, setShowDuplicateModal] = useState(false)
   const [duplicateResults, setDuplicateResults] = useState(null)
   const [checkingDuplicates, setCheckingDuplicates] = useState(false)
@@ -120,7 +140,7 @@ export default function NewQuotePage() {
             .single()
 
           if (error) {
-            console.error('Error fetching book:', error)
+            devError('Error fetching book:', error)
             showError('Failed to load book information')
             return
           }
@@ -146,167 +166,24 @@ export default function NewQuotePage() {
             // Switch to search mode (not manual entry) to show the book as selected
             setManualEntry(false)
             setBookSearchQuery(`${book.title} by ${book.author}`)
-            setLastSearchQuery(`${book.title} by ${book.author}`)
 
             // Show success message only once
             showSuccess(`Book "${book.title}" selected automatically`)
             autoFillShownRef.current = true
           }
-        } catch (error) {
-          console.error('Error fetching book data:', error)
+        } catch (err) {
+          devError('Error fetching book data:', err)
           showError('Failed to load book information')
         }
       }
-      
+
       fetchBookData(bookId)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, user, supabase])
 
-  useEffect(() => {
-    // Trim the query for comparison to prevent whitespace-only changes from triggering searches
-    const trimmedQuery = bookSearchQuery.trim()
-    const trimmedLastQuery = lastSearchQuery.trim()
-
-    // Only search if the trimmed query has actually changed
-    if (trimmedQuery !== trimmedLastQuery) {
-      // Debounce search to avoid too many API calls
-      const timeoutId = setTimeout(() => {
-        // Validate query length (minimum 3 characters, maximum 100)
-        if (trimmedQuery.length >= 3 && trimmedQuery.length <= 100) {
-          searchBooks()
-        } else if (trimmedQuery.length > 0 && trimmedQuery.length < 3) {
-          setSearchError('Please enter at least 3 characters')
-          setBookSuggestions([])
-          setShowSuggestions(false)
-          setLoading(false)
-          setApiError(false)
-        } else if (trimmedQuery.length > 100) {
-          setSearchError('Search query is too long (max 100 characters)')
-          setBookSuggestions([])
-          setShowSuggestions(false)
-          setLoading(false)
-          setApiError(false)
-        } else {
-          setSearchError(null)
-          setBookSuggestions([])
-          setShowSuggestions(false)
-          setLoading(false)
-          setApiError(false)
-        }
-      }, SEARCH_DEBOUNCE_DELAY)
-
-      return () => clearTimeout(timeoutId)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookSearchQuery, lastSearchQuery])
-
-  // Handle click outside to close suggestions
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
-        setShowSuggestions(false)
-        setLastSearchQuery('') // Reset to allow re-searching
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [])
-
-  const searchBooks = async () => {
-    // Cancel any in-flight request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort()
-    }
-
-    // Create new AbortController for this request
-    abortControllerRef.current = new AbortController()
-
-    setLoading(true)
-    setApiError(false)
-    setSearchError(null)
-    setShowSuggestions(false) // Hide suggestions while loading
-
-    try {
-      // Use enhanced search that prioritizes user books, crawled books, then Google Books
-      const queryParams = new URLSearchParams({
-        q: bookSearchQuery.trim(), // Trim query before sending
-        maxResults: 5,
-        userId: user?.id
-      })
-
-      const response = await fetch(`/api/books/search-enhanced?${queryParams}`, {
-        signal: abortControllerRef.current.signal
-      })
-
-      if (!response.ok) {
-        if (response.status === 400) {
-          setSearchError('Invalid search query')
-        } else if (response.status >= 500) {
-          setSearchError('Server error. Please try again later.')
-        } else {
-          setSearchError('Search failed. Please try again.')
-        }
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-
-      const data = await response.json()
-      const suggestions = data.results || []
-
-      // Distinguish between no results and fallback
-      if (suggestions.length === 0) {
-        setSearchError('No books found. Try a different search or enter details manually.')
-        setBookSuggestions([])
-        setShowSuggestions(false)
-      } else if (suggestions.length > 0 && suggestions[0].book.source === 'fallback') {
-        setSearchError('No books found. Try a different search or enter details manually.')
-        setBookSuggestions([])
-        setShowSuggestions(false)
-        setApiError(true)
-      } else {
-        setBookSuggestions(suggestions)
-        setShowSuggestions(true)
-        setSearchError(null)
-      }
-
-      setLastSearchQuery(bookSearchQuery.trim()) // Store trimmed value for consistency
-    } catch (error) {
-      // Ignore abort errors (user typed more before request completed)
-      if (error.name === 'AbortError') {
-        return
-      }
-
-      devError('Error searching books:', error)
-      setApiError(true)
-
-      // Only try fallback if we haven't set a specific error message
-      if (!searchError) {
-        setSearchError('Search temporarily unavailable. Please try manual entry.')
-      }
-
-      // Fallback to original Google Books search
-      try {
-        const fallbackSuggestions = await searchBooksAutocomplete(bookSearchQuery.trim())
-        if (fallbackSuggestions && fallbackSuggestions.length > 0) {
-          setBookSuggestions(fallbackSuggestions)
-          setShowSuggestions(true)
-          setSearchError(null)
-          setApiError(false) // Clear API error flag when fallback succeeds
-        }
-      } catch (fallbackError) {
-        devError('Fallback search also failed:', fallbackError)
-        // Error message already set above
-      }
-      setLastSearchQuery(bookSearchQuery.trim()) // Store trimmed value for consistency
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const selectBook = (suggestion) => {
+  // Handle book selection from autocomplete
+  const handleBookSelect = (suggestion) => {
     const book = suggestion.book
     setBookData({
       title: book.title,
@@ -315,7 +192,6 @@ export default function NewQuotePage() {
       thumbnailUrl: book.thumbnailUrl || '',
       googleBooksId: book.googleBooksId || '',
       isbn: book.isbn || '',
-      // New metadata fields from search results
       isbn13: book.isbn13 || book.isbn || '',
       publicationYear: book.publicationYear || '',
       pageCount: book.pageCount || '',
@@ -324,17 +200,11 @@ export default function NewQuotePage() {
     // Set book ID if available (from user collection or explore)
     setSelectedBookId(book.id || null)
     setBookSearchQuery(suggestion.label)
-    setLastSearchQuery(suggestion.label) // Sync to prevent auto-search when book is selected
-    setShowSuggestions(false)
-    setApiError(false) // Clear any API errors since user selected a book
-    setSearchError(null) // Clear search error message
   }
 
   const handleManualBookEntry = () => {
     setBookData(INITIAL_BOOK_DATA)
     setBookSearchQuery('')
-    setLastSearchQuery('')
-    setShowSuggestions(false)
     setUploadedCover(null)
     setSelectedBookId(null)
   }
@@ -353,9 +223,7 @@ export default function NewQuotePage() {
       if (!bookId) {
         setBookData(INITIAL_BOOK_DATA)
         setBookSearchQuery('')
-        setLastSearchQuery('')
         setUploadedCover(null)
-        setShowSuggestions(false)
         setSelectedBookId(null)
       }
     }
@@ -402,7 +270,7 @@ export default function NewQuotePage() {
             .upload(filePath, file)
 
           if (uploadError) {
-            console.error('Error uploading cover:', uploadError)
+            devError('Error uploading cover:', uploadError)
             showError('Failed to upload book cover')
             return
           }
@@ -415,7 +283,7 @@ export default function NewQuotePage() {
           setBookData(prev => ({ ...prev, coverUrl: publicUrl, thumbnailUrl: publicUrl }))
         }
       } catch (error) {
-        console.error('Error uploading cover:', error)
+        devError('Error uploading cover:', error)
         showError('Failed to upload book cover')
       } finally {
         setUploadingCover(false)
@@ -455,36 +323,6 @@ export default function NewQuotePage() {
     
     return trimmed
   }
-
-  const DefaultBookCover = ({ title, author, width = 200, height = 300 }) => (
-    <div 
-      className="flex flex-col justify-between p-4 bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 text-white rounded-lg shadow-lg relative overflow-hidden"
-      style={{ width, height, minWidth: width, minHeight: height }}
-    >
-      {/* Decorative pattern overlay */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-4 left-4 w-8 h-8 border-2 border-white rounded-full"></div>
-        <div className="absolute top-8 right-6 w-4 h-4 border border-white rotate-45"></div>
-        <div className="absolute bottom-12 left-6 w-6 h-6 border border-white"></div>
-        <div className="absolute bottom-6 right-4 w-3 h-3 bg-white rounded-full"></div>
-      </div>
-      
-      {/* Content */}
-      <div className="relative z-10">
-        <div className="text-xs font-medium opacity-75 mb-2">BOOK</div>
-        <h3 className="text-sm font-bold leading-tight mb-1 line-clamp-4">
-          {title || 'Book Title'}
-        </h3>
-      </div>
-      
-      <div className="relative z-10">
-        <div className="text-xs opacity-75 mb-1">by</div>
-        <div className="text-xs font-medium line-clamp-2">
-          {author || 'Author Name'}
-        </div>
-      </div>
-    </div>
-  )
 
   // Core save logic - can accept an optional book ID to use instead of creating new
   const saveQuote = async (overrideBookId = null) => {
@@ -634,7 +472,7 @@ export default function NewQuotePage() {
       showSuccess('Quote saved to your collection!')
       router.push('/quotes')
     } catch (error) {
-      console.error('Error saving existing quote:', error)
+      devError('Error saving existing quote:', error)
       showError('Failed to save quote')
     } finally {
       setSaving(false)
@@ -689,7 +527,7 @@ export default function NewQuotePage() {
       // No duplicates found - proceed with save
       await saveQuote()
     } catch (error) {
-      console.error('Error checking duplicates:', error)
+      devError('Error checking duplicates:', error)
       // If duplicate check fails, proceed with save anyway
       await saveQuote()
     } finally {
@@ -699,7 +537,7 @@ export default function NewQuotePage() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
             Please sign in to create quotes
@@ -716,7 +554,7 @@ export default function NewQuotePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen">
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-2xl mx-auto">
           <div className="mb-8">
@@ -765,172 +603,13 @@ export default function NewQuotePage() {
               
               {/* Book Search Section - Hide when auto-filled from bookId */}
               {!manualEntry && !searchParams.get('bookId') && (
-                <div className="relative mb-4" ref={searchContainerRef}>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Search for Book
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="Type book title or author (min 3 characters)..."
+                <div className="mb-4">
+                  <BookSearchAutocomplete
                     value={bookSearchQuery}
-                    onChange={(e) => setBookSearchQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') {
-                        setShowSuggestions(false)
-                      }
-                    }}
-                    onFocus={() => {
-                      // Reset lastSearchQuery to trigger search when user focuses with existing text
-                      if (bookSearchQuery.trim().length >= 3) {
-                        setLastSearchQuery('')
-                      }
-                      // Show existing suggestions if available
-                      if (bookSuggestions.length > 0 && bookSearchQuery.trim().length >= 3) {
-                        setShowSuggestions(true)
-                      }
-                    }}
-                    className="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-md 
-                             bg-white dark:bg-gray-700 text-gray-900 dark:text-white
-                             focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={setBookSearchQuery}
+                    onSelect={handleBookSelect}
+                    userId={user?.id}
                   />
-                  
-                  {/* Loading Indicator */}
-                  {loading && (
-                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2 z-20">
-                      <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-blue-500"></div>
-                    </div>
-                  )}
-                  
-                  {/* Search Icon when not loading */}
-                  {!loading && bookSearchQuery.length === 0 && (
-                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                      </svg>
-                    </div>
-                  )}
-                  
-                  {/* Character count indicator */}
-                  {!loading && bookSearchQuery.length > 0 && bookSearchQuery.length < 3 && (
-                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                      <span className="text-xs text-gray-400 bg-gray-100 dark:bg-gray-700 px-1 rounded">
-                        {bookSearchQuery.length}/3
-                      </span>
-                    </div>
-                  )}
-                </div>
-                
-                {/* Search Error Message */}
-                {searchError && !loading && (
-                  <div className="mt-2 p-2 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
-                    <div className="flex items-center">
-                      <svg className="w-4 h-4 text-red-600 dark:text-red-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                      </svg>
-                      <span className="text-sm text-red-700 dark:text-red-300">
-                        {searchError}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* API Error Warning */}
-                {apiError && !searchError && (
-                  <div className="mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md">
-                    <div className="flex items-center">
-                      <svg className="w-4 h-4 text-yellow-600 dark:text-yellow-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                      </svg>
-                      <span className="text-sm text-yellow-700 dark:text-yellow-300">
-                        Book search is using limited results. You can still enter book details manually below.
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Book Suggestions */}
-                {showSuggestions && bookSuggestions.length > 0 && (
-                  <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                    <div className="px-3 py-2 text-xs text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-600">
-                      {bookSuggestions.length} result{bookSuggestions.length !== 1 ? 's' : ''} found
-                    </div>
-                    {bookSuggestions.map((suggestion, index) => {
-                      const getSourceBadge = (source) => {
-                        switch(source) {
-                          case 'user_collection':
-                            return { text: 'Your Collection', color: 'bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-300' }
-                          case 'explore_collection':
-                            return { text: 'Explore', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300' }
-                          case 'google_books':
-                            return { text: 'Google Books', color: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300' }
-                          default:
-                            return null
-                        }
-                      }
-                      
-                      const sourceBadge = getSourceBadge(suggestion.book.source)
-                      
-                      return (
-                        <div
-                          key={index}
-                          onClick={() => selectBook(suggestion)}
-                          className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-100 dark:border-gray-600 last:border-b-0"
-                        >
-                          <div className="flex items-center space-x-3">
-                            {suggestion.book.thumbnailUrl ? (
-                              <Image
-                                src={suggestion.book.thumbnailUrl}
-                                alt={suggestion.book.title}
-                                width={40}
-                                height={60}
-                                className="rounded"
-                                style={{ height: "auto" }}
-                                onError={(e) => {
-                                  e.target.style.display = 'none'
-                                }}
-                              />
-                            ) : (
-                              <div className="w-[40px] h-[60px] bg-gray-100 dark:bg-gray-700 rounded flex items-center justify-center">
-                                <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                                  <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                              </div>
-                            )}
-                            <div className="flex-1">
-                              <div className="flex items-center space-x-2">
-                                <p className="font-medium text-gray-900 dark:text-white">
-                                  {suggestion.book.title}
-                                </p>
-                                {sourceBadge && (
-                                  <span className={`px-2 py-0.5 text-xs rounded-full ${sourceBadge.color}`}>
-                                    {sourceBadge.text}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-sm text-gray-700 dark:text-gray-300">
-                                by {suggestion.book.author}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-                
-                {/* No Results Message */}
-                {showSuggestions && bookSuggestions.length === 0 && !loading && bookSearchQuery.length >= 5 && (
-                  <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg">
-                    <div className="px-3 py-4 text-center text-gray-700 dark:text-gray-300">
-                      <svg className="w-8 h-8 mx-auto mb-2 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                      </svg>
-                      <p className="text-sm">No books found for &ldquo;{bookSearchQuery}&rdquo;</p>
-                      <p className="text-xs mt-1">Try a different search term or add the book manually below</p>
-                    </div>
-                  </div>
-                )}
                 </div>
               )}
 
