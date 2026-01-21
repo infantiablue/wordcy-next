@@ -4,7 +4,7 @@ import { cache } from 'react'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getAllBooks } from '@/lib/queries/books'
 import { generateBooksIndexMetadata } from '@/lib/seo/metadata'
-import { generateCollectionSchema, generateBreadcrumbSchema } from '@/lib/seo/schemas'
+import { generateCollectionSchema, generateBreadcrumbSchema, getTopItemsForSchema } from '@/lib/seo/schemas'
 import { getBooksIndexBreadcrumbs } from '@/lib/seo/breadcrumbs'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { getBookCoverUrl } from '@/lib/utils'
@@ -42,12 +42,21 @@ export default async function BooksIndexPage() {
 
   const letters = Object.keys(groupedBooks).sort()
 
+  // Prepare first 10 books for itemListElement (sorted by quote count)
+  const topBooks = getTopItemsForSchema(books, {
+    nameKey: 'title',
+    slugKey: 'slug',
+    urlPrefix: '/book/',
+  })
+
   // JSON-LD schemas
   const collectionSchema = generateCollectionSchema({
     name: 'Books',
     description: `Browse quotes from ${books.length} books`,
     url: `${BASE_URL}/books-browse`,
     itemCount: books.length,
+    items: topBooks,
+    itemType: 'Book',
   })
 
   const breadcrumbSchema = generateBreadcrumbSchema(

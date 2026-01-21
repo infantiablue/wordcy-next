@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getAllAuthors } from '@/lib/queries/authors'
 import { generateAuthorsIndexMetadata } from '@/lib/seo/metadata'
-import { generateCollectionSchema, generateBreadcrumbSchema } from '@/lib/seo/schemas'
+import { generateCollectionSchema, generateBreadcrumbSchema, getTopItemsForSchema } from '@/lib/seo/schemas'
 import { getAuthorsIndexBreadcrumbs } from '@/lib/seo/breadcrumbs'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { BASE_URL } from '@/lib/constants'
@@ -38,12 +38,21 @@ export default async function AuthorsIndexPage() {
 
   const letters = Object.keys(groupedAuthors).sort()
 
+  // Prepare first 10 authors for itemListElement (sorted by quote count)
+  const topAuthors = getTopItemsForSchema(authors, {
+    nameKey: 'name',
+    slugKey: 'slug',
+    urlPrefix: '/author/',
+  })
+
   // JSON-LD schemas
   const collectionSchema = generateCollectionSchema({
     name: 'Authors',
     description: `Browse quotes from ${authors.length} authors`,
     url: `${BASE_URL}/authors`,
     itemCount: authors.length,
+    items: topAuthors,
+    itemType: 'Person',
   })
 
   const breadcrumbSchema = generateBreadcrumbSchema(

@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getBookCoverUrl, getWordCount } from "@/lib/utils";
 import { slugifyAuthor } from "@/lib/queries/authors";
 import { slugifyBook } from "@/lib/queries/books";
+import { generateQuotePageSchema } from "@/lib/seo/schemas";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -103,24 +104,8 @@ export default async function QuoteDetailPage({ params }) {
     { name: `"${truncatedQuote}"`, href: `/q/${id}`, url: `${BASE_URL}/q/${id}` },
   ];
 
-  // JSON-LD structured data for rich snippets
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Quotation",
-    text: quote.content,
-    author: {
-      "@type": "Person",
-      name: quote.books.author,
-    },
-    isPartOf: {
-      "@type": "Book",
-      name: quote.books.title,
-      author: {
-        "@type": "Person",
-        name: quote.books.author,
-      },
-    },
-  };
+  // JSON-LD structured data for rich snippets (WebPage + Quotation schema)
+  const jsonLd = generateQuotePageSchema(quote, authorSlug, bookSlug);
 
   return (
     <>

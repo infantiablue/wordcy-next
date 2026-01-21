@@ -617,3 +617,98 @@ export async function generateMetadata({ params }) {
   return generateAuthorMetadata(author)
 }
 ```
+
+## SEO Schema Generators
+
+Centralized JSON-LD schema generation in `lib/seo/schemas.js`:
+
+### Available Schema Functions
+
+```javascript
+import {
+  generateAuthorSchema,      // Person schema for author pages
+  generateBookSchema,        // Book schema for book pages
+  generateBreadcrumbSchema,  // BreadcrumbList for navigation
+  generateFAQSchema,         // FAQPage for FAQ sections
+  generateCollectionSchema,  // CollectionPage for index pages (with ItemList support)
+  generateQuotePageSchema,   // WebPage + Quotation for quote detail pages
+  getTopItemsForSchema,      // Utility to get top N items for itemListElement
+  generateAuthorFAQs,        // Dynamic FAQ content for authors
+  generateBookFAQs,          // Dynamic FAQ content for books
+} from '@/lib/seo/schemas'
+```
+
+### Quote Page Schema (WebPage + Quotation)
+
+Quote detail pages use `generateQuotePageSchema()` which wraps `Quotation` in a `WebPage` for proper semantic structure:
+
+```javascript
+// In app/(main)/q/[id]/page.js
+import { generateQuotePageSchema } from '@/lib/seo/schemas'
+
+const jsonLd = generateQuotePageSchema(quote, authorSlug, bookSlug)
+// Returns WebPage with Quotation as mainEntity, includes author/book URLs
+```
+
+### Collection Page Schema with ItemList
+
+Index pages use `generateCollectionSchema()` with optional `items` for rich snippet eligibility:
+
+```javascript
+import { generateCollectionSchema, getTopItemsForSchema } from '@/lib/seo/schemas'
+
+// Get top 10 items sorted by quoteCount
+const topAuthors = getTopItemsForSchema(authors, {
+  nameKey: 'name',
+  slugKey: 'slug',
+  urlPrefix: '/author/',
+})
+
+// Generate CollectionPage with ItemList
+const schema = generateCollectionSchema({
+  name: 'Authors',
+  description: `Browse quotes from ${authors.length} authors`,
+  url: `${BASE_URL}/authors`,
+  itemCount: authors.length,
+  items: topAuthors,      // Optional: adds itemListElement
+  itemType: 'Person',     // Schema.org type for items
+})
+```
+
+### getTopItemsForSchema Utility
+
+DRY utility for extracting top items for schema itemListElement:
+
+```javascript
+import { getTopItemsForSchema } from '@/lib/seo/schemas'
+
+// For authors (sorted by quoteCount, returns top 10)
+const topAuthors = getTopItemsForSchema(authors, {
+  nameKey: 'name',     // Property for item name
+  slugKey: 'slug',     // Property for URL slug
+  urlPrefix: '/author/',
+  sortKey: 'quoteCount', // Default
+  limit: 10,             // Default
+})
+
+// For books
+const topBooks = getTopItemsForSchema(books, {
+  nameKey: 'title',
+  slugKey: 'slug',
+  urlPrefix: '/book/',
+})
+
+// Returns: [{ name: 'Author Name', url: 'https://wordcy.com/author/slug' }, ...]
+```
+
+### Schema Types Used
+
+| Page Type | Schema Type | Implementation |
+|-----------|-------------|----------------|
+| Quote detail (`/q/[id]`) | WebPage + Quotation | `generateQuotePageSchema()` |
+| Author page (`/author/[slug]`) | Person | `generateAuthorSchema()` |
+| Book page (`/book/[slug]`) | Book | `generateBookSchema()` |
+| Authors index (`/authors`) | CollectionPage + ItemList | `generateCollectionSchema()` with items |
+| Books index (`/books-browse`) | CollectionPage + ItemList | `generateCollectionSchema()` with items |
+| FAQ sections | FAQPage | `generateFAQSchema()` |
+| Breadcrumbs | BreadcrumbList | `generateBreadcrumbSchema()` |

@@ -80,7 +80,9 @@
       "mcp__playwright__browser_network_requests",
       "Bash(openssl rand:*)",
       "Bash(for f in /Users/truong/repos/wordcy-next/supabase/migrations/*.sql)",
-      "Bash(do grep -l \"source\" \"$f\")"
+      "Bash(do grep -l \"source\" \"$f\")",
+      "Skill(seo-audit)",
+      "Skill(seo-audit:*)"
     ],
     "deny": []
   },
