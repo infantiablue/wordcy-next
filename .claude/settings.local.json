@@ -84,7 +84,9 @@
       "Skill(seo-audit)",
       "Skill(seo-audit:*)",
       "Skill(signup-flow-cro)",
-      "Skill(signup-flow-cro:*)"
+      "Skill(signup-flow-cro:*)",
+      "Skill(analytics-tracking)",
+      "Skill(analytics-tracking:*)"
     ],
     "deny": []
   },

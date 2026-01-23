@@ -5,6 +5,7 @@ import ZenAudioPlayer from "@/components/zen/ZenAudioPlayer";
 import ZenBackground from "@/components/zen/ZenBackground";
 import ZenControls from "@/components/zen/ZenControls";
 import ZenQuoteDisplay from "@/components/zen/ZenQuoteDisplay";
+import { trackEvent, GA_EVENTS } from "@/lib/analytics";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export default function ZenPage() {
@@ -108,6 +109,8 @@ export default function ZenPage() {
 		if (hasFetchedInitialQuote.current) return;
 		hasFetchedInitialQuote.current = true;
 		fetchQuote();
+		// Track zen mode entry
+		trackEvent(GA_EVENTS.ZEN_MODE_ENTERED);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

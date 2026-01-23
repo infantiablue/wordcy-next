@@ -9,6 +9,7 @@ import { useCallback, useRef, useState } from "react";
 import ShareableQuoteImage from "./shareable-quote-image";
 import ShareableQuoteImageSquare from "./shareable-quote-image-square";
 import ShareableQuoteImageStory from "./shareable-quote-image-story";
+import { trackEvent, GA_EVENTS } from "@/lib/analytics";
 
 // Static size mappings - defined at module scope to avoid recreation on each render
 const SIZE_CLASSES = {
@@ -98,6 +99,14 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 	const handleShare = async (platform) => {
 		const baseFilename = book.title.replace(/[^a-z0-9]/gi, "-");
 
+		// Helper to track after successful action
+		const trackShare = () => {
+			trackEvent(GA_EVENTS.QUOTE_SHARED, {
+				platform: platform,
+				has_quote_id: !!quoteId,
+			});
+		};
+
 		// For download actions, keep dropdown open until download completes
 		// (images must stay mounted for html2canvas to capture them)
 		const isDownload = platform.startsWith("download-");
@@ -108,29 +117,37 @@ export default function ShareButton({ quote, book, quoteId = null, size = "md" }
 
 		if (platform === "copy-link") {
 			const success = await copyLink();
+			if (success) trackShare();
 			showSuccess(success ? "Link copied!" : "Failed to copy");
 		} else if (platform === "twitter") {
 			shareToTwitter();
+			trackShare();
 			showSuccess("Opening X...");
 		} else if (platform === "threads") {
 			await shareToThreads();
+			trackShare();
 			showSuccess(shareUrl ? "Link copied! Paste in Threads." : "Opening Threads...");
 		} else if (platform === "pinterest") {
 			shareToPinterest();
+			trackShare();
 			showSuccess("Opening Pinterest...");
 		} else if (platform === "instagram") {
 			await shareToInstagram();
+			trackShare();
 			showSuccess(shareUrl ? "Link copied! Paste in Instagram." : "Opening Instagram...");
 		} else if (platform === "download-landscape") {
 			await downloadImage("landscape", `${baseFilename}-quote.png`, displayFont);
+			trackShare();
 			setIsOpen(false);
 			showSuccess("Image downloaded!");
 		} else if (platform === "download-square") {
 			await downloadImage("square", `${baseFilename}-quote-square.png`, displayFont);
+			trackShare();
 			setIsOpen(false);
 			showSuccess("Square image downloaded!");
 		} else if (platform === "download-story") {
 			await downloadImage("story", `${baseFilename}-quote-story.png`, displayFont);
+			trackShare();
 			setIsOpen(false);
 			showSuccess("Story image downloaded!");
 		}

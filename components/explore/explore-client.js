@@ -6,6 +6,7 @@ import { useClickOutside } from "@/hooks/useClickOutside";
 import { useFetchUserLikes } from "@/hooks/useFetchUserLikes";
 import { OptimizedMasonry } from "@/components/optimized-masonry";
 import { devError } from "@/lib/utils";
+import { trackEvent, GA_EVENTS } from "@/lib/analytics";
 import { useEffect, useState, useRef, useCallback } from "react";
 
 // Cooldown durations (in seconds) to prevent API flooding
@@ -142,6 +143,10 @@ export default function ExploreClient({ initialQuotes = [] }) {
 			if (response.ok) {
 				setRandomQuotes(data.quotes || []);
 				setShuffleCooldown(SHUFFLE_COOLDOWN_SUCCESS);
+				// Track shuffle event
+				trackEvent(GA_EVENTS.EXPLORE_SHUFFLED, {
+					quotes_count: exploreQuotesCount,
+				});
 			}
 		} catch (error) {
 			devError("Error loading random quotes:", error);
@@ -179,6 +184,15 @@ export default function ExploreClient({ initialQuotes = [] }) {
 				setSearchResults(data.quotes || []);
 				setTotalPages(data.totalPages || 1);
 				setTotalCount(data.totalCount || 0);
+				// Track search event (only when results found)
+				if (data.quotes?.length > 0) {
+					trackEvent(GA_EVENTS.SEARCH_PERFORMED, {
+						has_query: !!searchQuery.trim(),
+						has_author: !!authorSearch.trim(),
+						has_book: !!bookSearch.trim(),
+						results_count: data.quotes.length,
+					});
+				}
 			} else {
 				devError("Error loading quotes:", data.error);
 				setSearchResults([]);

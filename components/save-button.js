@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useRouter } from 'next/navigation'
 import { devError } from '@/lib/utils'
+import { trackEvent, GA_EVENTS } from '@/lib/analytics'
 
 /**
  * Bookmark-shaped save button with optimistic updates
@@ -76,6 +77,8 @@ export function SaveButton({ quoteId, initialCount = 0, initialSaved = false, si
           // Already saved, just keep the optimistic state
           return
         }
+        // Track successful save
+        trackEvent(GA_EVENTS.QUOTE_SAVED, { quote_id: quoteId })
       } else {
         await supabase
           .from('user_saves')
@@ -87,6 +90,8 @@ export function SaveButton({ quoteId, initialCount = 0, initialSaved = false, si
         if (onUnsave) {
           onUnsave(quoteId)
         }
+        // Track successful unsave
+        trackEvent(GA_EVENTS.QUOTE_UNSAVED, { quote_id: quoteId })
       }
     } catch (error) {
       // Revert optimistic update on error
