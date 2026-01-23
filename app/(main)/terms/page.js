@@ -180,7 +180,11 @@ export default function TermsOfServicePage() {
                 Contact Information
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
-                If you have any questions about these Terms of Service, please contact us through our <Link href="https://github.com/anthropics/claude-code/issues" className="text-amber-700 dark:text-amber-300 hover:underline">support channels</Link>.
+                If you have any questions about these Terms of Service, please contact us at{' '}
+                <a href="mailto:info@wordcy.com" className="text-amber-700 dark:text-amber-300 hover:underline">
+                  info@wordcy.com
+                </a>
+                .
               </p>
             </section>
 

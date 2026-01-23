@@ -1,7 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { sendWelcomeEmail } from '@/lib/email'
+import { logAuthEvent, AUTH_EVENTS } from '@/lib/auth-logger'
 
 export async function GET(request) {
   const requestUrl = new URL(request.url)
@@ -59,6 +60,7 @@ export async function GET(request) {
 
       // Check if user is new (created within last 60 seconds)
       // and send welcome email - fire-and-forget pattern
+      let isNewUser = false
       if (user.email) {
         const { data: profile } = await supabase
           .from('profiles')
@@ -68,7 +70,7 @@ export async function GET(request) {
 
         if (profile) {
           const createdAt = new Date(profile.created_at).getTime()
-          const isNewUser = Date.now() - createdAt < 60000 // 60 seconds
+          isNewUser = Date.now() - createdAt < 60000 // 60 seconds
 
           if (isNewUser) {
             // Fire-and-forget - don't await to prevent blocking redirect
@@ -77,8 +79,33 @@ export async function GET(request) {
         }
       }
 
+      // Log auth success event (fire-and-forget)
+      const headersList = await headers()
+      const forwardedFor = headersList.get('x-forwarded-for')
+      const ipAddress = forwardedFor ? forwardedFor.split(',')[0].trim() : headersList.get('x-real-ip')
+      logAuthEvent({
+        eventType: isNewUser ? AUTH_EVENTS.SIGNUP_SUCCESS : AUTH_EVENTS.LOGIN_SUCCESS,
+        provider: 'oauth',
+        userId: user.id,
+        email: user.email,
+        userAgent: headersList.get('user-agent'),
+        ipAddress
+      })
+
       return response
     }
+
+    // Log callback error when code exchange fails
+    const headersList = await headers()
+    const errorForwardedFor = headersList.get('x-forwarded-for')
+    const errorIpAddress = errorForwardedFor ? errorForwardedFor.split(',')[0].trim() : headersList.get('x-real-ip')
+    logAuthEvent({
+      eventType: AUTH_EVENTS.CALLBACK_ERROR,
+      errorMessage: error?.message || 'Code exchange failed',
+      errorCode: error?.code,
+      userAgent: headersList.get('user-agent'),
+      ipAddress: errorIpAddress
+    })
   }
 
   return NextResponse.redirect(`${redirectBase}/auth/login?error=auth_failed`)

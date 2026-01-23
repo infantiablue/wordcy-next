@@ -165,8 +165,8 @@ export default function PrivacyPolicyPage() {
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
                 If you have any questions about this Privacy Policy, please contact us at{' '}
-                <a href="mailto:privacy@wordcy.com" className="text-amber-700 dark:text-amber-300 hover:underline">
-                  privacy@wordcy.com
+                <a href="mailto:info@wordcy.com" className="text-amber-700 dark:text-amber-300 hover:underline">
+                  info@wordcy.com
                 </a>
                 .
               </p>

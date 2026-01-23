@@ -1,63 +1,29 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import RandomQuote from '@/components/random-quote'
 import { SocialAuthButtons } from '@/components/auth/social-auth-buttons'
 import { useAuthProviders } from '@/hooks/useAuthProviders'
+import { AUTH_EVENTS } from '@/lib/auth-logger'
 
 export default function SignupPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const [success, setSuccess] = useState(false)
   const { providers, loading: providersLoading } = useAuthProviders()
-  const router = useRouter()
   const supabase = createClient()
-
-  const handleEmailSignup = async (e) => {
-    e.preventDefault()
-    setLoading(true)
-    setError(null)
-
-    if (password !== confirmPassword) {
-      setError('Passwords do not match')
-      setLoading(false)
-      return
-    }
-
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters')
-      setLoading(false)
-      return
-    }
-
-    try {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
-      })
-
-      if (error) throw error
-
-      setSuccess(true)
-    } catch (error) {
-      setError(error.message)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const handleSocialSignup = async (provider) => {
     setLoading(true)
     setError(null)
+
+    // Log signup attempt (fire-and-forget)
+    fetch('/api/auth/log-event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventType: AUTH_EVENTS.SIGNUP_ATTEMPT, provider })
+    }).catch(() => {}) // Ignore errors
 
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -76,46 +42,6 @@ export default function SignupPage() {
       setError(error.message)
       setLoading(false)
     }
-  }
-
-  if (success) {
-    return (
-      <div className="min-h-screen relative overflow-hidden">
-        {/* Background with dark mode support */}
-        <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-          <div className="absolute inset-0 opacity-30 dark:opacity-20">
-            <div
-              className="w-full h-full"
-              style={{
-                backgroundImage: `
-                  radial-gradient(circle at 20% 20%, rgba(217, 119, 6, 0.15) 0%, transparent 50%),
-                  radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.1) 0%, transparent 50%),
-                  radial-gradient(circle at 40% 40%, rgba(251, 191, 36, 0.1) 0%, transparent 50%),
-                  linear-gradient(135deg, transparent 40%, rgba(217, 119, 6, 0.03) 50%, transparent 60%)
-                `,
-                backgroundSize: '400px 400px, 300px 300px, 200px 200px, 100% 100%'
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="relative z-10 min-h-screen flex items-center justify-center px-4">
-          <div className="max-w-md w-full text-center">
-            <div className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-2xl shadow-2xl p-8 border border-amber-100 dark:border-gray-700">
-              <div className="bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 p-4 rounded-lg mb-4">
-                <h3 className="font-semibold mb-2">Check your email!</h3>
-                <p className="text-sm">
-                  We&apos;ve sent you a confirmation email. Please check your inbox and click the link to verify your account.
-                </p>
-              </div>
-              <Link href="/auth/login" className="inline-block text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 text-sm font-medium underline">
-                Back to login
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -185,6 +111,9 @@ export default function SignupPage() {
                 <p className="text-gray-700 dark:text-gray-300">
                   Start saving your favorite quotes
                 </p>
+                <p className="text-gray-700 dark:text-gray-300 text-sm mt-2">
+                  Free forever • No credit card required
+                </p>
               </div>
 
               {error && (
@@ -192,6 +121,11 @@ export default function SignupPage() {
                   {error}
                 </div>
               )}
+
+              {/* Speed indicator */}
+              <p className="text-center text-xs text-gray-500 dark:text-gray-400 mb-4">
+                Takes less than 10 seconds
+              </p>
 
               {/* Social Signup Buttons */}
               <SocialAuthButtons
@@ -201,6 +135,28 @@ export default function SignupPage() {
                 providersLoading={providersLoading}
                 mode="signup"
               />
+
+              {/* Value props */}
+              <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                <div className="flex items-center gap-2">
+                  <svg className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                  <span>Save unlimited quotes</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <svg className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                  <span>Organize by book & author</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <svg className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                  <span>Access on any device</span>
+                </div>
+              </div>
 
               {/* TODO: Re-enable email signup when needed
               <div className="relative mb-6">

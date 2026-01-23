@@ -40,8 +40,6 @@ export function SocialAuthButtons({
     )
   }
 
-  const actionLabel = mode === 'signin' ? 'Sign in' : 'Sign up'
-
   return (
     <div className="space-y-3 mb-6">
       {providers.google && (
@@ -62,11 +60,18 @@ export function SocialAuthButtons({
           onClick={() => onAuth('x')}
           disabled={loading}
           className="w-full bg-black dark:bg-white text-white dark:text-black py-3 px-6 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all duration-200 flex items-center justify-center space-x-3 border border-gray-200 dark:border-gray-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-md transform hover:scale-[1.01]"
-          aria-label={`${actionLabel} with X`}
+          aria-label={`${mode === 'signin' ? 'Sign in' : 'Sign up'} with X`}
         >
           <XIcon />
           <span>Continue with X</span>
         </button>
+      )}
+
+      {/* Privacy reassurance */}
+      {mode === 'signup' && (
+        <p className="text-center text-xs text-gray-500 dark:text-gray-400 mt-3">
+          We only access your email and name. Your data stays private.
+        </p>
       )}
     </div>
   )

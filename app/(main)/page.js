@@ -210,7 +210,7 @@ export default async function Home() {
           </p>
 
           {/* CTAs */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-4">
             <Link
               href="/auth/signup"
               className="px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-xl font-semibold text-lg hover:from-amber-700 hover:to-orange-700 transition-all shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105"
@@ -224,6 +224,9 @@ export default async function Home() {
               Try Zen Mode
             </Link>
           </div>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-12">
+            No credit card required
+          </p>
 
           {/* Hero Quote Preview */}
           {heroQuotes.length > 0 && (

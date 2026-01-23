@@ -82,7 +82,9 @@
       "Bash(for f in /Users/truong/repos/wordcy-next/supabase/migrations/*.sql)",
       "Bash(do grep -l \"source\" \"$f\")",
       "Skill(seo-audit)",
-      "Skill(seo-audit:*)"
+      "Skill(seo-audit:*)",
+      "Skill(signup-flow-cro)",
+      "Skill(signup-flow-cro:*)"
     ],
     "deny": []
   },

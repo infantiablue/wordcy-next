@@ -32,6 +32,13 @@ export function Footer() {
           >
             Cookie Settings
           </button>
+          <span>·</span>
+          <a
+            href="mailto:info@wordcy.com"
+            className="hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
+          >
+            Contact
+          </a>
         </div>
       </div>
     </footer>

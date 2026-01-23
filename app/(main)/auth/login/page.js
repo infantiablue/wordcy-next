@@ -7,8 +7,9 @@ import { createClient } from '@/lib/supabase/client'
 import RandomQuote from '@/components/random-quote'
 import { SocialAuthButtons } from '@/components/auth/social-auth-buttons'
 import { useAuthProviders } from '@/hooks/useAuthProviders'
+import { AUTH_EVENTS } from '@/lib/auth-logger'
 
-// Main Login Form Component
+/* TODO: Re-enable email login when needed
 const LoginForm = ({ onEmailLogin, email, setEmail, password, setPassword, loading }) => (
   <form onSubmit={onEmailLogin} className="space-y-4">
     <div>
@@ -61,17 +62,20 @@ const LoginForm = ({ onEmailLogin, email, setEmail, password, setPassword, loadi
     </button>
   </form>
 )
+*/
 
 export default function OptimizedLoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const { providers, loading: providersLoading } = useAuthProviders()
-  const router = useRouter()
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get('redirect') || '/dashboard'
   const supabase = createClient()
+
+  /* TODO: Re-enable email login when needed
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const router = useRouter()
 
   const handleEmailLogin = async (e) => {
     e.preventDefault()
@@ -94,10 +98,18 @@ export default function OptimizedLoginPage() {
       setLoading(false)
     }
   }
+  */
 
   const handleSocialLogin = async (provider) => {
     setLoading(true)
     setError(null)
+
+    // Log login attempt (fire-and-forget)
+    fetch('/api/auth/log-event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventType: AUTH_EVENTS.LOGIN_ATTEMPT, provider })
+    }).catch(() => {}) // Ignore errors
 
     try {
       const { error } = await supabase.auth.signInWithOAuth({
