@@ -30,9 +30,17 @@ export default async function BooksIndexPage() {
 
   // Group books by first letter of title
   const groupedBooks = books.reduce((acc, book) => {
-    // Skip articles (A, An, The) for sorting
-    const titleForSort = book.title.replace(/^(A |An |The )/i, '')
-    const firstLetter = titleForSort[0].toUpperCase()
+    // Skip leading punctuation and articles (A, An, The) for sorting
+    const titleForSort = book.title
+      .replace(/^["'\[\(]+/, '') // Strip leading quotes, brackets, parentheses
+      .replace(/^(A |An |The )/i, '')
+    let firstLetter = titleForSort[0]?.toUpperCase() || '#'
+
+    // Group all digits under "0-9"
+    if (/\d/.test(firstLetter)) {
+      firstLetter = '0-9'
+    }
+
     if (!acc[firstLetter]) {
       acc[firstLetter] = []
     }
@@ -40,7 +48,12 @@ export default async function BooksIndexPage() {
     return acc
   }, {})
 
-  const letters = Object.keys(groupedBooks).sort()
+  // Sort letters, ensuring "0-9" comes first if present
+  const letters = Object.keys(groupedBooks).sort((a, b) => {
+    if (a === '0-9') return -1
+    if (b === '0-9') return 1
+    return a.localeCompare(b)
+  })
 
   // Prepare first 10 books for itemListElement (sorted by quote count)
   const topBooks = getTopItemsForSchema(books, {

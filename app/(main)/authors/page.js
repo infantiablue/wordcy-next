@@ -28,7 +28,13 @@ export default async function AuthorsIndexPage() {
 
   // Group authors by first letter
   const groupedAuthors = authors.reduce((acc, author) => {
-    const firstLetter = author.name[0].toUpperCase()
+    let firstLetter = author.name[0]?.toUpperCase() || '#'
+
+    // Group all digits under "0-9"
+    if (/\d/.test(firstLetter)) {
+      firstLetter = '0-9'
+    }
+
     if (!acc[firstLetter]) {
       acc[firstLetter] = []
     }
@@ -36,7 +42,12 @@ export default async function AuthorsIndexPage() {
     return acc
   }, {})
 
-  const letters = Object.keys(groupedAuthors).sort()
+  // Sort letters, ensuring "0-9" comes first if present
+  const letters = Object.keys(groupedAuthors).sort((a, b) => {
+    if (a === '0-9') return -1
+    if (b === '0-9') return 1
+    return a.localeCompare(b)
+  })
 
   // Prepare first 10 authors for itemListElement (sorted by quote count)
   const topAuthors = getTopItemsForSchema(authors, {

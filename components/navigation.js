@@ -91,6 +91,20 @@ export default function Navigation() {
 		if (href === "/dashboard") {
 			return pathname === "/dashboard" || pathname === "/";
 		}
+		// Explore should highlight for browse/SEO pages
+		if (href === "/explore") {
+			return pathname === "/explore" ||
+				pathname.startsWith("/explore/") ||
+				pathname === "/books-browse" ||
+				pathname === "/authors" ||
+				pathname.startsWith("/author/") ||
+				pathname.startsWith("/book/");
+		}
+		// My Books should only match /books exactly or /books/[subpages]
+		if (href === "/books") {
+			return pathname === "/books" ||
+				(pathname.startsWith("/books/") && !pathname.startsWith("/books-browse"));
+		}
 		return pathname.startsWith(href);
 	};
 
