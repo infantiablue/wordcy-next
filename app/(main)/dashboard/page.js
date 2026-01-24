@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/components/auth-provider";
 import DefaultBookCover from "@/components/default-book-cover";
+import { UsernameWarningBanner } from "@/components/username-warning-banner";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { getBookCoverUrl } from "@/lib/utils";
 import Image from "next/image";
@@ -82,6 +83,9 @@ export default function DashboardPage() {
 	return (
 		<div className='min-h-screen'>
 			<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
+				{/* Username Warning Banner */}
+				<UsernameWarningBanner />
+
 				{/* Header */}
 				<div className='mb-6'>
 					<div className='flex items-center space-x-4 mb-6 pl-2'>

@@ -7,6 +7,8 @@ import { useUserStats } from '@/hooks/useUserStats'
 import { devError } from '@/lib/utils'
 import { FontSelect } from '@/components/font-select'
 import { DISPLAY_FONTS } from '@/lib/constants/fonts'
+import { validateUsername } from '@/lib/constants/username'
+import { LoadingSpinner } from '@/components/skeletons/loading-spinner'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -135,14 +137,9 @@ export default function ProfilePage() {
     
     // Only validate username if it's being changed or set for the first time
     if (!profile?.username || formData.username !== profile.username) {
-      if (!formData.username.trim()) {
-        showError('Username is required')
-        return
-      }
-
-      // Validate username (alphanumeric and underscores only)
-      if (!/^[a-zA-Z0-9_]+$/.test(formData.username)) {
-        showError('Username can only contain letters, numbers, and underscores')
+      const validation = validateUsername(formData.username)
+      if (!validation.valid) {
+        showError(validation.error)
         return
       }
     }
@@ -158,7 +155,8 @@ export default function ProfilePage() {
 
       // Only include username if it's being changed or set for the first time
       if (!profile?.username || formData.username !== profile.username) {
-        updateData.username = formData.username.trim()
+        const validation = validateUsername(formData.username)
+        updateData.username = validation.normalized
       }
 
       // Try to update existing profile
@@ -220,17 +218,7 @@ export default function ProfilePage() {
   }
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-center">
-          <div className="relative">
-            <div className="w-16 h-16 border-4 border-amber-200 dark:border-amber-800 rounded-full animate-spin border-t-amber-600 dark:border-t-amber-400 mx-auto"></div>
-            <div className="absolute inset-0 w-16 h-16 border-4 border-transparent rounded-full animate-ping border-t-amber-400 mx-auto"></div>
-          </div>
-          <p className="text-gray-700 dark:text-gray-300 mt-6 text-lg">Loading your profile...</p>
-        </div>
-      </div>
-    )
+    return <LoadingSpinner message="Loading your profile..." />
   }
 
   return (

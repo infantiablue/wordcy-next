@@ -49,6 +49,8 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
     - `/books` - Display quotes for each individual book (user's view)
     - `/dashboard` - Main user dashboard
     - `/explore` - Display quotes with Random Picks and Search tabs
+    - `/onboarding` - User onboarding flow
+      - `/onboarding/username` - Username selection page
     - `/profile` - User's profile and personal settings
     - `/quotes` - Display user's quotes
     - `/u` - User's public profile
@@ -67,6 +69,9 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
     - `twitter-posting` - Twitter posting configuration and control
   - `/og/pinterest` - Dynamic OG image generation for Pinterest pins
   - `/quotes/check-duplicates` - Duplicate quote detection API
+  - `/username` - Username management APIs
+    - `check` - Check username availability (authenticated, rate-limited)
+    - `set` - Atomic username validation and save (authenticated)
   - `/zen` - Zen mode API routes
     - `random-quote` - Efficient random quote fetching
     - `unsplash` - Random nature photos for backgrounds
@@ -81,6 +86,7 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
     - `explore-client.js` - Client-side explore functionality
   - `/skeletons` - Shared loading skeleton components (DRY)
     - `book-cover-skeleton.js` - Reusable book cover loading state
+    - `loading-spinner.js` - Full-page and inline loading spinners
     - `quote-skeleton.js` - Reusable quote loading state with list/grid variants
   - `/zen` - Zen mode UI components (ZenBackground, ZenControls, ZenQuoteDisplay, ZenAudioPlayer)
 - `/hooks` - React hooks
@@ -97,6 +103,7 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
   - `/constants` - Shared constants
     - `auth.js` - OAuth provider configuration
     - `fonts.js` - Centralized font definitions for display and images
+    - `username.js` - Username validation rules and reserved words
   - `/emails` - Email templates (React Email)
     - `welcome.jsx` - Welcome email template
     - `styles.js` - Shared email styles
@@ -419,6 +426,53 @@ import { BookCoverSkeleton } from '@/components/skeletons/book-cover-skeleton';
 - `app/(main)/dashboard/loading.js` - Quote and book cover skeletons
 - `app/(main)/books/loading.js` - Book cover skeletons
 - `app/(main)/explore/loading.js` - Quote grid skeletons
+
+### Loading Spinner Component
+
+Use the shared loading spinner for full-page and inline loading states:
+
+```javascript
+import { LoadingSpinner, InlineSpinner } from '@/components/skeletons/loading-spinner'
+
+// Full-page loading (used in profile, onboarding, etc.)
+<LoadingSpinner message="Loading your profile..." />
+
+// Different sizes: 'sm', 'md', 'lg' (default: 'lg')
+<LoadingSpinner size="md" />
+
+// Inline spinner for buttons
+<button disabled={loading}>
+  {loading && <InlineSpinner size="sm" className="mr-2" />}
+  Submit
+</button>
+```
+
+### Username Validation
+
+Use the centralized username validation for consistent rules:
+
+```javascript
+import { validateUsername, USERNAME_MIN_LENGTH, USERNAME_MAX_LENGTH, RESERVED_USERNAMES } from '@/lib/constants/username'
+
+// Validate a username
+const result = validateUsername(username)
+if (!result.valid) {
+  showError(result.error)
+  return
+}
+// Use result.normalized for database (lowercase, trimmed)
+
+// Constants
+USERNAME_MIN_LENGTH  // 3
+USERNAME_MAX_LENGTH  // 20
+RESERVED_USERNAMES   // ['admin', 'api', 'dashboard', ...]
+```
+
+**Validation rules:**
+- 3-20 characters
+- Letters, numbers, and underscores only
+- Reserved usernames blocked (routes like 'admin', 'api', 'dashboard')
+- Automatically normalized (lowercase, trimmed)
 
 ## SEO & Performance Guidelines
 

@@ -75,6 +75,20 @@ export async function GET(request) {
           if (isNewUser) {
             // Fire-and-forget - don't await to prevent blocking redirect
             sendWelcomeEmail(user.email, profile.username || 'there')
+
+            // Redirect new users without username to onboarding
+            if (!profile.username) {
+              const onboardingResponse = NextResponse.redirect(`${redirectBase}/onboarding/username`)
+              // Copy auth cookies from original response to new response
+              response.cookies.getAll().forEach(cookie => {
+                onboardingResponse.cookies.set(cookie.name, cookie.value, {
+                  secure: isSecure,
+                  sameSite: 'lax',
+                  path: '/',
+                })
+              })
+              response = onboardingResponse
+            }
           }
         }
       }

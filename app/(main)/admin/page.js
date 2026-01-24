@@ -5,6 +5,7 @@ import { useAuth } from '@/components/auth-provider'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { isAdmin } from '@/lib/admin'
+import { devError } from '@/lib/utils'
 
 export default function AdminPage() {
   const { user, supabase } = useAuth()
@@ -18,7 +19,9 @@ export default function AdminPage() {
     crawledQuotes: 0,
     crawledBooks: 0,
     recentUsers: [],
-    topAuthors: []
+    topAuthors: [],
+    usersWithUsername: 0,
+    usersWithoutUsername: 0
   })
 
   useEffect(() => {
@@ -80,12 +83,21 @@ export default function AdminPage() {
         if (q.book_id) uniqueCrawledBooks.add(q.book_id)
       })
 
-      // Fetch recent users
-      const { data: recentUsers } = await supabase
-        .from('profiles')
-        .select('id, username, avatar_url, created_at')
-        .order('created_at', { ascending: false })
-        .limit(5)
+      // Fetch recent users with emails from admin API
+      let recentUsers = []
+      let usersWithUsername = 0
+      let usersWithoutUsername = 0
+      try {
+        const usersResponse = await fetch('/api/admin/users?limit=5')
+        if (usersResponse.ok) {
+          const usersData = await usersResponse.json()
+          recentUsers = usersData.users || []
+          usersWithUsername = usersData.stats?.withUsername || 0
+          usersWithoutUsername = usersData.stats?.withoutUsername || 0
+        }
+      } catch (error) {
+        devError('Error fetching recent users:', error)
+      }
 
       // Fetch top authors by quote count
       const { data: topAuthors } = await supabase
@@ -115,11 +127,13 @@ export default function AdminPage() {
         crawledQuotes: crawledQuotesCount || 0,
         crawledBooks: uniqueCrawledBooks.size,
         recentUsers: recentUsers || [],
-        topAuthors: sortedAuthors
+        topAuthors: sortedAuthors,
+        usersWithUsername,
+        usersWithoutUsername
       })
 
     } catch (error) {
-      console.error('Error fetching admin stats:', error)
+      devError('Error fetching admin stats:', error)
     }
   }
 
@@ -259,6 +273,18 @@ export default function AdminPage() {
       ),
       color: 'indigo',
       tags: ['Monitoring', 'Errors']
+    },
+    {
+      href: '/admin/users',
+      title: 'Users',
+      description: 'View and manage all registered users.',
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+      ),
+      color: 'cyan',
+      tags: [`${stats.totalUsers} users`]
     }
   ]
 
@@ -271,7 +297,8 @@ export default function AdminPage() {
     amber: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
     rose: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
     teal: 'bg-teal-500/10 text-teal-600 dark:text-teal-400',
-    indigo: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+    indigo: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
+    cyan: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400'
   }
 
   return (
@@ -345,19 +372,44 @@ export default function AdminPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Recent Users */}
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Recent Users</h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold text-gray-900 dark:text-white">Recent Users</h3>
+              <Link
+                href="/admin/users"
+                className="text-sm text-amber-700 dark:text-amber-300 hover:underline"
+              >
+                View all →
+              </Link>
+            </div>
             <div className="space-y-3">
               {stats.recentUsers.length > 0 ? (
-                stats.recentUsers.map((recentUser) => (
-                  <div key={recentUser.id} className="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
-                    <span className="font-medium text-gray-900 dark:text-white">
-                      @{recentUser.username || 'anonymous'}
-                    </span>
-                    <span className="text-sm text-gray-500 dark:text-gray-400">
-                      {new Date(recentUser.created_at).toLocaleDateString()}
-                    </span>
+                <>
+                  {/* Header row */}
+                  <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 pb-2 border-b border-gray-100 dark:border-gray-700">
+                    <span className="flex-1">Email</span>
+                    <span className="w-16 text-center">Quotes</span>
+                    <span className="w-24 text-right">Joined</span>
                   </div>
-                ))
+                  {stats.recentUsers.map((recentUser) => (
+                    <div key={recentUser.id} className="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
+                      <span className="flex-1 text-sm text-gray-900 dark:text-white truncate pr-2">
+                        {recentUser.email}
+                      </span>
+                      <span className="w-16 text-center">
+                        <span className={`inline-flex items-center justify-center min-w-[1.5rem] px-1.5 py-0.5 rounded-full text-xs font-medium ${
+                          recentUser.quotesCount > 0
+                            ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'
+                            : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                        }`}>
+                          {recentUser.quotesCount}
+                        </span>
+                      </span>
+                      <span className="w-24 text-right text-sm text-gray-500 dark:text-gray-400">
+                        {new Date(recentUser.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  ))}
+                </>
               ) : (
                 <p className="text-gray-500 dark:text-gray-400 text-sm">No recent users</p>
               )}
