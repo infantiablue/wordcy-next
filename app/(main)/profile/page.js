@@ -9,6 +9,7 @@ import { FontSelect } from '@/components/font-select'
 import { DISPLAY_FONTS } from '@/lib/constants/fonts'
 import { validateUsername } from '@/lib/constants/username'
 import { LoadingSpinner } from '@/components/skeletons/loading-spinner'
+import { PublicProfileDialog } from '@/components/public-profile-dialog'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -22,6 +23,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [showPublicProfileDialog, setShowPublicProfileDialog] = useState(false)
   
   const [formData, setFormData] = useState({
     username: '',
@@ -134,12 +136,16 @@ export default function ProfilePage() {
 
   const handleSaveProfile = async (e) => {
     e.preventDefault()
-    
-    // Only validate username if it's being changed or set for the first time
-    if (!profile?.username || formData.username !== profile.username) {
-      const validation = validateUsername(formData.username)
-      if (!validation.valid) {
-        showError(validation.error)
+
+    // Check if username is being changed or set for the first time
+    const isUsernameChange = !profile?.username || formData.username !== profile.username
+    let usernameValidation = null
+
+    // Validate username once and cache result
+    if (isUsernameChange) {
+      usernameValidation = validateUsername(formData.username)
+      if (!usernameValidation.valid) {
+        showError(usernameValidation.error)
         return
       }
     }
@@ -153,10 +159,9 @@ export default function ProfilePage() {
         explore_quotes_count: formData.exploreQuotesCount
       }
 
-      // Only include username if it's being changed or set for the first time
-      if (!profile?.username || formData.username !== profile.username) {
-        const validation = validateUsername(formData.username)
-        updateData.username = validation.normalized
+      // Use cached validation result for normalized username
+      if (isUsernameChange && usernameValidation) {
+        updateData.username = usernameValidation.normalized
       }
 
       // Try to update existing profile
@@ -175,9 +180,17 @@ export default function ProfilePage() {
         return
       }
 
+      // Check if this was a first-time username setup (before updating local state)
+      const isFirstTimeUsername = !profile?.username && updateData.username
+
       // Update local profile state
       setProfile(prev => ({ ...prev, ...updateData }))
       showSuccess('Profile updated successfully!')
+
+      // Show public profile dialog for first-time username setup
+      if (isFirstTimeUsername) {
+        setShowPublicProfileDialog(true)
+      }
     } catch (error) {
       devError('Error updating profile:', error)
       showError(`Failed to update profile: ${error.message || 'Unknown error'}`)
@@ -208,7 +221,7 @@ export default function ProfilePage() {
           </h1>
           <Link
             href="/auth/login"
-            className="inline-block px-6 py-3 bg-amber-600 text-white rounded-lg hover:bg-amber-800 transition-colors"
+            className="inline-block px-6 py-3 bg-amber-700 text-white rounded-lg hover:bg-amber-800 transition-colors"
           >
             Sign In
           </Link>
@@ -273,7 +286,7 @@ export default function ProfilePage() {
                     <button
                       onClick={() => fileInputRef.current?.click()}
                       disabled={uploadingAvatar}
-                      className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="px-4 py-2 bg-amber-700 text-white rounded-md hover:bg-amber-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                       {uploadingAvatar ? 'Uploading...' : 'Change Avatar'}
                     </button>
@@ -409,7 +422,7 @@ export default function ProfilePage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-6 py-3 bg-amber-600 text-white rounded-lg hover:bg-amber-800
+                    className="px-6 py-3 bg-amber-700 text-white rounded-lg hover:bg-amber-800
                              disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
                   >
                     {saving ? 'Saving...' : 'Save Changes'}
@@ -450,7 +463,7 @@ export default function ProfilePage() {
                     <div className="flex space-x-3">
                       <Link
                         href={`/u/${profile.username}`}
-                        className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-800 transition-colors"
+                        className="px-4 py-2 bg-amber-700 text-white rounded-md hover:bg-amber-800 transition-colors"
                       >
                         View Public Profile
                       </Link>
@@ -526,6 +539,14 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      {/* Public Profile Dialog - shown after first-time username setup */}
+      {showPublicProfileDialog && profile?.username && (
+        <PublicProfileDialog
+          username={profile.username}
+          onClose={() => setShowPublicProfileDialog(false)}
+        />
+      )}
     </div>
   )
 }
