@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import RandomQuote from '@/components/random-quote'
 import { SocialAuthButtons } from '@/components/auth/social-auth-buttons'
+import { AuthPageBackground } from '@/components/auth/auth-page-background'
 import { useAuthProviders } from '@/hooks/useAuthProviders'
 import { AUTH_EVENTS } from '@/lib/auth-logger'
 
@@ -45,36 +46,11 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen relative overflow-hidden">
-      {/* Background with dark mode support */}
-      <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-        <div className="absolute inset-0 opacity-30 dark:opacity-20">
-          <div
-            className="w-full h-full"
-            style={{
-              backgroundImage: `
-                radial-gradient(circle at 20% 20%, rgba(217, 119, 6, 0.15) 0%, transparent 50%),
-                radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.1) 0%, transparent 50%),
-                radial-gradient(circle at 40% 40%, rgba(251, 191, 36, 0.1) 0%, transparent 50%),
-                linear-gradient(135deg, transparent 40%, rgba(217, 119, 6, 0.03) 50%, transparent 60%)
-              `,
-              backgroundSize: '400px 400px, 300px 300px, 200px 200px, 100% 100%'
-            }}
-          />
-        </div>
-
-        {/* Floating geometric shapes */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-1/4 left-1/4 w-32 h-32 bg-amber-200/20 dark:bg-amber-500/10 rounded-full blur-xl"></div>
-          <div className="absolute bottom-1/4 right-1/4 w-48 h-48 bg-yellow-200/20 dark:bg-amber-600/10 rounded-full blur-2xl"></div>
-          <div className="absolute top-3/4 left-1/3 w-24 h-24 bg-orange-200/20 dark:bg-orange-500/10 rounded-full blur-lg"></div>
-        </div>
-      </div>
-
+    <AuthPageBackground>
       {/* Main Content */}
       <div className="relative z-10 min-h-screen flex flex-col lg:flex-row">
-        {/* Left Side - Welcome Message */}
-        <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col justify-center">
+        {/* Welcome Message - order-2 on mobile (appears second), order-1 on desktop (left) */}
+        <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col justify-center order-2 lg:order-1">
           <div className="text-center lg:text-left px-2">
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white mb-4 lg:mb-6 leading-tight">
               Join Wordcy
@@ -89,7 +65,7 @@ export default function SignupPage() {
             {/* Back to Home Link */}
             <Link
               href="/"
-              className="inline-flex items-center text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-300 transition-colors duration-200 text-sm md:text-base group"
+              className="inline-flex items-center text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 transition-colors duration-200 text-sm md:text-base group"
             >
               <svg className="w-4 h-4 mr-2 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -99,8 +75,8 @@ export default function SignupPage() {
           </div>
         </div>
 
-        {/* Right Side - Signup Form */}
-        <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col justify-center">
+        {/* Signup Form - order-1 on mobile (appears first), order-2 on desktop (right) */}
+        <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 flex flex-col justify-start lg:justify-center order-1 lg:order-2">
           <div className="max-w-md mx-auto w-full">
             {/* Signup Card */}
             <div className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-2xl shadow-2xl p-6 md:p-8 border border-white/20 dark:border-gray-700">
@@ -122,22 +98,8 @@ export default function SignupPage() {
                 </div>
               )}
 
-              {/* Speed indicator */}
-              <p className="text-center text-xs text-gray-500 dark:text-gray-400 mb-4">
-                Takes less than 10 seconds
-              </p>
-
-              {/* Social Signup Buttons */}
-              <SocialAuthButtons
-                onAuth={handleSocialSignup}
-                loading={loading}
-                providers={providers}
-                providersLoading={providersLoading}
-                mode="signup"
-              />
-
-              {/* Value props */}
-              <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+              {/* Value props - moved above social buttons for mobile visibility */}
+              <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300 mb-4">
                 <div className="flex items-center gap-2">
                   <svg className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -157,6 +119,20 @@ export default function SignupPage() {
                   <span>Access on any device</span>
                 </div>
               </div>
+
+              {/* Speed indicator */}
+              <p className="text-center text-xs text-gray-500 dark:text-gray-400 mb-4">
+                Takes less than 10 seconds
+              </p>
+
+              {/* Social Signup Buttons */}
+              <SocialAuthButtons
+                onAuth={handleSocialSignup}
+                loading={loading}
+                providers={providers}
+                providersLoading={providersLoading}
+                mode="signup"
+              />
 
               {/* TODO: Re-enable email signup when needed
               <div className="relative mb-6">
@@ -277,6 +253,6 @@ export default function SignupPage() {
           </div>
         </div>
       </div>
-    </div>
+    </AuthPageBackground>
   )
 }
