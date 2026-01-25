@@ -86,7 +86,8 @@
       "Skill(signup-flow-cro)",
       "Skill(signup-flow-cro:*)",
       "Skill(analytics-tracking)",
-      "Skill(analytics-tracking:*)"
+      "Skill(analytics-tracking:*)",
+      "Bash(lsof:*)"
     ],
     "deny": []
   },

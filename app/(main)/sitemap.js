@@ -28,6 +28,10 @@ export default async function sitemap() {
       lastModified: now,
     },
     {
+      url: `${BASE_URL}/sitemap-topics.xml`,
+      lastModified: now,
+    },
+    {
       url: `${BASE_URL}/sitemap-profiles.xml`,
       lastModified: now,
     },

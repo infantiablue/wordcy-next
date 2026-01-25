@@ -5,11 +5,15 @@ import { useAuth } from '@/components/auth-provider'
 import { isAdmin } from '@/lib/admin'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/hooks/useToast'
+import { useAiSettings } from '@/hooks/useAiSettings'
+import { AiSettingsCard } from '@/components/admin/ai-settings-card'
+import { LoadingSpinner } from '@/components/skeletons/loading-spinner'
 
 export default function AdminAuthorsPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const { showSuccess, showError } = useToast()
+  const { aiModel, setAiModel, savingModel, fetchAiSettings, saveModel } = useAiSettings()
 
   const [authors, setAuthors] = useState([])
   const [stats, setStats] = useState({ total: 0, generated: 0, reviewed: 0 })
@@ -39,12 +43,13 @@ export default function AdminAuthorsPage() {
     }
   }, [showError])
 
-  // Fetch authors
+  // Fetch authors and AI settings
   useEffect(() => {
     if (user && isAdmin(user.email)) {
       fetchAuthors()
+      fetchAiSettings()
     }
-  }, [user, fetchAuthors])
+  }, [user, fetchAuthors, fetchAiSettings])
 
   // Filter authors based on filter mode (must be before early returns)
   const filteredAuthors = useMemo(() => {
@@ -118,11 +123,7 @@ export default function AdminAuthorsPage() {
   }
 
   if (authLoading || loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-700"></div>
-      </div>
-    )
+    return <LoadingSpinner />
   }
 
   if (!user || !isAdmin(user.email)) {
@@ -151,6 +152,15 @@ export default function AdminAuthorsPage() {
               {generating === 'all' ? 'Generating...' : 'Generate All Missing'}
             </button>
           </div>
+
+          {/* AI Settings */}
+          <AiSettingsCard
+            aiModel={aiModel}
+            setAiModel={setAiModel}
+            savingModel={savingModel}
+            saveModel={saveModel}
+            helperText="Select the OpenAI model to use for generating author bios. GPT-5 Mini is recommended for cost-effectiveness."
+          />
 
           {/* Stats */}
           <div className="grid grid-cols-3 gap-4 mb-8">

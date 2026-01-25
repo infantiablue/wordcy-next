@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import DefaultBookCover from '@/components/default-book-cover'
+import { getTopicDisplayName } from '@/lib/constants/topics'
 import ShareButton from '@/components/share-button'
 import { LikeButton } from '@/components/like-button'
 import { SaveButton } from '@/components/save-button'
@@ -268,13 +270,33 @@ export const OptimizedMasonry = ({
                   // Display mode
                   <>
                     <blockquote className={`${getQuoteFontSizeClass()} text-gray-900 dark:text-white mb-4 leading-relaxed italic`}>
-                      &ldquo;{quote.content}&rdquo;
+                      <Link
+                        href={`/q/${quote.id}`}
+                        className="hover:text-amber-800 dark:hover:text-amber-200 transition-colors"
+                      >
+                        &ldquo;{quote.content}&rdquo;
+                      </Link>
                     </blockquote>
 
                     {showBookInfo && (
                       <div className="text-sm text-gray-700 dark:text-gray-300 mb-4">
                         <div className="font-medium">{bookData.title}</div>
                         <div>by {bookData.author}</div>
+                      </div>
+                    )}
+
+                    {/* Topic pills for SEO interlinking */}
+                    {quote.topics?.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mb-4">
+                        {quote.topics.slice(0, 3).map(topic => (
+                          <Link
+                            key={topic}
+                            href={`/topics/${topic}`}
+                            className="text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/50 transition-colors"
+                          >
+                            {getTopicDisplayName(topic)}
+                          </Link>
+                        ))}
                       </div>
                     )}
 

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { generateAuthorBio } from '@/lib/ai/generate-author-bio'
 import { slugifyAuthor } from '@/lib/queries/authors'
+import { getConfiguredAiModel } from '@/lib/queries/config'
 
 /**
  * POST /api/admin/authors/generate-bio
@@ -26,6 +27,9 @@ export async function POST(request) {
     const supabase = createServiceClient()
     const slug = slugifyAuthor(authorName)
 
+    // Get configured AI model
+    const aiModel = await getConfiguredAiModel(supabase)
+
     // Get books by this author for context
     const { data: books } = await supabase
       .from('books')
@@ -35,7 +39,7 @@ export async function POST(request) {
     const bookTitles = books?.map((b) => b.title) || []
 
     // Generate bio using OpenAI
-    const bio = await generateAuthorBio(authorName, bookTitles)
+    const bio = await generateAuthorBio(authorName, bookTitles, { model: aiModel })
     if (!bio) {
       return NextResponse.json({ error: 'Failed to generate bio' }, { status: 500 })
     }
