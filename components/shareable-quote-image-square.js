@@ -13,6 +13,12 @@ import {
   ImageContainer,
   COLORS,
 } from './share-image-primitives'
+import {
+  truncateContent,
+  TEMPLATE_BACKGROUNDS,
+  VIGNETTE_GRADIENT,
+  FONT_SIZES,
+} from '@/lib/constants/share-image'
 
 // Dimensions: 1080x1080px (1:1 optimal for Instagram posts)
 const SQUARE = { width: 1080, height: 1080 }
@@ -29,9 +35,8 @@ const SQUARE = { width: 1080, height: 1080 }
  */
 const ShareableQuoteImageSquare = forwardRef(({ quote, book, isDark = false, template = 'editorial', fontFamily, brandingUrl }, ref) => {
   const coverUrl = getBookCoverUrl(book)
-  const displayContent = quote.content.length > 180
-    ? quote.content.substring(0, 177) + '...'
-    : quote.content
+  // Use centralized truncation with increased limit (300 chars for square)
+  const displayContent = truncateContent(quote.content, 'square')
 
   const props = { book, coverUrl, displayContent, isDark, fontFamily, brandingUrl }
 
@@ -50,16 +55,24 @@ ShareableQuoteImageSquare.displayName = 'ShareableQuoteImageSquare'
 
 /**
  * Editorial Magazine Template - Square Format
+ * Features: Warm gradient background, 4-tier font sizing, logo branding
  */
-const EditorialSquareTemplate = forwardRef(({ book, coverUrl, displayContent, isDark, fontFamily, brandingUrl }, ref) => (
-  <ImageContainer
-    ref={ref}
-    width={SQUARE.width}
-    height={SQUARE.height}
-    padding={0}
-    backgroundColor={isDark ? COLORS.bg.editorial.dark : COLORS.bg.editorial.light}
-    fontFamily={fontFamily}
-  >
+const EditorialSquareTemplate = forwardRef(({ book, coverUrl, displayContent, isDark, fontFamily, brandingUrl }, ref) => {
+  const bg = isDark ? TEMPLATE_BACKGROUNDS.editorial.dark : TEMPLATE_BACKGROUNDS.editorial.light
+
+  return (
+    <ImageContainer
+      ref={ref}
+      width={SQUARE.width}
+      height={SQUARE.height}
+      padding={0}
+      backgroundColor={bg.backgroundColor}
+      fontFamily={fontFamily}
+      style={{
+        backgroundImage: bg.backgroundImage,
+        backgroundSize: bg.backgroundSize,
+      }}
+    >
     {/* Main content */}
     <div style={{ flex: 1, padding: '60px 70px', display: 'flex', flexDirection: 'column' }}>
       {/* Top row: Book cover + Quote */}
@@ -81,8 +94,9 @@ const EditorialSquareTemplate = forwardRef(({ book, coverUrl, displayContent, is
         <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
           <QuoteText
             content={displayContent}
-            thresholds={{ long: 120, medium: 60 }}
-            sizes={{ long: 32, medium: 38, short: 44 }}
+            thresholds={FONT_SIZES.square.thresholds}
+            sizes={FONT_SIZES.square.editorial}
+            fontWeight={500}
             isDark={isDark}
             lineHeight={1.5}
             fontFamily={fontFamily}
@@ -99,16 +113,20 @@ const EditorialSquareTemplate = forwardRef(({ book, coverUrl, displayContent, is
         alignItems: 'flex-end',
       }}>
         <Attribution book={book} authorFontSize={26} titleFontSize={20} isDark={isDark} />
-        <Branding text={brandingUrl} fontSize={20} isDark={isDark} letterSpacing="0.06em" />
+        <Branding text={brandingUrl} fontSize={20} isDark={isDark} letterSpacing="0.06em" logoSize="medium" />
       </div>
     </div>
   </ImageContainer>
-))
+  )
+})
 
 EditorialSquareTemplate.displayName = 'EditorialSquareTemplate'
 
 /**
  * Gradient Accent Card Template - Square Format
+ * Features: Vignette overlay for depth, 4-tier font sizing, logo branding
+ * Note: Uses VIGNETTE_GRADIENT instead of TEMPLATE_BACKGROUNDS grid pattern
+ * to achieve a different visual effect (radial darkening at edges vs grid lines)
  */
 const GradientSquareTemplate = forwardRef(({ book, coverUrl, displayContent, isDark, fontFamily, brandingUrl }, ref) => (
   <ImageContainer
@@ -118,15 +136,28 @@ const GradientSquareTemplate = forwardRef(({ book, coverUrl, displayContent, isD
     padding={0}
     backgroundColor={isDark ? COLORS.bg.gradient.dark : COLORS.bg.gradient.light}
     fontFamily={fontFamily}
+    style={{ position: 'relative' }}
   >
+    {/* Vignette overlay for visual depth */}
+    <div style={{
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      background: isDark ? VIGNETTE_GRADIENT.dark : VIGNETTE_GRADIENT.light,
+      pointerEvents: 'none',
+    }} />
+
     {/* Gradient accent bar - top */}
     <GradientBar height={10} />
 
-    <div style={{ flex: 1, padding: '50px 60px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 40 }}>
+    <div style={{ flex: 1, padding: '50px 60px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 40, position: 'relative' }}>
       <QuoteText
         content={displayContent}
-        thresholds={{ long: 120, medium: 60 }}
-        sizes={{ long: 36, medium: 44, short: 52 }}
+        thresholds={FONT_SIZES.square.thresholds}
+        sizes={FONT_SIZES.square.gradient}
+        fontWeight={500}
         isDark={isDark}
         centered
         lineHeight={1.45}
@@ -150,8 +181,8 @@ const GradientSquareTemplate = forwardRef(({ book, coverUrl, displayContent, isD
       </div>
     </div>
 
-    <div style={{ padding: '30px 60px', display: 'flex', justifyContent: 'center' }}>
-      <Branding text={brandingUrl} fontSize={24} letterSpacing="0.1em" style={{ fontWeight: 700, color: COLORS.brandAlways }} />
+    <div style={{ padding: '30px 60px', display: 'flex', justifyContent: 'center', position: 'relative' }}>
+      <Branding text={brandingUrl} fontSize={24} letterSpacing="0.1em" logoSize="large" style={{ fontWeight: 700, color: COLORS.brandAlways }} />
     </div>
   </ImageContainer>
 ))
@@ -160,16 +191,24 @@ GradientSquareTemplate.displayName = 'GradientSquareTemplate'
 
 /**
  * Book-Centric Hero Template - Square Format
+ * Features: Subtle amber glow background, 4-tier font sizing, logo branding
  */
-const BookHeroSquareTemplate = forwardRef(({ book, coverUrl, displayContent, isDark, fontFamily, brandingUrl }, ref) => (
-  <ImageContainer
-    ref={ref}
-    width={SQUARE.width}
-    height={SQUARE.height}
-    padding={60}
-    backgroundColor={isDark ? COLORS.bg.bookHero.dark : COLORS.bg.bookHero.light}
-    fontFamily={fontFamily}
-  >
+const BookHeroSquareTemplate = forwardRef(({ book, coverUrl, displayContent, isDark, fontFamily, brandingUrl }, ref) => {
+  const bg = isDark ? TEMPLATE_BACKGROUNDS.bookHero.dark : TEMPLATE_BACKGROUNDS.bookHero.light
+
+  return (
+    <ImageContainer
+      ref={ref}
+      width={SQUARE.width}
+      height={SQUARE.height}
+      padding={60}
+      backgroundColor={bg.backgroundColor}
+      fontFamily={fontFamily}
+      style={{
+        backgroundImage: bg.backgroundImage,
+        backgroundSize: bg.backgroundSize,
+      }}
+    >
     {/* Main content - horizontal layout */}
     <div style={{ flex: 1, display: 'flex', gap: 40, alignItems: 'center' }}>
       {/* Book cover - enlarged from 240×360 to 280×420 */}
@@ -191,8 +230,9 @@ const BookHeroSquareTemplate = forwardRef(({ book, coverUrl, displayContent, isD
           <DecorativeQuote isDark={isDark} fontSize={70} style={{ left: -15, top: -8 }} />
           <QuoteText
             content={displayContent}
-            thresholds={{ long: 120, medium: 60 }}
-            sizes={{ long: 30, medium: 36, short: 42 }}
+            thresholds={FONT_SIZES.square.thresholds}
+            sizes={FONT_SIZES.square.bookHero}
+            fontWeight={400}
             isDark={isDark}
             fontFamily={fontFamily}
             style={{ paddingLeft: 24 }}
@@ -205,17 +245,18 @@ const BookHeroSquareTemplate = forwardRef(({ book, coverUrl, displayContent, isD
           titleFontSize={20}
           isDark={isDark}
           withDash
-          style={{ paddingLeft: 24, color: isDark ? '#d4d4d8' : '#3f3f46' }}
+          style={{ paddingLeft: 24 }}
         />
       </div>
     </div>
 
     <div style={{ display: 'flex', alignItems: 'center', gap: 16, paddingTop: 20 }}>
-      <Branding text={brandingUrl} fontSize={20} letterSpacing="0.06em" style={{ color: COLORS.brandAlways }} />
+      <Branding text={brandingUrl} fontSize={20} letterSpacing="0.06em" logoSize="medium" style={{ color: COLORS.brandAlways }} />
       <Divider isDark={isDark} />
     </div>
   </ImageContainer>
-))
+  )
+})
 
 BookHeroSquareTemplate.displayName = 'BookHeroSquareTemplate'
 

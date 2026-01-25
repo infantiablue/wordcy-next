@@ -2,7 +2,8 @@
 
 import { forwardRef } from 'react'
 import { getFontFamilyCSS, DEFAULT_QUOTE_FONT } from '@/lib/constants/google-fonts'
-import { COLORS as SHARED_COLORS } from '@/lib/constants/share-image'
+import { COLORS as SHARED_COLORS, getFontSize } from '@/lib/constants/share-image'
+import { WORDCY_LOGO_SVG, LOGO_SIZE, LOGO_TEXT_GAP } from '@/lib/constants/branding-assets'
 
 /**
  * Shared primitive components for shareable quote images
@@ -104,7 +105,7 @@ export function Attribution({
       <p style={{
         fontSize: authorFontSize,
         fontWeight: 600,
-        color: isDark ? '#d1d1d1' : '#333333',
+        color: isDark ? SHARED_COLORS.text.author.dark : SHARED_COLORS.text.author.light,
         margin: 0,
         fontFamily: 'system-ui, -apple-system, sans-serif',
       }}>
@@ -112,7 +113,7 @@ export function Attribution({
       </p>
       <p style={{
         fontSize: titleFontSize,
-        color: isDark ? '#9a9a9a' : '#666666',
+        color: isDark ? SHARED_COLORS.text.title.dark : SHARED_COLORS.text.title.light,
         margin: '6px 0 0 0',
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontStyle: 'italic',
@@ -124,54 +125,73 @@ export function Attribution({
 }
 
 /**
- * Branding text (user's public URL or wordcy.com)
+ * Branding with logo and text (user's public URL or wordcy.com)
  */
 export function Branding({
   text = 'wordcy.com',
   fontSize = 18,
   isDark = false,
   letterSpacing = '0.05em',
+  showLogo = true,
+  logoSize = 'medium',
   style = {},
 }) {
+  const logoSizeValue = LOGO_SIZE[logoSize] || LOGO_SIZE.medium
+
   return (
-    <p style={{
-      fontSize,
-      fontWeight: 600,
-      color: isDark ? '#d97706' : '#b45309',
-      margin: 0,
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      letterSpacing,
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: LOGO_TEXT_GAP,
       ...style,
     }}>
-      {text}
-    </p>
+      {showLogo && (
+        <img
+          src={WORDCY_LOGO_SVG}
+          alt=""
+          style={{
+            width: logoSizeValue.width,
+            height: logoSizeValue.height,
+          }}
+        />
+      )}
+      <p style={{
+        fontSize,
+        fontWeight: 600,
+        color: isDark ? SHARED_COLORS.brand.dark : SHARED_COLORS.brand.light,
+        margin: 0,
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        letterSpacing,
+      }}>
+        {text}
+      </p>
+    </div>
   )
 }
 
 /**
- * Quote text with smart font sizing based on content length
+ * Quote text with smart font sizing based on content length (4-tier system)
  */
 export function QuoteText({
   content,
-  thresholds = { long: 200, medium: 120 },
-  sizes = { long: 26, medium: 30, short: 34 },
+  thresholds = { long: 200, medium: 120, short: 50 },
+  sizes = { long: 26, medium: 30, short: 34, extraShort: 42 },
+  fontWeight = 500,  // Semi-bold default for better readability
   isDark = false,
   centered = false,
   lineHeight = 1.55,
   fontFamily = DEFAULT_QUOTE_FONT,
   style = {},
 }) {
-  const fontSize = content.length > thresholds.long
-    ? sizes.long
-    : content.length > thresholds.medium
-      ? sizes.medium
-      : sizes.short
+  // Use centralized getFontSize for consistent 4-tier sizing
+  const fontSize = getFontSize(content, thresholds, sizes)
 
   return (
     <p style={{
       fontSize,
+      fontWeight,
       lineHeight,
-      color: isDark ? '#e5e5e5' : '#2d2d2d',
+      color: isDark ? SHARED_COLORS.text.quote.dark : SHARED_COLORS.text.quote.light,
       fontStyle: 'italic',
       margin: 0,
       letterSpacing: '-0.01em',

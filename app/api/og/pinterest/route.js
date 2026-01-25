@@ -14,7 +14,10 @@ import {
   VALID_FONTS,
   getFontSize,
   truncateContent,
+  VIGNETTE_GRADIENT,
+  TEMPLATE_BACKGROUNDS,
 } from '@/lib/constants/share-image'
+import { WORDCY_LOGO_SVG, LOGO_SIZE, LOGO_TEXT_GAP } from '@/lib/constants/branding-assets'
 
 // Valid Pinterest shapes - maps to existing format dimensions
 const VALID_SHAPES = ['square', 'landscape', 'portrait']
@@ -36,6 +39,7 @@ function getFormatFromShape(shape) {
 
 /**
  * Editorial Template - Pinterest Version
+ * Features: Warm gradient background, 4-tier font sizing, logo branding
  * Adapts layout based on shape (portrait, square, landscape)
  */
 function EditorialPinterestLayout({ quote, displayContent, coverUrl, shape = 'portrait', font = 'Merriweather' }) {
@@ -43,6 +47,7 @@ function EditorialPinterestLayout({ quote, displayContent, coverUrl, shape = 'po
   const cover = COVER_SIZES[format]?.editorial || COVER_SIZES.story.editorial
   const fontSizes = FONT_SIZES[format]?.editorial || FONT_SIZES.story.editorial
   const thresholds = FONT_SIZES[format]?.thresholds || FONT_SIZES.story.thresholds
+  const bg = TEMPLATE_BACKGROUNDS.editorial.light
   // Use the actual font name - Satori will use the loaded Google Font
   const fontFamily = font
 
@@ -53,7 +58,9 @@ function EditorialPinterestLayout({ quote, displayContent, coverUrl, shape = 'po
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: COLORS.bg.editorial.light,
+        backgroundColor: bg.backgroundColor,
+        backgroundImage: bg.backgroundImage,
+        backgroundSize: bg.backgroundSize,
         fontFamily,
         padding: 60,
       }}
@@ -77,11 +84,12 @@ function EditorialPinterestLayout({ quote, displayContent, coverUrl, shape = 'po
         )}
       </div>
 
-      {/* Quote - centered */}
+      {/* Quote - 4-tier sizing with semi-bold weight */}
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <p
           style={{
             fontSize: getFontSize(displayContent, thresholds, fontSizes),
+            fontWeight: 500,
             lineHeight: 1.55,
             color: COLORS.text.quote.light,
             fontStyle: 'italic',
@@ -93,7 +101,7 @@ function EditorialPinterestLayout({ quote, displayContent, coverUrl, shape = 'po
         </p>
       </div>
 
-      {/* Attribution */}
+      {/* Attribution with logo branding */}
       <div style={{
         borderTop: `1px solid ${COLORS.border.editorial.light}`,
         paddingTop: 30,
@@ -108,9 +116,12 @@ function EditorialPinterestLayout({ quote, displayContent, coverUrl, shape = 'po
         <p style={{ fontSize: 22, color: COLORS.text.title.light, margin: 0, fontStyle: 'italic' }}>
           {quote.books?.title || 'Unknown Book'}
         </p>
-        <p style={{ fontSize: 40, fontWeight: 600, color: COLORS.brand.light, margin: '16px 0 0 0' }}>
-          {DEFAULT_BRANDING}
-        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: LOGO_TEXT_GAP, marginTop: 16 }}>
+          <img src={WORDCY_LOGO_SVG} alt="" width={LOGO_SIZE.large.width} height={LOGO_SIZE.large.height} />
+          <p style={{ fontSize: 40, fontWeight: 600, color: COLORS.brand.light, margin: 0 }}>
+            {DEFAULT_BRANDING}
+          </p>
+        </div>
       </div>
 
       {/* Gradient bottom border */}
@@ -121,7 +132,10 @@ function EditorialPinterestLayout({ quote, displayContent, coverUrl, shape = 'po
 
 /**
  * Gradient Template - Pinterest Version
+ * Features: Vignette overlay, 4-tier font sizing, logo branding
  * Adapts layout based on shape
+ * Note: Uses VIGNETTE_GRADIENT instead of TEMPLATE_BACKGROUNDS grid pattern
+ * to achieve a different visual effect (radial darkening at edges vs grid lines)
  */
 function GradientPinterestLayout({ quote, displayContent, coverUrl, shape = 'portrait', font = 'Merriweather' }) {
   const format = getFormatFromShape(shape)
@@ -140,19 +154,31 @@ function GradientPinterestLayout({ quote, displayContent, coverUrl, shape = 'por
         flexDirection: 'column',
         backgroundColor: COLORS.bg.gradient.light,
         fontFamily,
+        position: 'relative',
       }}
     >
+      {/* Vignette overlay for visual depth */}
+      <div style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: VIGNETTE_GRADIENT.light,
+      }} />
+
       {/* Gradient accent bar - top */}
       <div style={{ height: 10, background: COLORS.gradientBar, flexShrink: 0 }} />
 
       {/* Main content */}
-      <div style={{ flex: 1, padding: 60, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 50 }}>
-        {/* Quote */}
+      <div style={{ flex: 1, padding: 60, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 50, position: 'relative' }}>
+        {/* Quote - 4-tier sizing with semi-bold weight */}
         <p
           style={{
             fontSize: getFontSize(displayContent, thresholds, fontSizes),
+            fontWeight: 500,
             lineHeight: 1.5,
-            color: '#1a1a1a',
+            color: COLORS.text.quote.light,
             fontStyle: 'italic',
             fontFamily,
             margin: 0,
@@ -184,20 +210,23 @@ function GradientPinterestLayout({ quote, displayContent, coverUrl, shape = 'por
 
         {/* Attribution */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-          <p style={{ fontSize: 28, fontWeight: 600, color: '#222222', margin: 0 }}>
+          <p style={{ fontSize: 28, fontWeight: 600, color: COLORS.text.author.light, margin: 0 }}>
             {quote.books?.author || 'Unknown Author'}
           </p>
-          <p style={{ fontSize: 22, color: '#555555', margin: 0, fontStyle: 'italic' }}>
+          <p style={{ fontSize: 22, color: COLORS.text.title.light, margin: 0, fontStyle: 'italic' }}>
             {quote.books?.title || 'Unknown Book'}
           </p>
         </div>
       </div>
 
-      {/* Footer with branding */}
-      <div style={{ padding: '30px 60px', display: 'flex', justifyContent: 'center' }}>
-        <p style={{ fontSize: 44, fontWeight: 700, color: COLORS.brandAlways, margin: 0, letterSpacing: '0.08em' }}>
-          {DEFAULT_BRANDING}
-        </p>
+      {/* Footer with logo branding */}
+      <div style={{ padding: '30px 60px', display: 'flex', justifyContent: 'center', position: 'relative' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: LOGO_TEXT_GAP }}>
+          <img src={WORDCY_LOGO_SVG} alt="" width={LOGO_SIZE.large.width} height={LOGO_SIZE.large.height} />
+          <p style={{ fontSize: 44, fontWeight: 700, color: COLORS.brandAlways, margin: 0, letterSpacing: '0.08em' }}>
+            {DEFAULT_BRANDING}
+          </p>
+        </div>
       </div>
 
       {/* Gradient bottom border */}
@@ -208,6 +237,7 @@ function GradientPinterestLayout({ quote, displayContent, coverUrl, shape = 'por
 
 /**
  * Book Hero Template - Pinterest Version
+ * Features: Subtle amber glow background, 4-tier font sizing, logo branding
  * Large book cover as visual anchor
  */
 function BookHeroPinterestLayout({ quote, displayContent, coverUrl, shape = 'portrait', font = 'Merriweather' }) {
@@ -215,6 +245,7 @@ function BookHeroPinterestLayout({ quote, displayContent, coverUrl, shape = 'por
   const cover = COVER_SIZES[format]?.bookHero || COVER_SIZES.story.bookHero
   const fontSizes = FONT_SIZES[format]?.bookHero || FONT_SIZES.story.bookHero
   const thresholds = FONT_SIZES[format]?.thresholds || FONT_SIZES.story.thresholds
+  const bg = TEMPLATE_BACKGROUNDS.bookHero.light
   // Use the actual font name - Satori will use the loaded Google Font
   const fontFamily = font
 
@@ -225,7 +256,9 @@ function BookHeroPinterestLayout({ quote, displayContent, coverUrl, shape = 'por
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: COLORS.bg.bookHero.light,
+        backgroundColor: bg.backgroundColor,
+        backgroundImage: bg.backgroundImage,
+        backgroundSize: bg.backgroundSize,
         fontFamily,
         padding: 60,
       }}
@@ -249,13 +282,14 @@ function BookHeroPinterestLayout({ quote, displayContent, coverUrl, shape = 'por
         )}
       </div>
 
-      {/* Quote */}
+      {/* Quote - 4-tier sizing */}
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <p
           style={{
             fontSize: getFontSize(displayContent, thresholds, fontSizes),
+            fontWeight: 400,
             lineHeight: 1.6,
-            color: '#27272a',
+            color: COLORS.text.quote.light,
             fontStyle: 'italic',
             margin: 0,
             textAlign: 'center',
@@ -269,19 +303,22 @@ function BookHeroPinterestLayout({ quote, displayContent, coverUrl, shape = 'por
 
       {/* Attribution */}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginTop: 20 }}>
-        <p style={{ fontSize: 28, fontWeight: 600, color: '#3f3f46', margin: 0 }}>
+        <p style={{ fontSize: 28, fontWeight: 600, color: COLORS.text.author.light, margin: 0 }}>
           — {quote.books?.author || 'Unknown Author'}
         </p>
-        <p style={{ fontSize: 22, color: '#71717a', margin: 0, fontStyle: 'italic' }}>
+        <p style={{ fontSize: 22, color: COLORS.text.title.light, margin: 0, fontStyle: 'italic' }}>
           {quote.books?.title || 'Unknown Book'}
         </p>
       </div>
 
-      {/* Footer */}
+      {/* Footer with logo branding */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 30 }}>
-        <p style={{ fontSize: 40, fontWeight: 600, color: COLORS.brandAlways, margin: 0 }}>
-          {DEFAULT_BRANDING}
-        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: LOGO_TEXT_GAP }}>
+          <img src={WORDCY_LOGO_SVG} alt="" width={LOGO_SIZE.large.width} height={LOGO_SIZE.large.height} />
+          <p style={{ fontSize: 40, fontWeight: 600, color: COLORS.brandAlways, margin: 0 }}>
+            {DEFAULT_BRANDING}
+          </p>
+        </div>
         <div style={{ flex: 1, height: 1, backgroundColor: COLORS.border.bookHero.light }} />
       </div>
 

@@ -12,15 +12,20 @@ import {
   DEFAULT_BRANDING,
   getFontSize,
   truncateContent,
+  VIGNETTE_GRADIENT,
+  TEMPLATE_BACKGROUNDS,
 } from '@/lib/constants/share-image'
+import { WORDCY_LOGO_SVG, LOGO_SIZE, LOGO_TEXT_GAP } from '@/lib/constants/branding-assets'
 
 /**
  * Editorial Magazine Template - OG Image
+ * Features: Warm gradient background, 4-tier font sizing, logo branding
  */
 function EditorialOGLayout({ quote, displayContent, coverUrl }) {
   const cover = COVER_SIZES.landscape.editorial
   const fontSizes = FONT_SIZES.landscape.editorial
   const thresholds = FONT_SIZES.landscape.thresholds
+  const bg = TEMPLATE_BACKGROUNDS.editorial.light
 
   return (
     <div
@@ -29,7 +34,9 @@ function EditorialOGLayout({ quote, displayContent, coverUrl }) {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: COLORS.bg.editorial.light,
+        backgroundColor: bg.backgroundColor,
+        backgroundImage: bg.backgroundImage,
+        backgroundSize: bg.backgroundSize,
         fontFamily: 'Georgia, serif',
       }}
     >
@@ -55,11 +62,12 @@ function EditorialOGLayout({ quote, displayContent, coverUrl }) {
 
         {/* Right: Quote and attribution */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingTop: 10, paddingBottom: 10 }}>
-          {/* Quote */}
+          {/* Quote - 4-tier sizing with semi-bold weight */}
           <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
             <p
               style={{
                 fontSize: getFontSize(displayContent, thresholds, fontSizes),
+                fontWeight: 500,
                 lineHeight: 1.55,
                 color: COLORS.text.quote.light,
                 fontStyle: 'italic',
@@ -70,7 +78,7 @@ function EditorialOGLayout({ quote, displayContent, coverUrl }) {
             </p>
           </div>
 
-          {/* Attribution */}
+          {/* Attribution with logo branding */}
           <div style={{ borderTop: `1px solid ${COLORS.border.editorial.light}`, paddingTop: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <p style={{ fontSize: 22, fontWeight: 600, color: COLORS.text.author.light, margin: 0 }}>
@@ -80,9 +88,12 @@ function EditorialOGLayout({ quote, displayContent, coverUrl }) {
                 {quote.books?.title || 'Unknown Book'}
               </p>
             </div>
-            <p style={{ fontSize: 18, fontWeight: 600, color: COLORS.brand.light, margin: 0 }}>
-              {DEFAULT_BRANDING}
-            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: LOGO_TEXT_GAP }}>
+              <img src={WORDCY_LOGO_SVG} alt="" width={LOGO_SIZE.medium.width} height={LOGO_SIZE.medium.height} />
+              <p style={{ fontSize: 18, fontWeight: 600, color: COLORS.brand.light, margin: 0 }}>
+                {DEFAULT_BRANDING}
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -95,6 +106,9 @@ function EditorialOGLayout({ quote, displayContent, coverUrl }) {
 
 /**
  * Gradient Accent Card Template - OG Image
+ * Features: Vignette overlay, 4-tier font sizing, logo branding
+ * Note: Uses VIGNETTE_GRADIENT instead of TEMPLATE_BACKGROUNDS grid pattern
+ * to achieve a different visual effect (radial darkening at edges vs grid lines)
  */
 function GradientOGLayout({ quote, displayContent, coverUrl }) {
   const cover = COVER_SIZES.landscape.gradient
@@ -110,20 +124,32 @@ function GradientOGLayout({ quote, displayContent, coverUrl }) {
         flexDirection: 'column',
         backgroundColor: COLORS.bg.gradient.light,
         fontFamily: 'system-ui, sans-serif',
+        position: 'relative',
       }}
     >
+      {/* Vignette overlay for visual depth */}
+      <div style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: VIGNETTE_GRADIENT.light,
+      }} />
+
       {/* Gradient accent bar - top */}
       <div style={{ height: 8, background: COLORS.gradientBar, flexShrink: 0 }} />
 
       {/* Main content */}
-      <div style={{ flex: 1, padding: '50px 60px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-        {/* Quote */}
+      <div style={{ flex: 1, padding: '50px 60px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', position: 'relative' }}>
+        {/* Quote - 4-tier sizing with semi-bold weight */}
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingBottom: 20 }}>
           <p
             style={{
               fontSize: getFontSize(displayContent, thresholds, fontSizes),
+              fontWeight: 500,
               lineHeight: 1.5,
-              color: '#1a1a1a',
+              color: COLORS.text.quote.light,
               fontStyle: 'italic',
               fontFamily: 'Georgia, serif',
               margin: 0,
@@ -135,7 +161,7 @@ function GradientOGLayout({ quote, displayContent, coverUrl }) {
           </p>
         </div>
 
-        {/* Bottom section */}
+        {/* Bottom section with logo branding */}
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 24 }}>
             {/* Book cover */}
@@ -154,17 +180,20 @@ function GradientOGLayout({ quote, displayContent, coverUrl }) {
               <OGCoverFallback width={cover.width} height={cover.height} borderRadius={6} fontSize={42} />
             )}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <p style={{ fontSize: 24, fontWeight: 600, color: '#222222', margin: 0 }}>
+              <p style={{ fontSize: 24, fontWeight: 600, color: COLORS.text.author.light, margin: 0 }}>
                 {quote.books?.author || 'Unknown Author'}
               </p>
-              <p style={{ fontSize: 18, color: '#555555', margin: '4px 0 0 0', fontStyle: 'italic' }}>
+              <p style={{ fontSize: 18, color: COLORS.text.title.light, margin: '4px 0 0 0', fontStyle: 'italic' }}>
                 {quote.books?.title || 'Unknown Book'}
               </p>
             </div>
           </div>
-          <p style={{ fontSize: 20, fontWeight: 700, color: COLORS.brandAlways, margin: 0 }}>
-            {DEFAULT_BRANDING}
-          </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: LOGO_TEXT_GAP }}>
+            <img src={WORDCY_LOGO_SVG} alt="" width={LOGO_SIZE.large.width} height={LOGO_SIZE.large.height} />
+            <p style={{ fontSize: 20, fontWeight: 700, color: COLORS.brandAlways, margin: 0 }}>
+              {DEFAULT_BRANDING}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -176,11 +205,13 @@ function GradientOGLayout({ quote, displayContent, coverUrl }) {
 
 /**
  * Book-Centric Hero Template - OG Image
+ * Features: Subtle amber glow background, 4-tier font sizing, logo branding
  */
 function BookHeroOGLayout({ quote, displayContent, coverUrl }) {
   const cover = COVER_SIZES.landscape.bookHero
   const fontSizes = FONT_SIZES.landscape.bookHero
   const thresholds = FONT_SIZES.landscape.thresholds
+  const bg = TEMPLATE_BACKGROUNDS.bookHero.light
 
   return (
     <div
@@ -189,12 +220,14 @@ function BookHeroOGLayout({ quote, displayContent, coverUrl }) {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: COLORS.bg.bookHero.light,
+        backgroundColor: bg.backgroundColor,
+        backgroundImage: bg.backgroundImage,
+        backgroundSize: bg.backgroundSize,
         fontFamily: 'Georgia, serif',
       }}
     >
-      {/* Main content */}
-      <div style={{ flex: 1, display: 'flex', gap: 50, alignItems: 'center', padding: '40px 50px 30px 50px' }}>
+      {/* Main content - fixed padding: 40px all sides minimum */}
+      <div style={{ flex: 1, display: 'flex', gap: 50, alignItems: 'center', padding: '40px 50px 40px 50px' }}>
         {/* Large book cover */}
         <div style={{ display: 'flex' }}>
           {coverUrl ? (
@@ -219,8 +252,9 @@ function BookHeroOGLayout({ quote, displayContent, coverUrl }) {
             <p
               style={{
                 fontSize: getFontSize(displayContent, thresholds, fontSizes),
+                fontWeight: 400,
                 lineHeight: 1.6,
-                color: '#27272a',
+                color: COLORS.text.quote.light,
                 fontStyle: 'italic',
                 margin: 0,
                 paddingLeft: 30,
@@ -231,21 +265,24 @@ function BookHeroOGLayout({ quote, displayContent, coverUrl }) {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', paddingLeft: 30 }}>
-            <p style={{ fontSize: 24, fontWeight: 600, color: '#3f3f46', margin: 0 }}>
+            <p style={{ fontSize: 24, fontWeight: 600, color: COLORS.text.author.light, margin: 0 }}>
               — {quote.books?.author || 'Unknown Author'}
             </p>
-            <p style={{ fontSize: 18, color: '#71717a', margin: '8px 0 0 0', fontStyle: 'italic' }}>
+            <p style={{ fontSize: 18, color: COLORS.text.title.light, margin: '8px 0 0 0', fontStyle: 'italic' }}>
               {quote.books?.title || 'Unknown Book'}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Footer */}
+      {/* Footer with logo branding */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '0 50px 20px 50px' }}>
-        <p style={{ fontSize: 18, fontWeight: 600, color: COLORS.brandAlways, margin: 0 }}>
-          {DEFAULT_BRANDING}
-        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: LOGO_TEXT_GAP }}>
+          <img src={WORDCY_LOGO_SVG} alt="" width={LOGO_SIZE.medium.width} height={LOGO_SIZE.medium.height} />
+          <p style={{ fontSize: 18, fontWeight: 600, color: COLORS.brandAlways, margin: 0 }}>
+            {DEFAULT_BRANDING}
+          </p>
+        </div>
         <div style={{ flex: 1, height: 1, backgroundColor: COLORS.border.bookHero.light }} />
       </div>
 
