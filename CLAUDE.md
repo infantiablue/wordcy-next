@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Wordcy is a web application (with mobile responsive layout) to help user to quikly save favorite quotes from books, and make their own personal collections.
 
+**Main Tagline:** "Keep the Words That Shape You"
+
 ## Project Guideline
 
 - Keep the UI clean and simple, support dark/light mode.
@@ -40,6 +42,7 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
       - `/admin/crawled-content` - Manage crawled quotes from Goodreads
       - `/admin/crawler` - Goodreads quote crawler interface
       - `/admin/fonts` - Font management for display and share images
+      - `/admin/topics` - AI quote categorization into topics/emotions
       - `/admin/twitter-posting` - Automated Twitter/X and Pinterest posting
     - `/auth` - Authentication pages (login, signup, callback)
     - `/author/[slug]` - SEO author pages with AI-generated bios
@@ -58,8 +61,10 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
     - `/zen` - Immersive quote reading experience
 - `/app/api` - API routes
   - `/admin` - Admin API routes (protected with verifyAdminAccess)
+    - `ai-settings` - AI model configuration (GET/PUT)
     - `auth-providers` - Toggle OAuth provider settings
     - `authors` - AI author bio generation and management
+    - `categorize-quotes` - AI quote categorization batch processing
     - `crawled-quotes` - CRUD for crawled quotes
     - `delete-book` - Delete books (bypasses RLS)
     - `clear-explore` - Clear all crawled quotes
@@ -82,6 +87,9 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
   - `seo/breadcrumbs.js` - SEO breadcrumb navigation component
   - `seo/faq-section.js` - FAQ section with JSON-LD schema
   - `theme-provider.js` - Dark/light mode theme provider
+  - `/admin` - Admin UI components
+    - `ai-settings-card.js` - Shared AI model selector for admin pages
+    - `crawler-progress-card.js` - Crawler progress display
   - `/explore` - Explore page components
     - `explore-client.js` - Client-side explore functionality
   - `/skeletons` - Shared loading skeleton components (DRY)
@@ -90,6 +98,7 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
     - `quote-skeleton.js` - Reusable quote loading state with list/grid variants
   - `/zen` - Zen mode UI components (ZenBackground, ZenControls, ZenQuoteDisplay, ZenAudioPlayer)
 - `/hooks` - React hooks
+  - `useAiSettings.js` - AI model configuration state and persistence
   - `useAuthProviders.js` - Fetches enabled OAuth providers from database
   - `useClickOutside.js` - Click outside detection for dropdowns
   - `useDashboardData.js` - Dashboard data fetching with shared stats calculation
@@ -100,9 +109,12 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 - `/lib` - Utility functions and API clients
   - `/ai` - AI content generation
     - `generate-author-bio.js` - OpenAI-powered author bio generation
+    - `generate-quote-topics.js` - AI quote categorization into topics/emotions
   - `/constants` - Shared constants
+    - `ai-models.js` - AI model definitions and validation
     - `auth.js` - OAuth provider configuration
     - `fonts.js` - Centralized font definitions for display and images
+    - `topics.js` - Topic and emotion constants for categorization
     - `username.js` - Username validation rules and reserved words
   - `/emails` - Email templates (React Email)
     - `welcome.jsx` - Welcome email template
@@ -110,6 +122,8 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
   - `/queries` - Database query utilities with React cache
     - `authors.js` - Author queries (getAllAuthors, getAuthorBySlug, etc.)
     - `books.js` - Book queries (getAllBooks, getBookBySlug, etc.)
+    - `config.js` - App configuration queries (AI model, share template)
+    - `topics.js` - Topic queries and categorization utilities
   - `/seo` - SEO utilities
     - `breadcrumbs.js` - Breadcrumb generation
     - `metadata.js` - Page metadata generators
@@ -274,6 +288,66 @@ import { generateAuthorBio } from '@/lib/ai/generate-author-bio'
 // Generate bio for author with their book titles
 const bio = await generateAuthorBio('George Orwell', ['1984', 'Animal Farm'])
 ```
+
+### AI Quote Categorization (Topics & Emotions)
+
+Admin-triggered batch categorization of quotes into topics and emotions for programmatic SEO.
+
+**Database columns on `quotes` table:**
+
+- `primary_topic` - Single most relevant topic slug
+- `topics` - Array of 1-3 topic slugs (includes primary_topic)
+- `emotions` - Array of 1-2 emotion slugs
+- `ai_categorized_at` - Timestamp when AI categorized the quote
+
+**Topic constants (`lib/constants/topics.js`):**
+
+```javascript
+import {
+  VALID_TOPICS,           // 33 topic slugs
+  VALID_EMOTIONS,         // 15 emotion slugs
+  getTopicDisplayName,    // 'self-discovery' → 'Self-Discovery'
+  getEmotionDisplayName,  // 'melancholy' → 'Melancholy'
+  validateTopics,         // Filter to only valid topics
+  validateEmotions,       // Filter to only valid emotions
+} from '@/lib/constants/topics'
+```
+
+**Available topics:** love, life, wisdom, success, happiness, friendship, courage, change, hope, time, nature, truth, dreams, faith, motivation, self-discovery, resilience, mindfulness, heartbreak, solitude, family, gratitude, stoicism, freedom, purpose, knowledge, creativity, beauty, books, writing, adventure, work, leadership
+
+**Available emotions:** joy, sorrow, romance, fury, fear, wonder, nostalgia, melancholy, hope, empowerment, inspiration, contemplation, serenity, humor, isolation
+
+**Categorize a single quote:**
+
+```javascript
+import { categorizeQuote } from '@/lib/ai/generate-quote-topics'
+
+const result = await categorizeQuote(
+  quoteContent,
+  bookTitle,
+  authorName,
+  { model: 'gpt-5-mini' }
+)
+// Returns: { topics: ['wisdom', 'life'], primary_topic: 'wisdom', emotions: ['contemplation'] }
+```
+
+**Topic query utilities (`lib/queries/topics.js`):**
+
+```javascript
+import {
+  getAllTopics,              // Get all topics with quote counts
+  getTopicBySlug,            // Get topic with its quotes
+  getTopTopics,              // Get top N topics by quote count
+  getUncategorizedQuotesCount, // Count quotes needing categorization
+  getUncategorizedQuotes,    // Get batch of uncategorized quotes
+  updateQuoteCategorization, // Update quote with AI results
+  refreshTopicCounts,        // Refresh topic_count via RPC
+} from '@/lib/queries/topics'
+```
+
+**Admin UI:** `/admin/topics` - Batch categorization with progress tracking
+
+**Topic pages:** `/topics` - Index of all topics, `/topics/[slug]` - Quotes by topic
 
 ## Admin Authentication Pattern
 
@@ -766,3 +840,95 @@ const topBooks = getTopItemsForSchema(books, {
 | Books index (`/books-browse`) | CollectionPage + ItemList | `generateCollectionSchema()` with items |
 | FAQ sections | FAQPage | `generateFAQSchema()` |
 | Breadcrumbs | BreadcrumbList | `generateBreadcrumbSchema()` |
+
+## OpenAI Integration
+
+### GPT-5 and O-Series Model Compatibility
+
+The OpenAI wrapper (`lib/openai.js`) handles model-specific API differences:
+
+```javascript
+import { generateCompletion, parseJSONResponse } from '@/lib/openai'
+
+// Basic usage (uses configured default model)
+const response = await generateCompletion(prompt, {
+  maxTokens: 1500,
+  temperature: 0.7,        // Ignored for GPT-5/o-series
+  reasoningEffort: 'medium' // Only used for GPT-5/o-series
+})
+
+// Parse JSON response safely
+const data = parseJSONResponse(response)
+```
+
+**Model-specific handling:**
+
+| Parameter | GPT-4/Legacy | GPT-5/O-series |
+|-----------|--------------|----------------|
+| Token limit | `max_tokens` | `max_completion_tokens` |
+| Creativity | `temperature` | `reasoning_effort` |
+| Values | 0.0-2.0 | `'low'`, `'medium'`, `'high'` |
+
+**Reasoning effort guidelines:**
+
+- `'low'` - Simple tasks, cost-effective
+- `'medium'` - Balanced accuracy/cost (default)
+- `'high'` - Creative or complex tasks (author bios)
+
+**Current usage:**
+
+```javascript
+// Quote categorization - medium reasoning (balanced)
+await generateCompletion(prompt, {
+  maxTokens: 1500,
+  reasoningEffort: 'medium',
+})
+
+// Author bio generation - high reasoning (creative)
+await generateCompletion(prompt, {
+  maxTokens: 2000,
+  reasoningEffort: 'high',
+})
+```
+
+### AI Model Configuration
+
+Admins can configure which AI model to use via the admin UI. The model is stored in `app_config.ai_model`.
+
+```javascript
+import { getConfiguredAiModel } from '@/lib/queries/config'
+
+// Get configured model (with fallback to default)
+const aiModel = await getConfiguredAiModel(supabase)
+```
+
+**Admin hook for AI settings:**
+
+```javascript
+import { useAiSettings } from '@/hooks/useAiSettings'
+
+const { aiModel, setAiModel, savingModel, fetchAiSettings, saveModel } = useAiSettings()
+```
+
+## Admin Components
+
+### AI Settings Card
+
+Shared component for AI model configuration in admin pages:
+
+```javascript
+import { AiSettingsCard } from '@/components/admin/ai-settings-card'
+
+<AiSettingsCard
+  aiModel={aiModel}
+  setAiModel={setAiModel}
+  savingModel={savingModel}
+  saveModel={saveModel}
+  helperText="Context-specific description of what the AI model is used for."
+/>
+```
+
+**Used in:**
+
+- `app/(main)/admin/authors/page.js` - Author bio generation
+- `app/(main)/admin/topics/page.js` - Quote categorization

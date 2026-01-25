@@ -7,6 +7,7 @@ import { generateCollectionSchema, generateBreadcrumbSchema, getTopItemsForSchem
 import { getAuthorsIndexBreadcrumbs } from '@/lib/seo/breadcrumbs'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { BASE_URL } from '@/lib/constants'
+import { groupByFirstLetter } from '@/lib/utils'
 
 // ISR: Revalidate every 24 hours
 export const revalidate = 86400
@@ -27,27 +28,7 @@ export default async function AuthorsIndexPage() {
   const breadcrumbs = getAuthorsIndexBreadcrumbs()
 
   // Group authors by first letter
-  const groupedAuthors = authors.reduce((acc, author) => {
-    let firstLetter = author.name[0]?.toUpperCase() || '#'
-
-    // Group all digits under "0-9"
-    if (/\d/.test(firstLetter)) {
-      firstLetter = '0-9'
-    }
-
-    if (!acc[firstLetter]) {
-      acc[firstLetter] = []
-    }
-    acc[firstLetter].push(author)
-    return acc
-  }, {})
-
-  // Sort letters, ensuring "0-9" comes first if present
-  const letters = Object.keys(groupedAuthors).sort((a, b) => {
-    if (a === '0-9') return -1
-    if (b === '0-9') return 1
-    return a.localeCompare(b)
-  })
+  const { grouped: groupedAuthors, letters } = groupByFirstLetter(authors, 'name')
 
   // Prepare first 10 authors for itemListElement (sorted by quote count)
   const topAuthors = getTopItemsForSchema(authors, {

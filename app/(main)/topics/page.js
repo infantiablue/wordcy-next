@@ -6,6 +6,26 @@ import { generateTopicsIndexMetadata } from '@/lib/seo/metadata'
 import { getTopicsIndexBreadcrumbs } from '@/lib/seo/breadcrumbs'
 import { generateCollectionSchema, getTopItemsForSchema } from '@/lib/seo/schemas'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
+import { TOPIC_CATEGORIES } from '@/lib/constants/topics'
+
+/**
+ * Reusable topic card component
+ */
+function TopicCard({ topic }) {
+  return (
+    <Link
+      href={`/topics/${topic.slug}`}
+      className="group bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-amber-300 dark:hover:border-amber-700 transition-all"
+    >
+      <h3 className="font-medium text-gray-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
+        {topic.name}
+      </h3>
+      <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        {topic.quote_count} quotes
+      </p>
+    </Link>
+  )
+}
 
 // ISR: Revalidate every 24 hours
 export const revalidate = 86400
@@ -43,18 +63,12 @@ export default async function TopicsIndexPage() {
     itemType: 'Thing',
   })
 
-  // Group topics by category for display
-  const topicCategories = {
-    'Core Themes': ['love', 'life', 'wisdom', 'success', 'happiness', 'friendship', 'courage', 'change', 'hope', 'time', 'nature', 'truth', 'dreams', 'faith'],
-    'Personal Growth': ['motivation', 'self-discovery', 'resilience', 'mindfulness'],
-    'Emotions & Relationships': ['heartbreak', 'solitude', 'family', 'gratitude'],
-    'Philosophy': ['stoicism', 'freedom', 'purpose', 'knowledge'],
-    'Creativity & Beauty': ['creativity', 'beauty', 'books', 'writing'],
-    'Adventure & Action': ['adventure', 'work', 'leadership'],
-  }
-
   // Create a map for quick lookup
   const topicMap = new Map(topics.map(t => [t.slug, t]))
+
+  // Pre-compute categorized slugs once with Set for O(1) lookups
+  const categorizedSlugs = new Set(Object.values(TOPIC_CATEGORIES).flat())
+  const uncategorizedTopics = topics.filter(t => !categorizedSlugs.has(t.slug) && t.quote_count > 0)
 
   return (
     <>
@@ -80,7 +94,7 @@ export default async function TopicsIndexPage() {
 
             {/* Topics by Category */}
             <div className="space-y-10">
-              {Object.entries(topicCategories).map(([category, slugs]) => {
+              {Object.entries(TOPIC_CATEGORIES).map(([category, slugs]) => {
                 const categoryTopics = slugs
                   .map(slug => topicMap.get(slug))
                   .filter(Boolean)
@@ -95,18 +109,7 @@ export default async function TopicsIndexPage() {
                     </h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                       {categoryTopics.map((topic) => (
-                        <Link
-                          key={topic.slug}
-                          href={`/topics/${topic.slug}`}
-                          className="group bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-amber-300 dark:hover:border-amber-700 transition-all"
-                        >
-                          <h3 className="font-medium text-gray-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
-                            {topic.name}
-                          </h3>
-                          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            {topic.quote_count} quotes
-                          </p>
-                        </Link>
+                        <TopicCard key={topic.slug} topic={topic} />
                       ))}
                     </div>
                   </section>
@@ -115,28 +118,15 @@ export default async function TopicsIndexPage() {
             </div>
 
             {/* All Topics List (for topics not in categories) */}
-            {topics.filter(t => !Object.values(topicCategories).flat().includes(t.slug) && t.quote_count > 0).length > 0 && (
+            {uncategorizedTopics.length > 0 && (
               <section className="mt-10">
                 <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
                   Other Topics
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                  {topics
-                    .filter(t => !Object.values(topicCategories).flat().includes(t.slug) && t.quote_count > 0)
-                    .map((topic) => (
-                      <Link
-                        key={topic.slug}
-                        href={`/topics/${topic.slug}`}
-                        className="group bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-amber-300 dark:hover:border-amber-700 transition-all"
-                      >
-                        <h3 className="font-medium text-gray-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
-                          {topic.name}
-                        </h3>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                          {topic.quote_count} quotes
-                        </p>
-                      </Link>
-                    ))}
+                  {uncategorizedTopics.map((topic) => (
+                    <TopicCard key={topic.slug} topic={topic} />
+                  ))}
                 </div>
               </section>
             )}

@@ -9,10 +9,10 @@ import { HeroQuotePreview } from '@/components/landing/hero-quote-preview'
 import { ZenModePreview } from '@/components/landing/zen-mode-preview'
 
 export const metadata = {
-  title: 'Wordcy - Your Personal Quote Sanctuary',
+  title: 'Wordcy - Keep the Words That Shape You',
   description: 'Save, organize, and rediscover your favorite book quotes. Immersive Zen Mode, smart duplicate detection, and beautiful typography.',
   openGraph: {
-    title: 'Wordcy - Your Personal Quote Sanctuary',
+    title: 'Wordcy - Keep the Words That Shape You',
     description: 'Capture passages that move you. Never lose a great idea again.',
   },
 }
@@ -200,9 +200,9 @@ export default async function Home() {
       <section className="py-16 md:py-24 px-4">
         <div className="max-w-6xl mx-auto text-center">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 dark:text-white mb-6">
-            Your Personal{' '}
+            Keep the Words{' '}
             <span className="bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
-              Quote Sanctuary
+              That Shape You
             </span>
           </h1>
           <p className="text-lg md:text-xl text-gray-700 dark:text-gray-300 mb-8 max-w-2xl mx-auto">

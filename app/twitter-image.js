@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og'
 
 export const runtime = 'edge'
 
-export const alt = 'Wordcy - Your Personal Quote Sanctuary'
+export const alt = 'Wordcy - Keep the Words That Shape You'
 export const size = {
   width: 1200,
   height: 675,
@@ -83,7 +83,7 @@ export default async function Image() {
             textShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
           }}
         >
-          Your Personal Quote Sanctuary
+          Keep the Words That Shape You
         </p>
 
         {/* Features */}

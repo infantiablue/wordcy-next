@@ -7,7 +7,7 @@ import { generateBooksIndexMetadata } from '@/lib/seo/metadata'
 import { generateCollectionSchema, generateBreadcrumbSchema, getTopItemsForSchema } from '@/lib/seo/schemas'
 import { getBooksIndexBreadcrumbs } from '@/lib/seo/breadcrumbs'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
-import { getBookCoverUrl } from '@/lib/utils'
+import { getBookCoverUrl, groupByFirstLetter } from '@/lib/utils'
 import { BASE_URL } from '@/lib/constants'
 
 // ISR: Revalidate every 24 hours
@@ -28,32 +28,8 @@ export default async function BooksIndexPage() {
   const books = await getBooks()
   const breadcrumbs = getBooksIndexBreadcrumbs()
 
-  // Group books by first letter of title
-  const groupedBooks = books.reduce((acc, book) => {
-    // Skip leading punctuation and articles (A, An, The) for sorting
-    const titleForSort = book.title
-      .replace(/^["'\[\(]+/, '') // Strip leading quotes, brackets, parentheses
-      .replace(/^(A |An |The )/i, '')
-    let firstLetter = titleForSort[0]?.toUpperCase() || '#'
-
-    // Group all digits under "0-9"
-    if (/\d/.test(firstLetter)) {
-      firstLetter = '0-9'
-    }
-
-    if (!acc[firstLetter]) {
-      acc[firstLetter] = []
-    }
-    acc[firstLetter].push(book)
-    return acc
-  }, {})
-
-  // Sort letters, ensuring "0-9" comes first if present
-  const letters = Object.keys(groupedBooks).sort((a, b) => {
-    if (a === '0-9') return -1
-    if (b === '0-9') return 1
-    return a.localeCompare(b)
-  })
+  // Group books by first letter of title (strip articles like "A", "An", "The")
+  const { grouped: groupedBooks, letters } = groupByFirstLetter(books, 'title', { stripArticles: true })
 
   // Prepare first 10 books for itemListElement (sorted by quote count)
   const topBooks = getTopItemsForSchema(books, {
@@ -140,6 +116,7 @@ export default async function BooksIndexPage() {
                               height={180}
                               className="mx-auto mb-2 rounded shadow-sm object-cover"
                               style={{ width: 120, height: 180 }}
+                              unoptimized={coverUrl?.includes('books.google') || coverUrl?.includes('googleusercontent')}
                             />
                           ) : (
                             <div
