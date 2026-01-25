@@ -5,6 +5,7 @@ import ZenAudioPlayer from "@/components/zen/ZenAudioPlayer";
 import ZenBackground from "@/components/zen/ZenBackground";
 import ZenControls from "@/components/zen/ZenControls";
 import ZenQuoteDisplay from "@/components/zen/ZenQuoteDisplay";
+import { ZenPersonalModal } from "@/components/zen/ZenPersonalModal";
 import { trackEvent, GA_EVENTS } from "@/lib/analytics";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -27,11 +28,12 @@ export default function ZenPage() {
 
 	// Auto-play state
 	const [isAutoPlay, setIsAutoPlay] = useState(true);
-	const autoPlayInterval = 30000; // 15 seconds
+	const autoPlayInterval = 30000; // 30 seconds
 
 	// UI state
 	const [isFullscreen, setIsFullscreen] = useState(false);
 	const [showControls, setShowControls] = useState(true);
+	const [showPersonalModal, setShowPersonalModal] = useState(false);
 	const hideControlsTimeout = useRef(null);
 	const hasFetchedInitialQuote = useRef(false);
 
@@ -244,6 +246,19 @@ export default function ZenPage() {
 		[unsplashPhoto, fetchUnsplashPhoto]
 	);
 
+	// Handle quote source change with auth check for "personal"
+	const handleQuoteSourceChange = useCallback(
+		(newSource) => {
+			if (newSource === "personal" && !user) {
+				// Show modal for unauthenticated users trying to access personal quotes
+				setShowPersonalModal(true);
+				return;
+			}
+			setQuoteSource(newSource);
+		},
+		[user]
+	);
+
 	return (
 		<div ref={containerRef} className='fixed inset-0 overflow-hidden select-none'>
 			<ZenBackground mode={backgroundMode} unsplashPhoto={unsplashPhoto} isLoading={isBackgroundLoading} />
@@ -253,7 +268,7 @@ export default function ZenPage() {
 			<ZenControls
 				visible={showControls}
 				quoteSource={quoteSource}
-				onQuoteSourceChange={setQuoteSource}
+				onQuoteSourceChange={handleQuoteSourceChange}
 				backgroundMode={backgroundMode}
 				onBackgroundModeChange={handleBackgroundModeChange}
 				isFullscreen={isFullscreen}
@@ -264,6 +279,12 @@ export default function ZenPage() {
 				onToggleAutoPlay={() => setIsAutoPlay((prev) => !prev)}
 				onNextQuote={handleNextQuote}
 				hasUser={!!user}
+			/>
+
+			{/* Personal Sanctuary Modal for unauthenticated users */}
+			<ZenPersonalModal
+				isOpen={showPersonalModal}
+				onClose={() => setShowPersonalModal(false)}
 			/>
 
 			{unsplashPhoto && backgroundMode === "unsplash" && (

@@ -9,6 +9,7 @@ import { getTopicBreadcrumbs } from '@/lib/seo/breadcrumbs'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { FAQSection } from '@/components/seo/faq-section'
 import { TopicPageQuotes } from '@/components/topic-page-quotes'
+import { CuratedQuotesSection } from '@/components/curated-quotes-section'
 
 // ISR: Revalidate every 24 hours
 export const revalidate = 86400
@@ -77,10 +78,13 @@ export default async function TopicDetailPage({ params }) {
               )}
             </header>
 
-            {/* Quotes Section */}
+            {/* Curated "Best of" Section */}
+            <CuratedQuotesSection quotes={topic.quotes} topicName={topic.name} />
+
+            {/* All Quotes Section */}
             <section className="mb-8">
               <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-                {topic.name} Quotes
+                All {topic.name} Quotes
               </h2>
               <TopicPageQuotes quotes={topic.quotes} topic={topic} />
 

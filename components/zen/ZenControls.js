@@ -168,17 +168,15 @@ export default function ZenControls({
 					>
 						<GlobeIcon />
 					</button>
-					{hasUser && (
-						<button
-							onClick={() => onQuoteSourceChange("personal")}
-							title='My Quotes'
-							className={`p-2 rounded-full transition-all duration-200 cursor-pointer ${
-								quoteSource === "personal" ? "bg-white/30 text-white" : "text-white/70 hover:text-white"
-							}`}
-						>
-							<UserIcon />
-						</button>
-					)}
+					<button
+						onClick={() => onQuoteSourceChange("personal")}
+						title='My Quotes'
+						className={`p-2 rounded-full transition-all duration-200 cursor-pointer ${
+							quoteSource === "personal" ? "bg-white/30 text-white" : "text-white/70 hover:text-white"
+						}`}
+					>
+						<UserIcon />
+					</button>
 					<button
 						onClick={() => onQuoteSourceChange("all")}
 						title='All Quotes'

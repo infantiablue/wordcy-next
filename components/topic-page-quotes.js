@@ -25,6 +25,7 @@ export function TopicPageQuotes({ quotes, topic }) {
       userLikedQuoteIds={userLikedQuoteIds}
       showBookHeader={true}
       showBookInfo={true}
+      enableAuthorBookLinks={true}
       disableProgressiveLoading={true}
     />
   )

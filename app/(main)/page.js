@@ -7,6 +7,8 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { shuffleArray } from '@/lib/utils'
 import { HeroQuotePreview } from '@/components/landing/hero-quote-preview'
 import { ZenModePreview } from '@/components/landing/zen-mode-preview'
+import { TrendingTopics } from '@/components/trending-topics'
+import { getTopTopics } from '@/lib/queries/topics'
 
 export const metadata = {
   title: 'Wordcy - Keep the Words That Shape You',
@@ -21,6 +23,16 @@ export const metadata = {
 // - dynamic = 'force-dynamic': Required for fresh auth check on every request
 // - unstable_cache: Caches the quotes DATABASE QUERY for 1 hour to reduce DB load
 export const dynamic = 'force-dynamic'
+
+// Cache trending topics for 1 hour
+const getCachedTrendingTopics = unstable_cache(
+  async () => {
+    const supabase = createServiceClient()
+    return getTopTopics(supabase, 8)
+  },
+  ['landing-page-topics'],
+  { revalidate: 3600, tags: ['landing-topics'] }
+)
 
 // Cache the raw quotes data for 1 hour (3600 seconds)
 const getCachedQuotesData = unstable_cache(
@@ -175,6 +187,7 @@ export default async function Home() {
   }
 
   const { heroQuotes, communityQuotes } = await getPublicQuotesForLanding(5, 3)
+  const trendingTopics = await getCachedTrendingTopics()
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -263,6 +276,19 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {/* Trending Topics Section */}
+      {trendingTopics.length > 0 && (
+        <section className="py-16 px-4">
+          <div className="max-w-6xl mx-auto">
+            <TrendingTopics
+              topics={trendingTopics}
+              title="Explore by Topic"
+              className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl p-6 md:p-8 shadow-sm border border-gray-100 dark:border-gray-700"
+            />
+          </div>
+        </section>
+      )}
 
       {/* Zen Mode Showcase Section */}
       <section className="py-16 px-4">

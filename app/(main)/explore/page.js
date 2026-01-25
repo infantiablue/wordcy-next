@@ -1,7 +1,19 @@
+import { unstable_cache } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/service";
 import { shuffleArray } from "@/lib/utils";
 import ExploreClient from "@/components/explore/explore-client";
 import { BASE_URL } from "@/lib/constants";
+import { getTopTopics } from "@/lib/queries/topics";
+
+// Cache trending topics for 1 hour (matches homepage caching strategy)
+const getCachedTrendingTopics = unstable_cache(
+	async () => {
+		const supabase = createServiceClient();
+		return getTopTopics(supabase, 10);
+	},
+	["explore-page-topics"],
+	{ revalidate: 3600, tags: ["explore-topics"] }
+);
 
 export const metadata = {
 	title: "Explore Quotes - Discover Book Wisdom",
@@ -119,8 +131,11 @@ function getCollectionPageSchema() {
 }
 
 export default async function ExplorePage() {
-	// Fetch initial quotes server-side
-	const initialQuotes = await getInitialQuotes(10);
+	// Fetch initial quotes (fresh) and trending topics (cached) server-side
+	const [initialQuotes, trendingTopics] = await Promise.all([
+		getInitialQuotes(10),
+		getCachedTrendingTopics(),
+	]);
 
 	return (
 		<div className="min-h-screen">
@@ -130,7 +145,7 @@ export default async function ExplorePage() {
 			/>
 			<div className="container mx-auto px-4 py-8">
 				<div className="max-w-7xl mx-auto">
-					<ExploreClient initialQuotes={initialQuotes} />
+					<ExploreClient initialQuotes={initialQuotes} trendingTopics={trendingTopics} />
 				</div>
 			</div>
 		</div>

@@ -31,6 +31,17 @@ Wordcy is a web application (with mobile responsive layout) to help user to quik
 - Use supabase storage for images uploading.
 - User can use their own Google/X/Instagram account to sign-up/sign-in with unique email.
 
+## Browser Automation
+
+Use `agent-browser` for web automation. Run `agent-browser --help` for all commands.
+
+Core workflow:
+
+1. `agent-browser open <url>` - Navigate to page
+2. `agent-browser snapshot -i` - Get interactive elements with refs (@e1, @e2)
+3. `agent-browser click @e1` / `fill @e2 "text"` - Interact using refs
+4. Re-snapshot after page changes
+
 ## Project Structure
 
 - `/app` - Next.js 13+ app directory with route groups
@@ -932,3 +943,5 @@ import { AiSettingsCard } from '@/components/admin/ai-settings-card'
 
 - `app/(main)/admin/authors/page.js` - Author bio generation
 - `app/(main)/admin/topics/page.js` - Quote categorization
+
+

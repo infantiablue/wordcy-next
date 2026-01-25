@@ -5,6 +5,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import DefaultBookCover from '@/components/default-book-cover'
 import { getTopicDisplayName } from '@/lib/constants/topics'
+import { slugifyAuthor } from '@/lib/queries/authors'
+import { slugifyBook } from '@/lib/queries/books'
 import ShareButton from '@/components/share-button'
 import { LikeButton } from '@/components/like-button'
 import { SaveButton } from '@/components/save-button'
@@ -87,6 +89,8 @@ export const OptimizedMasonry = ({
   // Layout options for different page contexts
   showBookHeader = true,
   showBookInfo = true,
+  // Enable author/book links for SEO pages (topic pages)
+  enableAuthorBookLinks = false,
   // Disable progressive loading for pages with pre-fetched data
   disableProgressiveLoading = false
 }) => {
@@ -280,8 +284,30 @@ export const OptimizedMasonry = ({
 
                     {showBookInfo && (
                       <div className="text-sm text-gray-700 dark:text-gray-300 mb-4">
-                        <div className="font-medium">{bookData.title}</div>
-                        <div>by {bookData.author}</div>
+                        {enableAuthorBookLinks && bookData.title && bookData.author ? (
+                          <>
+                            <Link
+                              href={`/book/${slugifyBook(bookData.title, bookData.author)}`}
+                              className="font-medium hover:text-amber-700 dark:hover:text-amber-300 hover:underline"
+                            >
+                              {bookData.title}
+                            </Link>
+                            <div>
+                              by{' '}
+                              <Link
+                                href={`/author/${slugifyAuthor(bookData.author)}`}
+                                className="hover:text-amber-700 dark:hover:text-amber-300 hover:underline"
+                              >
+                                {bookData.author}
+                              </Link>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="font-medium">{bookData.title}</div>
+                            <div>by {bookData.author}</div>
+                          </>
+                        )}
                       </div>
                     )}
 

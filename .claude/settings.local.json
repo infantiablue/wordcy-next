@@ -87,7 +87,13 @@
       "Skill(signup-flow-cro:*)",
       "Skill(analytics-tracking)",
       "Skill(analytics-tracking:*)",
-      "Bash(lsof:*)"
+      "Bash(lsof:*)",
+      "mcp__playwright__browser_wait_for",
+      "Bash(agent-browser open:*)",
+      "Bash(agent-browser snapshot:*)",
+      "Bash(agent-browser close:*)",
+      "mcp__chrome-devtools__navigate_page",
+      "mcp__chrome-devtools__take_snapshot"
     ],
     "deny": []
   },

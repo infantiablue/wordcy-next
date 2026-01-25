@@ -5,6 +5,7 @@ import { useAuth } from "@/components/auth-provider";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { useFetchUserLikes } from "@/hooks/useFetchUserLikes";
 import { OptimizedMasonry } from "@/components/optimized-masonry";
+import { TrendingTopics } from "@/components/trending-topics";
 import { devError } from "@/lib/utils";
 import { trackEvent, GA_EVENTS } from "@/lib/analytics";
 import { useEffect, useState, useRef, useCallback } from "react";
@@ -13,7 +14,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 const SHUFFLE_COOLDOWN_SUCCESS = 15;
 const SHUFFLE_COOLDOWN_ERROR = 5;
 
-export default function ExploreClient({ initialQuotes = [] }) {
+export default function ExploreClient({ initialQuotes = [], trendingTopics = [] }) {
 	const { user, supabase } = useAuth();
 
 	// Tab state
@@ -268,6 +269,15 @@ export default function ExploreClient({ initialQuotes = [] }) {
 					Browse Topics
 				</Link>
 			</div>
+
+			{/* Trending Topics */}
+			{trendingTopics.length > 0 && (
+				<TrendingTopics
+					topics={trendingTopics}
+					title="Trending Topics"
+					className="mb-6"
+				/>
+			)}
 
 			{/* Header with Settings */}
 			<div className="mb-6">

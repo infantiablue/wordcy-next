@@ -135,7 +135,7 @@ export default function UsernameOnboardingPage() {
 
       showSuccess('Username set successfully!')
       await refreshProfile()
-      router.push('/dashboard')
+      router.push('/onboarding/topics')
     } catch (error) {
       devError('Error saving username:', error)
       showError('Failed to save username')
@@ -144,9 +144,9 @@ export default function UsernameOnboardingPage() {
     }
   }
 
-  // Handle skip
+  // Handle skip - still go to topics selection
   const handleSkip = () => {
-    router.push('/dashboard')
+    router.push('/onboarding/topics')
   }
 
   // Show loading state while checking auth
