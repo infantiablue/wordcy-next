@@ -6,6 +6,7 @@ import { getTopicBySlug, getTopTopics } from '@/lib/queries/topics'
 import { generateTopicMetadata } from '@/lib/seo/metadata'
 import { generateTopicPageSchema, generateTopicFAQs } from '@/lib/seo/schemas'
 import { getTopicBreadcrumbs } from '@/lib/seo/breadcrumbs'
+import { getTopicSeoTitle, getTopicSeoDescription } from '@/lib/seo/topic-mapping'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { FAQSection } from '@/components/seo/faq-section'
 import { TopicPageQuotes } from '@/components/topic-page-quotes'
@@ -47,9 +48,13 @@ export default async function TopicDetailPage({ params }) {
   }
 
   const breadcrumbs = getTopicBreadcrumbs(topic)
-  const faqs = generateTopicFAQs(topic)
-  const topicSchema = generateTopicPageSchema(topic, topic.quotes)
-  const year = new Date().getFullYear()
+
+  // Compute SEO values once, pass to generators to avoid redundant calls
+  const seoTitle = getTopicSeoTitle(topic)
+  const seoDescription = getTopicSeoDescription(topic)
+
+  const faqs = generateTopicFAQs(topic, { seoTitle })
+  const topicSchema = generateTopicPageSchema(topic, topic.quotes, { seoTitle, seoDescription })
 
   return (
     <>
@@ -66,16 +71,14 @@ export default async function TopicDetailPage({ params }) {
             {/* Topic Header */}
             <header className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6 mb-8">
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                Best {topic.name} Quotes for {year}
+                {seoTitle}
               </h1>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
-                {topic.quote_count} inspiring {topic.name.toLowerCase()} quotes from literature
+                {topic.quote_count} quotes about {topic.name.toLowerCase()} from literature
               </p>
-              {topic.description && (
-                <p className="text-gray-600 dark:text-gray-400 text-sm">
-                  {topic.description}
-                </p>
-              )}
+              <p className="text-gray-600 dark:text-gray-400 text-sm">
+                {seoDescription}
+              </p>
             </header>
 
             {/* Curated "Best of" Section */}
