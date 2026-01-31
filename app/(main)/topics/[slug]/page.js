@@ -6,7 +6,7 @@ import { getTopicBySlug, getTopTopics } from '@/lib/queries/topics'
 import { generateTopicMetadata } from '@/lib/seo/metadata'
 import { generateTopicPageSchema, generateTopicFAQs } from '@/lib/seo/schemas'
 import { getTopicBreadcrumbs } from '@/lib/seo/breadcrumbs'
-import { getTopicSeoTitle, getTopicSeoDescription, getRelatedTopics } from '@/lib/seo/topic-mapping'
+import { getTopicSeoContent, getRelatedTopics } from '@/lib/seo/topic-mapping'
 import { RelatedTopics } from '@/components/related-topics'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { FAQSection } from '@/components/seo/faq-section'
@@ -51,11 +51,11 @@ export default async function TopicDetailPage({ params }) {
   const breadcrumbs = getTopicBreadcrumbs(topic)
 
   // Compute SEO values once, pass to generators to avoid redundant calls
-  const seoTitle = getTopicSeoTitle(topic)
-  const seoDescription = getTopicSeoDescription(topic)
+  const { h1Title, description: seoDescription } = getTopicSeoContent(topic)
+  const relatedSlugs = getRelatedTopics(topic)
 
-  const faqs = generateTopicFAQs(topic, { seoTitle })
-  const topicSchema = generateTopicPageSchema(topic, topic.quotes, { seoTitle, seoDescription })
+  const faqs = generateTopicFAQs(topic, { seoTitle: h1Title })
+  const topicSchema = generateTopicPageSchema(topic, topic.quotes, { seoTitle: h1Title, seoDescription })
 
   return (
     <>
@@ -72,7 +72,7 @@ export default async function TopicDetailPage({ params }) {
             {/* Topic Header */}
             <header className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6 mb-8">
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                {seoTitle}
+                {h1Title}
               </h1>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
                 {topic.quote_count} quotes about {topic.name.toLowerCase()} from literature
@@ -105,7 +105,7 @@ export default async function TopicDetailPage({ params }) {
             </section>
 
             {/* Related Topics */}
-            <RelatedTopics currentSlug={topic.slug} relatedSlugs={getRelatedTopics(topic)} />
+            <RelatedTopics currentSlug={topic.slug} relatedSlugs={relatedSlugs} />
 
             {/* FAQ Section */}
             <FAQSection faqs={faqs} />

@@ -10,10 +10,10 @@ import { getTopicDisplayName } from '@/lib/constants/topics'
  * @param {string[]} props.relatedSlugs - Array of related topic slugs
  */
 export function RelatedTopics({ currentSlug, relatedSlugs }) {
-  // Filter out current topic and empty arrays
-  const filteredSlugs = relatedSlugs.filter((slug) => slug !== currentSlug)
+  // Filter out current topic, handle null/undefined input
+  const filteredSlugs = relatedSlugs?.filter((slug) => slug !== currentSlug) || []
 
-  if (!filteredSlugs || filteredSlugs.length === 0) {
+  if (filteredSlugs.length === 0) {
     return null
   }
 
