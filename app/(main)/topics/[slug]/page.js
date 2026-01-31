@@ -6,7 +6,8 @@ import { getTopicBySlug, getTopTopics } from '@/lib/queries/topics'
 import { generateTopicMetadata } from '@/lib/seo/metadata'
 import { generateTopicPageSchema, generateTopicFAQs } from '@/lib/seo/schemas'
 import { getTopicBreadcrumbs } from '@/lib/seo/breadcrumbs'
-import { getTopicSeoTitle, getTopicSeoDescription } from '@/lib/seo/topic-mapping'
+import { getTopicSeoTitle, getTopicSeoDescription, getRelatedTopics } from '@/lib/seo/topic-mapping'
+import { RelatedTopics } from '@/components/related-topics'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { FAQSection } from '@/components/seo/faq-section'
 import { TopicPageQuotes } from '@/components/topic-page-quotes'
@@ -104,30 +105,10 @@ export default async function TopicDetailPage({ params }) {
             </section>
 
             {/* Related Topics */}
-            <section className="mb-8">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-                Explore More Topics
-              </h2>
-              <Link
-                href="/topics"
-                className="inline-flex items-center px-4 py-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow text-gray-700 dark:text-gray-300"
-              >
-                Browse all topics →
-              </Link>
-            </section>
+            <RelatedTopics currentSlug={topic.slug} relatedSlugs={getRelatedTopics(topic)} />
 
             {/* FAQ Section */}
             <FAQSection faqs={faqs} />
-
-            {/* Back to Topics */}
-            <div className="mt-8 text-center">
-              <Link
-                href="/topics"
-                className="text-amber-700 dark:text-amber-300 hover:underline"
-              >
-                ← Browse all topics
-              </Link>
-            </div>
           </div>
         </div>
       </div>
