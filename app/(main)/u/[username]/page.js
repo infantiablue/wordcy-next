@@ -19,7 +19,7 @@ const getProfile = cache(async (username) => {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, username, avatar_url, display_font, updated_at')
+    .select('id, username, avatar_url, display_font, pinned_quotes, updated_at')
     .eq('username', username)
     .single()
 
@@ -96,6 +96,23 @@ const getBooksCount = cache(async (userId) => {
 })
 
 /**
+ * Fetch pinned quotes by ID, preserving pinned order
+ */
+const getPinnedQuotes = cache(async (pinnedIds) => {
+  if (!pinnedIds?.length) return []
+  const supabase = await createClient()
+
+  const { data: quotes } = await supabase
+    .from('quotes')
+    .select('id, content, page_number, like_count, save_count, books(id, title, author, cover_url, thumbnail_url)')
+    .in('id', pinnedIds)
+    .eq('is_public', true)
+
+  const map = Object.fromEntries((quotes || []).map(q => [q.id, q]))
+  return pinnedIds.map(id => map[id]).filter(Boolean)
+})
+
+/**
  * Generate dynamic metadata for SEO
  */
 export async function generateMetadata({ params }) {
@@ -146,10 +163,11 @@ export default async function PublicProfilePage({ params, searchParams }) {
   }
 
   // Fetch data in parallel
-  const [quotes, totalQuotes, totalBooks] = await Promise.all([
+  const [quotes, totalQuotes, totalBooks, pinnedQuotes] = await Promise.all([
     getQuotes(profile.id, currentPage),
     getTotalCount(profile.id),
-    getBooksCount(profile.id)
+    getBooksCount(profile.id),
+    getPinnedQuotes(profile.pinned_quotes)
   ])
 
   const totalPages = Math.ceil(totalQuotes / QUOTES_PER_PAGE)
@@ -206,7 +224,7 @@ export default async function PublicProfilePage({ params, searchParams }) {
                   @{profile.username}
                 </h1>
                 <p className="text-gray-700 dark:text-gray-300 mb-4">
-                  Quote enthusiast on Wordcy
+                  Book quote curator
                 </p>
 
                 {/* Stats */}
@@ -234,6 +252,65 @@ export default async function PublicProfilePage({ params, searchParams }) {
           </div>
         </div>
       </div>
+
+      {/* Pinned Quotes Hero */}
+      {pinnedQuotes.length > 0 && (
+        <div className="bg-amber-50 dark:bg-[#141414] border-b border-amber-100 dark:border-gray-800">
+          <div className="container mx-auto px-4 py-8">
+            <div className="max-w-6xl mx-auto">
+              <p className="text-xs font-semibold tracking-widest uppercase text-amber-700 dark:text-amber-300 mb-6">
+                Pinned Quotes
+              </p>
+
+              {/* Featured first pinned quote */}
+              <div className="mb-6 bg-white dark:bg-gray-900 rounded-lg shadow-sm border border-amber-100 dark:border-gray-700 p-6">
+                <div className="flex gap-5 items-start">
+                  <div className="flex-1 min-w-0">
+                    <blockquote
+                      className={`text-gray-900 dark:text-white mb-4 text-xl md:text-2xl leading-relaxed italic ${getFontClass(profile.display_font)}`}
+                    >
+                      &ldquo;{pinnedQuotes[0].content}&rdquo;
+                    </blockquote>
+                    <div className="text-sm text-gray-700 dark:text-gray-300 mb-2">
+                      <span className="font-medium">{pinnedQuotes[0].books?.title}</span>
+                      {pinnedQuotes[0].books?.author && (
+                        <span> · {pinnedQuotes[0].books.author}</span>
+                      )}
+                    </div>
+                    {pinnedQuotes[0].save_count > 1 && (
+                      <p className="text-xs text-amber-700 dark:text-amber-300">
+                        Saved by {pinnedQuotes[0].save_count} readers
+                      </p>
+                    )}
+                  </div>
+                  {(pinnedQuotes[0].books?.thumbnail_url || pinnedQuotes[0].books?.cover_url) && (
+                    <div className="flex-shrink-0">
+                      {isSupabaseImage(pinnedQuotes[0].books.thumbnail_url || pinnedQuotes[0].books.cover_url) ? (
+                        <Image
+                          src={pinnedQuotes[0].books.thumbnail_url || pinnedQuotes[0].books.cover_url}
+                          alt={pinnedQuotes[0].books?.title || 'Book cover'}
+                          width={72}
+                          height={108}
+                          className="rounded shadow-md object-cover"
+                          style={{ width: '72px', height: '108px' }}
+                        />
+                      ) : (
+                        <img
+                          src={pinnedQuotes[0].books.thumbnail_url || pinnedQuotes[0].books.cover_url}
+                          alt={pinnedQuotes[0].books?.title || 'Book cover'}
+                          className="rounded shadow-md object-cover"
+                          style={{ width: '72px', height: '108px' }}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* CSS Masonry Grid */}
       <div className="container mx-auto px-4 py-8">
@@ -291,10 +368,16 @@ export default async function PublicProfilePage({ params, searchParams }) {
                     </blockquote>
 
                     {/* Book Info */}
-                    <div className="text-sm text-gray-700 dark:text-gray-300 mb-4">
+                    <div className="text-sm text-gray-700 dark:text-gray-300 mb-3">
                       <div className="font-medium">{quote.books?.title}</div>
                       <div>by {quote.books?.author}</div>
                     </div>
+
+                    {quote.save_count > 1 && (
+                      <p className="text-xs text-amber-700 dark:text-amber-300 mb-4">
+                        Saved by {quote.save_count} readers
+                      </p>
+                    )}
 
                     {/* Metadata Footer - Two-Row Design */}
                     <div className="border-t border-gray-100 dark:border-gray-700 pt-3 mt-4">

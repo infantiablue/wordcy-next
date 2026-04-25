@@ -24,6 +24,8 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [showPublicProfileDialog, setShowPublicProfileDialog] = useState(false)
+  const [pinnedQuotes, setPinnedQuotes] = useState([])
+  const [pinnedQuotesData, setPinnedQuotesData] = useState([])
   
   const [formData, setFormData] = useState({
     username: '',
@@ -63,11 +65,47 @@ export default function ProfilePage() {
           quoteFontSize: data.quote_font_size || 'medium',
           exploreQuotesCount: data.explore_quotes_count || 10
         })
+        const ids = data.pinned_quotes || []
+        setPinnedQuotes(ids)
+        if (ids.length) fetchPinnedQuotesData(ids)
       }
     } catch (error) {
       devError('Error fetching profile:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchPinnedQuotesData = async (ids) => {
+    if (!ids?.length) {
+      setPinnedQuotesData([])
+      return
+    }
+    try {
+      const { data } = await supabase
+        .from('quotes')
+        .select('id, content, books(title, author)')
+        .in('id', ids)
+        .eq('is_public', true)
+      const map = Object.fromEntries((data || []).map(q => [q.id, q]))
+      setPinnedQuotesData(ids.map(id => map[id]).filter(Boolean))
+    } catch (err) {
+      devError('Error fetching pinned quotes data:', err)
+    }
+  }
+
+  const updatePinnedQuotes = async (newIds) => {
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ pinned_quotes: newIds })
+        .eq('id', user.id)
+      if (error) throw error
+      setPinnedQuotes(newIds)
+      fetchPinnedQuotesData(newIds)
+    } catch (err) {
+      devError('Error updating pinned quotes:', err)
+      showError('Failed to update pinned quotes')
     }
   }
 
@@ -472,6 +510,45 @@ export default function ProfilePage() {
                 </div>
               )}
             </div>
+
+            {/* Pinned Quotes Manager */}
+            {profile?.username && (
+              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
+                  Pinned Quote
+                </h2>
+                <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
+                  Appears as a hero on your public profile. Pin from{' '}
+                  <a href="/quotes" className="text-amber-700 dark:text-amber-300 hover:underline">My Quotes</a>.
+                </p>
+
+                {pinnedQuotesData.length === 0 ? (
+                  <p className="text-sm text-gray-500 dark:text-gray-400 italic">
+                    No quote pinned yet.
+                  </p>
+                ) : (
+                  <div className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-gray-700 rounded-lg">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-gray-900 dark:text-white line-clamp-2 italic">
+                        &ldquo;{pinnedQuotesData[0].content}&rdquo;
+                      </p>
+                      <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">
+                        {pinnedQuotesData[0].books?.title}{pinnedQuotesData[0].books?.author ? ` · ${pinnedQuotesData[0].books.author}` : ''}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => updatePinnedQuotes([])}
+                      className="p-1 rounded text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors cursor-pointer flex-shrink-0"
+                      title="Remove pinned quote"
+                    >
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Stats Sidebar */}
             <div className="space-y-6">

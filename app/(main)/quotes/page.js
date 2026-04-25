@@ -46,10 +46,16 @@ export default function QuotesPage() {
 	// Track user's liked quotes using shared hook
 	const { userLikedQuoteIds } = useFetchUserLikes(user, supabase);
 
-	// Load quotes per page from profile when available
+	// Local pinned quotes state — synced from profile
+	const [pinnedQuotes, setPinnedQuotes] = useState([])
+
+	// Load profile settings when available
 	useEffect(() => {
 		if (profile?.quotes_per_page) {
 			setQuotesPerPage(profile.quotes_per_page);
+		}
+		if (profile?.pinned_quotes) {
+			setPinnedQuotes(profile.pinned_quotes)
 		}
 	}, [profile]);
 
@@ -348,6 +354,8 @@ export default function QuotesPage() {
 						isPublicView={false}
 						userLikedQuoteIds={userLikedQuoteIds}
 						onUnsave={handleUnsave}
+						pinnedQuotes={pinnedQuotes}
+						onPinnedChange={setPinnedQuotes}
 					/>
 
 					{/* Pagination */}

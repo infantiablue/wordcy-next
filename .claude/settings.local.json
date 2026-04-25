@@ -93,7 +93,8 @@
       "Bash(agent-browser snapshot:*)",
       "Bash(agent-browser close:*)",
       "mcp__chrome-devtools__navigate_page",
-      "mcp__chrome-devtools__take_snapshot"
+      "mcp__chrome-devtools__take_snapshot",
+      "Skill(design-shotgun)"
     ],
     "deny": []
   },

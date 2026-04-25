@@ -10,6 +10,7 @@ import { slugifyBook } from '@/lib/queries/books'
 import ShareButton from '@/components/share-button'
 import { LikeButton } from '@/components/like-button'
 import { SaveButton } from '@/components/save-button'
+import { PinButton } from '@/components/pin-button'
 import { QuoteSkeleton } from '@/components/skeletons/quote-skeleton'
 import { getWordCount, isSupabaseImage } from '@/lib/utils'
 
@@ -92,7 +93,10 @@ export const OptimizedMasonry = ({
   // Enable author/book links for SEO pages (topic pages)
   enableAuthorBookLinks = false,
   // Disable progressive loading for pages with pre-fetched data
-  disableProgressiveLoading = false
+  disableProgressiveLoading = false,
+  // Pinned quotes support (personal collection only)
+  pinnedQuotes,
+  onPinnedChange
 }) => {
   // State for progressive loading (only used when enabled)
   const [progressiveQuotes, setProgressiveQuotes] = useState([])
@@ -352,6 +356,14 @@ export const OptimizedMasonry = ({
                             quoteId={isPublicView ? quote.id : (quote.is_public ? quote.id : null)}
                             size="sm"
                           />
+                          {/* Pin button - personal collection only */}
+                          {!isPublicView && pinnedQuotes !== undefined && (
+                            <PinButton
+                              quoteId={quote.id}
+                              pinnedQuotes={pinnedQuotes}
+                              onPinnedChange={onPinnedChange}
+                            />
+                          )}
                           {/* Edit/Delete buttons - only for user-created quotes (not crawled) */}
                           {!isPublicView && quote.canEdit && onEdit && onDelete && (
                             <>
