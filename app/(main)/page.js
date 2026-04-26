@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { unstable_cache } from 'next/cache'
+import { Type, User, FolderOpen, ShieldCheck, Sun } from 'lucide-react'
 import { OptimizedBookCover } from '@/components/optimized-masonry'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -11,11 +12,11 @@ import { TrendingTopics } from '@/components/trending-topics'
 import { getTopTopics } from '@/lib/queries/topics'
 
 export const metadata = {
-  title: 'Wordcy - Keep the Words That Shape You',
-  description: 'Save, organize, and rediscover your favorite book quotes. Immersive Zen Mode, smart duplicate detection, and beautiful typography.',
+  title: 'Wordcy - Turn Book Quotes into Share-Ready Images',
+  description: 'Turn book quotes into beautifully typeset share-images for Pinterest, X, Instagram, anywhere. Built for the quote curator.',
   openGraph: {
-    title: 'Wordcy - Keep the Words That Shape You',
-    description: 'Capture passages that move you. Never lose a great idea again.',
+    title: 'Wordcy - Turn Book Quotes into Share-Ready Images',
+    description: 'Beautiful, AI-categorized share-images from the words you keep. Built for the quote curator.',
   },
 }
 
@@ -138,43 +139,32 @@ async function getPublicQuotesForLanding(heroCount = 5, communityCount = 3) {
   }
 }
 
-// Feature card data
+// Feature card data — sharer-positioned, lead with share-image generation
 const features = [
   {
-    icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-      </svg>
-    ),
-    title: 'Zen Mode',
-    description: 'Auto-play quotes with beautiful backgrounds and ambient music',
+    icon: <Type className="w-8 h-8" strokeWidth={1.5} />,
+    title: 'Share-Ready Typography',
+    description: 'Every quote becomes a polished, typeset image. Pick the font, pick the topic, post it anywhere.',
   },
   {
-    icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-      </svg>
-    ),
-    title: 'Smart Collections',
-    description: 'Tag, search, and rediscover quotes instantly',
-  },
-  {
-    icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-      </svg>
-    ),
-    title: 'No Duplicates',
-    description: 'AI detects similar quotes before you save them twice',
-  },
-  {
-    icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-      </svg>
-    ),
+    icon: <User className="w-8 h-8" strokeWidth={1.5} />,
     title: 'Public Profile',
-    description: 'Share your collection with a customizable public page',
+    description: 'Your curated quote library on a custom URL, in your chosen typeface. Letterboxd, but for the words you keep.',
+  },
+  {
+    icon: <FolderOpen className="w-8 h-8" strokeWidth={1.5} />,
+    title: 'Smart Collections',
+    description: 'Tag every quote by topic and emotion. Find any quote in your library in two seconds.',
+  },
+  {
+    icon: <ShieldCheck className="w-8 h-8" strokeWidth={1.5} />,
+    title: 'No Duplicates',
+    description: 'AI catches near-matches before they crowd your library. Curator-quality, without the manual work.',
+  },
+  {
+    icon: <Sun className="w-8 h-8" strokeWidth={1.5} />,
+    title: 'Zen Mode',
+    description: 'Read your library back in fullscreen typography with ambient sound. Because curation starts with reading.',
   },
 ]
 
@@ -194,7 +184,7 @@ export default async function Home() {
     "@type": "WebSite",
     "name": "Wordcy",
     "url": "https://wordcy.com",
-    "description": "Save and organize your favorite book quotes",
+    "description": "Turn book quotes into beautifully typeset share-images for Pinterest, X, Instagram, anywhere",
     "potentialAction": {
       "@type": "SearchAction",
       "target": "https://wordcy.com/explore?search={search_term}",
@@ -213,13 +203,13 @@ export default async function Home() {
       <section className="py-16 md:py-24 px-4">
         <div className="max-w-6xl mx-auto text-center">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 dark:text-white mb-6">
-            Keep the Words{' '}
+            From book to feed.{' '}
             <span className="bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
-              That Shape You
+              In seconds.
             </span>
           </h1>
           <p className="text-lg md:text-xl text-gray-700 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
-            Capture passages that move you. Never lose a great idea again.
+            Paste a quote, pick a topic, and Wordcy generates a beautifully typeset image you can post to Pinterest, X, Instagram, Threads, anywhere a feed lives.
           </p>
 
           {/* CTAs */}
@@ -228,17 +218,17 @@ export default async function Home() {
               href="/auth/signup"
               className="px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-xl font-semibold text-lg hover:from-amber-700 hover:to-orange-700 transition-all shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105"
             >
-              Get Started Free
+              Try it free
             </Link>
             <Link
-              href="/zen"
+              href="/explore"
               className="px-8 py-4 border-2 border-amber-600 text-amber-700 dark:text-amber-300 rounded-xl font-semibold text-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all"
             >
-              Try Zen Mode
+              Browse public quotes
             </Link>
           </div>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-12">
-            No credit card required
+            Free, no credit card
           </p>
 
           {/* Hero Quote Preview */}
@@ -254,9 +244,9 @@ export default async function Home() {
       <section className="py-16 px-4">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white text-center mb-12">
-            Why Readers Love Wordcy
+            Built for the Quote Curator
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
             {features.map((feature, index) => (
               <div
                 key={index}
@@ -303,14 +293,14 @@ export default async function Home() {
               {/* Right: Description */}
               <div className="p-8 md:p-12 flex flex-col justify-center">
                 <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">
-                  Experience Zen Mode
+                  Read Your Library Back
                 </h2>
                 <p className="text-gray-300 mb-6">
-                  Lose yourself in quotes with our distraction-free, immersive reader.
+                  Curation starts with reading. Press play, lose yourself in your own collection.
                 </p>
                 <ul className="space-y-3 mb-8">
                   {[
-                    'Auto-play with configurable intervals',
+                    "Auto-play through quotes you've curated",
                     'Beautiful gradient & photo backgrounds',
                     'Ambient audio for focus',
                     'Keyboard shortcuts for power users',
@@ -327,7 +317,7 @@ export default async function Home() {
                   href="/zen"
                   className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-xl font-semibold hover:from-amber-700 hover:to-orange-700 transition-all shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 w-fit"
                 >
-                  Enter Zen Mode
+                  Try Zen Mode
                   <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
                   </svg>
@@ -342,10 +332,10 @@ export default async function Home() {
       <section className="py-16 px-4">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white text-center mb-4">
-            See What Others Are Saving
+            See What Others Are Curating
           </h2>
           <p className="text-gray-700 dark:text-gray-300 text-center mb-12 max-w-2xl mx-auto">
-            Join thousands of readers sharing their favorite passages
+            Browse beautifully typeset quotes shared by curators across the platform.
           </p>
 
           {communityQuotes.length > 0 ? (
@@ -403,7 +393,7 @@ export default async function Home() {
           ) : (
             <div className="text-center py-12">
               <p className="text-gray-700 dark:text-gray-300">
-                Be the first to share your favorite quotes!
+                Be the first to curate and share your favorite quotes.
               </p>
             </div>
           )}
@@ -415,16 +405,16 @@ export default async function Home() {
         <div className="max-w-4xl mx-auto">
           <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-gray-800 dark:to-gray-800 rounded-3xl p-8 md:p-12 text-center border border-amber-100 dark:border-gray-700">
             <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-4">
-              Start Your Quote Collection Today
+              Start Your Curated Collection
             </h2>
             <p className="text-gray-700 dark:text-gray-300 mb-8 max-w-xl mx-auto">
-              Join readers who save and share their favorite quotes. Free forever.
+              Save the words that move you. Get a beautiful share-image. Post it anywhere. Free forever.
             </p>
             <Link
               href="/auth/signup"
               className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-xl font-semibold text-lg hover:from-amber-700 hover:to-orange-700 transition-all shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-105"
             >
-              Create Free Account
+              Try it free
               <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>

@@ -115,9 +115,30 @@ describe('Email Service', () => {
         expect(mockSend).toHaveBeenCalledWith({
           from: 'Wordcy <noreply@wordcy.com>',
           to: 'test@example.com',
-          subject: 'Welcome to Wordcy!',
+          subject: 'Your first share-image is one quote away',
           react: expect.anything(),
         })
+      })
+
+      // REGRESSION GUARD: lock the sharer-rebrand subject. If a future edit
+      // accidentally reverts to "Welcome to Wordcy!" or anything saver-shaped,
+      // this test fires before the regression ships.
+      it('should use the locked sharer-positioned subject line', async () => {
+        const { Resend } = require('resend')
+        const mockSend = jest.fn().mockResolvedValue({ data: { id: 'msg-123' } })
+        Resend.mockImplementation(() => ({
+          emails: { send: mockSend },
+        }))
+
+        const { sendWelcomeEmail } = await import('@/lib/email')
+        await sendWelcomeEmail('test@example.com', 'Test User')
+
+        const callArgs = mockSend.mock.calls[0][0]
+        expect(callArgs.subject).toBe('Your first share-image is one quote away')
+        // No saver-shaped fallback subjects
+        expect(callArgs.subject).not.toMatch(/welcome to wordcy/i)
+        // No auto-post claims (auto-post feature is deferred for launch)
+        expect(callArgs.subject).not.toMatch(/auto.?post/i)
       })
 
       it('should use default name when not provided', async () => {

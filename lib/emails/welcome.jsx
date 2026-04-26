@@ -12,15 +12,20 @@ import {
   Button,
   Hr,
 } from '@react-email/components'
-import { styles, colors, BASE_URL } from './styles'
+import { styles, BASE_URL } from './styles'
 
 /**
- * Welcome email sent to new users after OAuth signup
+ * Welcome email sent to new users after OAuth signup.
+ *
+ * Sharer-positioned: leads with the share-image workflow, NOT auto-post claims
+ * (auto-post feature is deferred). CTA goes to /quotes (compose surface),
+ * not /explore. Personal voice, signed by the founder.
+ *
  * @param {Object} props
  * @param {string} props.name - User's display name (defaults to 'there')
  */
 export default function WelcomeEmail({ name = 'there' }) {
-  const previewText = `Welcome to Wordcy, ${name}! Start collecting your favorite quotes.`
+  const previewText = `Welcome to Wordcy, ${name}. Your first share-image is one quote away.`
 
   return (
     <Html>
@@ -40,48 +45,40 @@ export default function WelcomeEmail({ name = 'there' }) {
           </Section>
 
           {/* Main content */}
-          <Heading style={styles.heading}>Welcome to Wordcy, {name}!</Heading>
+          <Heading style={styles.heading}>Hey {name},</Heading>
+
+          <Text style={styles.text}>Welcome to Wordcy.</Text>
 
           <Text style={styles.text}>
-            We&apos;re excited to have you join our community of book lovers
-            and quote collectors.
-          </Text>
-
-          <Text style={styles.text}>
-            Wordcy helps you save and organize your favorite quotes from books.
-            Whether you&apos;re building a personal collection or discovering
-            wisdom from the community, we&apos;ve got you covered.
+            Quick start: paste any quote you love into your library, pick a
+            topic or emotion, and Wordcy generates a typeset share-image you
+            can post to Pinterest, X, Instagram, anywhere.
           </Text>
 
           {/* CTA Button */}
           <Section style={styles.buttonSection}>
-            <Button href={`${BASE_URL}/explore`} style={styles.button}>
-              Explore Quotes
+            <Button href={`${BASE_URL}/quotes`} style={styles.button}>
+              Open your library
             </Button>
           </Section>
 
-          <Text style={styles.text}>Here&apos;s what you can do:</Text>
-
-          <Text style={{ ...styles.text, marginLeft: '16px' }}>
-            <strong>Save quotes</strong> - Capture memorable passages from your
-            reading
-            <br />
-            <strong>Organize by book</strong> - Keep your quotes neatly grouped
-            <br />
-            <strong>Share publicly</strong> - Inspire others with your favorite
-            words
-            <br />
-            <strong>Discover new reads</strong> - Explore quotes from the
-            community
+          <Text style={styles.text}>
+            Have a quote in mind already? Paste it now.
           </Text>
 
           <Hr style={styles.hr} />
 
           {/* Footer */}
           <Text style={styles.footer}>
-            Happy reading!
+            Truong
             <br />
-            <strong>The Wordcy Team</strong>
+            <span style={{ opacity: 0.7 }}>Wordcy</span>
+          </Text>
+
+          <Text style={styles.text}>
+            PS: If you have feedback on Wordcy &mdash; what&apos;s missing,
+            what&apos;s off, what you wish it did &mdash; just reply. I read
+            every one.
           </Text>
 
           <Text style={{ ...styles.textSmall, textAlign: 'center' }}>

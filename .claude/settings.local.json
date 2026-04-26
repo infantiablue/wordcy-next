@@ -94,7 +94,11 @@
       "Bash(agent-browser close:*)",
       "mcp__chrome-devtools__navigate_page",
       "mcp__chrome-devtools__take_snapshot",
-      "Skill(design-shotgun)"
+      "Skill(design-shotgun)",
+      "Bash(open \"https://www.youtube.com/watch?v=Nsx5RDVKZSk\")",
+      "Bash(open \"https://www.youtube.com/watch?v=CKvo_kQbakU\")",
+      "Bash(open \"https://www.youtube.com/watch?v=rP7bpYsfa6Q\")",
+      "Bash(npm view *)"
     ],
     "deny": []
   },

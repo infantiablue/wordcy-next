@@ -206,12 +206,12 @@ export default function DashboardPage() {
 										/>
 									</svg>
 								</div>
-								<p className='text-gray-700 dark:text-gray-300 mb-4'>No quotes yet</p>
+								<p className='text-gray-700 dark:text-gray-300 mb-4'>Your library is empty</p>
 								<Link
 									href='/quotes/new'
 									className='inline-flex items-center px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-lg hover:from-amber-700 hover:to-orange-700 transition-all duration-200 text-sm font-medium shadow-lg shadow-amber-500/25'
 								>
-									Add your first quote
+									Paste your first quote
 								</Link>
 							</div>
 						)}
