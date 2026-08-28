@@ -51,17 +51,17 @@ The plan therefore prioritizes aggregate book/topic pages and index quality befo
 
 | ID | Priority | Task | Owning layer | Status | Acceptance check |
 |---|---|---|---|---|---|
-| T1 | P1 | Remove the duplicate `| Wordcy` suffix from topic titles | `lib/seo/topic-mapping.js` and root title template | ⏳ Waiting | Local production output has one `| Wordcy` suffix; production verification waits for deployment |
-| T2 | P1 | Make missing quote URLs return an unambiguous 404/noindex response | `app/(main)/q/[id]/page.js` | 🔄 In progress | A missing `/q/[id]` returns HTTP 404 and is not indexable |
+| T1 | P1 | Remove the duplicate `| Wordcy` suffix from topic titles | `lib/seo/topic-mapping.js` and root title template | 🔄 In progress | Ready Vercel deployment has one suffix; `wordcy.com` still renders `| Wordcy | Wordcy` because its live route is stale |
+| T2 | P1 | Make missing quote URLs return an unambiguous 404/noindex response | `proxy.js` and `app/(main)/q/[id]/page.js` | ⏳ Waiting | Ready deployment `dpl_9MbLHnk8Uwq8XGETcLdEfiCHZSZ3` returns HTTP 404 with `X-Robots-Tag: noindex, follow` and a noindex meta tag; verify once the custom domain is reachable and fresh |
 | T3 | P1 | Define which individual quote pages deserve indexing | Quote metadata and sitemap eligibility | ⚠️ Decision | Written rule approved; sample eligible/ineligible URLs behave consistently |
 | T4 | P1 | Align quote sitemap inclusion with the approved indexability rule | `app/(main)/sitemap-quotes.xml/route.js` | ⬜ Not started | Sitemap contains only canonical, public, indexable quote URLs |
-| T5 | P1 | Strengthen the self-discovery topic page with differentiated editorial value | Topic mapping and topic page content | ⏳ Waiting | Local build and metadata test pass; production verification waits for deployment |
-| T6 | P2 | Keep `/api/og/` crawlable for social bots but remove its general-crawler allow rule | `app/robots.js` | ⏳ Waiting | Local production output keeps social bots allowed and blocks `/api/` generally; production verification waits for deployment |
-| T7 | P2 | Stop giving unchanged static pages deployment-time `lastmod` values | `lib/seo/sitemap-utils.js` | ⏳ Waiting | Local static sitemap omits `lastmod`; production verification waits for deployment |
+| T5 | P1 | Strengthen the self-discovery topic page with differentiated editorial value | Topic mapping and topic page content | 🔄 In progress | Ready deployment contains the editorial context; custom domain still serves the prior page response |
+| T6 | P2 | Keep `/api/og/` crawlable for social bots but remove its general-crawler allow rule | `app/robots.js` | 🔄 In progress | Ready deployment blocks general `/api/` and still allows named social bots; custom domain serves the older rule |
+| T7 | P2 | Stop giving unchanged static pages deployment-time `lastmod` values | `lib/seo/sitemap-utils.js` | 🔄 In progress | Ready deployment omits static `lastmod`; custom domain serves the older sitemap response |
 | T8 | P2 | Verify sitemap-child recognition after the active GSC validation settles | GSC Sitemaps and URL Inspection | ⏳ Waiting | Representative topic, book, and quote URLs show the correct referring sitemap |
 | T9 | P2 | Submit individual child sitemaps once only if T8 still shows no attribution | GSC mutation | ⏳ Waiting / approval required | Exact child sitemap list approved before submission; each reports Success |
-| T10 | P2 | Expand the strongest aggregate book/author pages based on demonstrated demand | Editorial content and internal links | ⬜ Not started | Selected pages have unique useful content and clear save/share/sign-up paths |
-| T11 | P3 | Recheck historical OG-image 5xx examples | Production and GSC | ⏳ Waiting | Samples return valid images or intentional 4xx; no new 5xx group grows |
+| T10 | P2 | Expand the strongest aggregate book/author pages based on demonstrated demand | Editorial content and internal links | ⏳ Waiting | Need the GSC Queries and Pages exports for the demonstrated-demand pages; do not expand catalog pages blindly |
+| T11 | P3 | Recheck historical OG-image 5xx examples | Production and GSC | ⏳ Waiting | Need the historical affected OG-image URL samples from GSC before a meaningful recheck |
 | T12 | P3 | Establish organic conversion reporting | GA4 or existing analytics owner | 🔄 In progress | GA4 receives `quote_saved`, `quote_shared`, and standard `sign_up` events; mark them as key events and verify production collection |
 
 ## Recommended Indexability Rule for Decision T3
@@ -121,6 +121,10 @@ Use the same GSC property and filters as the baseline. Record absolute values an
 
 | Date | Update | Result |
 |---|---|---|
+| 2026-08-28 | Deployed and verified T2 at Vercel | Production deployment `dpl_9MbLHnk8Uwq8XGETcLdEfiCHZSZ3` is Ready. Its direct deployment response for a nonexistent quote is HTTP 404 with `X-Robots-Tag: noindex, follow` and the matching HTML meta directive. This sandbox could not resolve `wordcy.com`; custom-domain verification remains pending. |
+| 2026-08-28 | Completed local T2 verification | The proxy checks quote availability before Next.js starts streaming. A missing quote returns HTTP 404, `X-Robots-Tag: noindex, follow`, and a noindex meta tag; database errors fail open rather than producing a false 404. Production verification waits for fresh custom-domain routing. |
+| 2026-08-28 | Diagnosed deployment/domain mismatch | Vercel deployment `dpl_7Bn3iEGnChejZDccafpywD7z8vag` is Ready and has the expected T1/T5/T6/T7 output. Vercel lists `wordcy.com` as its alias, but the domain uses Cloudflare nameservers and still serves the prior response, including with cache-busting URLs. Resolve Cloudflare-to-Vercel routing before live acceptance checks. |
+| 2026-08-28 | Verified `wordcy.com` after reported deployment | Production still serves the previous SEO output: duplicate topic suffix, general `/api/og/` allow rule, static sitemap `lastmod` values, and indexed HTTP 200 missing quote response. The repository commit is not yet reflected on the custom domain. |
 | 2026-08-28 | Implemented T5 and started T12 | T5 adds self-discovery-specific editorial context in the existing mapping and passes the local build. T12 reuses consent-gated GA4 tracking for saves and shares, and adds the standard `sign_up` event after a new OAuth signup reaches onboarding. GA4 key-event configuration and production collection remain to verify. |
 | 2026-08-28 | Updated local verification statuses and started T5 | T1, T6, and T7 are implemented and awaiting deployment. T2 reaches the 404 boundary and emits `noindex`, but Next.js currently streams its HTTP response as 200. T5 adds self-discovery-specific editorial context without a new URL type. |
 | 2026-08-28 | Implemented T1, T2, T6, and T7 | Local production output confirms one topic title suffix, static sitemap entries without `lastmod`, and `/api/` blocked for general crawlers. Missing quotes now emit `noindex`, but the dynamic route still streams with HTTP 200, so T2 remains in progress. |
