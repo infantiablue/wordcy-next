@@ -91,7 +91,7 @@ function EditorialOGLayout({ quote, displayContent, coverUrl }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: LOGO_TEXT_GAP }}>
               <img src={WORDCY_LOGO_SVG} alt="" width={LOGO_SIZE.medium.width} height={LOGO_SIZE.medium.height} />
               <p style={{ fontSize: 18, fontWeight: 600, color: COLORS.brand.light, margin: 0 }}>
-                {DEFAULT_BRANDING}
+                Save this quote · {DEFAULT_BRANDING}
               </p>
             </div>
           </div>
@@ -191,7 +191,7 @@ function GradientOGLayout({ quote, displayContent, coverUrl }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: LOGO_TEXT_GAP }}>
             <img src={WORDCY_LOGO_SVG} alt="" width={LOGO_SIZE.large.width} height={LOGO_SIZE.large.height} />
             <p style={{ fontSize: 20, fontWeight: 700, color: COLORS.brandAlways, margin: 0 }}>
-              {DEFAULT_BRANDING}
+              Save this quote · {DEFAULT_BRANDING}
             </p>
           </div>
         </div>
@@ -280,7 +280,7 @@ function BookHeroOGLayout({ quote, displayContent, coverUrl }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: LOGO_TEXT_GAP }}>
           <img src={WORDCY_LOGO_SVG} alt="" width={LOGO_SIZE.medium.width} height={LOGO_SIZE.medium.height} />
           <p style={{ fontSize: 18, fontWeight: 600, color: COLORS.brandAlways, margin: 0 }}>
-            {DEFAULT_BRANDING}
+            Save this quote · {DEFAULT_BRANDING}
           </p>
         </div>
         <div style={{ flex: 1, height: 1, backgroundColor: COLORS.border.bookHero.light }} />

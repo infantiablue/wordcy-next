@@ -1,6 +1,7 @@
 import {
   generateAuthorMetadata,
   generateBookMetadata,
+  generateQuoteMetadata,
   truncateDescription,
 } from '@/lib/seo/metadata'
 import {
@@ -51,5 +52,19 @@ describe('SEO output', () => {
       .toContain('identity, purpose, change, and solitude')
 
     expect(generateSitemapXml(generateStaticSitemapEntries())).not.toContain('<lastmod>')
+  })
+
+  test('keeps quote metadata concise and promotes saving quotes', () => {
+    const metadata = generateQuoteMetadata({
+      content: 'When people have the freedom to choose, they choose wrong, every single time.',
+      books: { author: 'Lois Lowry', title: 'The Giver' },
+    })
+
+    expect(metadata.pageTitle.length).toBeLessThanOrEqual(60)
+    expect(metadata.openGraphTitle.length).toBeLessThanOrEqual(60)
+    expect(metadata.twitterTitle.length).toBeLessThanOrEqual(70)
+    expect(metadata.description.length).toBeLessThanOrEqual(160)
+    expect(metadata.openGraphDescription.length).toBeLessThanOrEqual(120)
+    expect(metadata.openGraphDescription).toContain('Save this quote')
   })
 })

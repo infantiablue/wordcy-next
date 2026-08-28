@@ -43,8 +43,8 @@ export default function CrawlerPage() {
 			overrideData: true,
 			downloadCover: true,
 			includePageNumbers: false,
-			minLikes: 20,
-			maxQuotes: 20,
+			minLikes: 5,
+			maxQuotes: 50,
 		},
 	});
 	const [crawlerLoading, setCrawlerLoading] = useState(false);
@@ -439,8 +439,8 @@ export default function CrawlerPage() {
 					overrideData: true,
 					downloadCover: true,
 					includePageNumbers: false,
-					minLikes: 20,
-					maxQuotes: 20,
+					minLikes: 5,
+					maxQuotes: 50,
 				},
 			});
 			setDuplicateInfo(null);
@@ -808,7 +808,7 @@ export default function CrawlerPage() {
 											id='minLikes'
 											min='0'
 											value={crawlerForm.options.minLikes}
-											onChange={(e) => handleCrawlerOptionChange("minLikes", isNaN(e.target.valueAsNumber) ? 20 : e.target.valueAsNumber)}
+											onChange={(e) => handleCrawlerOptionChange("minLikes", isNaN(e.target.valueAsNumber) ? 5 : e.target.valueAsNumber)}
 											className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm'
 											disabled={crawlerLoading}
 										/>
@@ -824,7 +824,7 @@ export default function CrawlerPage() {
 											min='1'
 											max='500'
 											value={crawlerForm.options.maxQuotes}
-											onChange={(e) => handleCrawlerOptionChange("maxQuotes", isNaN(e.target.valueAsNumber) ? 20 : e.target.valueAsNumber)}
+											onChange={(e) => handleCrawlerOptionChange("maxQuotes", isNaN(e.target.valueAsNumber) ? 50 : e.target.valueAsNumber)}
 											className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm'
 											disabled={crawlerLoading}
 										/>

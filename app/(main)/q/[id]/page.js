@@ -9,6 +9,7 @@ import { getBookCoverUrl, getWordCount } from "@/lib/utils";
 import { slugifyAuthor } from "@/lib/queries/authors";
 import { slugifyBook } from "@/lib/queries/books";
 import { generateQuotePageSchema } from "@/lib/seo/schemas";
+import { generateQuoteMetadata } from "@/lib/seo/metadata";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -39,27 +40,25 @@ export async function generateMetadata({ params }) {
   }
 
   const quote = result;
-  const truncatedQuote =
-    quote.content.length > 100
-      ? quote.content.substring(0, 97) + "..."
-      : quote.content;
+  const metadata = generateQuoteMetadata(quote);
 
   return {
-    title: `"${truncatedQuote}" - ${quote.books.author}`,
-    description: `From "${quote.books.title}" by ${quote.books.author}`,
+    title: { absolute: metadata.pageTitle },
+    description: metadata.description,
     alternates: {
       canonical: `${BASE_URL}/q/${id}`,
     },
     openGraph: {
       type: "article",
-      title: `"${truncatedQuote}"`,
-      description: `From "${quote.books.title}" by ${quote.books.author} | wordcy.com`,
+      siteName: "Wordcy",
+      title: metadata.openGraphTitle,
+      description: metadata.openGraphDescription,
       url: `${BASE_URL}/q/${id}`,
       images: [
         {
           url: `${BASE_URL}/api/og/quote?id=${id}`,
           width: 1200,
-          height: 675,
+          height: 630,
           alt: quote.books.title,
           type: "image/png",
         },
@@ -67,8 +66,8 @@ export async function generateMetadata({ params }) {
     },
     twitter: {
       card: "summary_large_image",
-      title: `"${truncatedQuote}"`,
-      description: `From "${quote.books.title}" by ${quote.books.author}`,
+      title: metadata.twitterTitle,
+      description: metadata.openGraphDescription,
       images: [`${BASE_URL}/api/og/quote?id=${id}`],
     },
   };
