@@ -9,7 +9,7 @@ import {
   updateQuoteCategorization,
   refreshTopicCounts,
 } from '@/lib/queries/topics'
-import { getConfiguredAiModel } from '@/lib/queries/config'
+import { getConfiguredAiSettings } from '@/lib/queries/config'
 
 /**
  * GET /api/admin/categorize-quotes
@@ -87,7 +87,7 @@ export async function POST(request) {
     const supabase = createServiceClient()
 
     // Get configured AI model
-    const aiModel = await getConfiguredAiModel(supabase)
+    const aiSettings = await getConfiguredAiSettings(supabase)
 
     // Get uncategorized quotes
     const quotes = await getUncategorizedQuotes(supabase, batchSize)
@@ -111,7 +111,7 @@ export async function POST(request) {
         quote.content,
         quote.books?.title || 'Unknown',
         quote.books?.author || 'Unknown',
-        { model: aiModel }
+        aiSettings
       )
 
       if (categorization) {
@@ -187,7 +187,7 @@ export async function PATCH(request) {
     const supabase = createServiceClient()
 
     // Get configured AI model
-    const aiModel = await getConfiguredAiModel(supabase)
+    const aiSettings = await getConfiguredAiSettings(supabase)
 
     // Get quote details
     const { data: quote, error: quoteError } = await supabase
@@ -209,7 +209,7 @@ export async function PATCH(request) {
       quote.content,
       quote.books?.title || 'Unknown',
       quote.books?.author || 'Unknown',
-      { model: aiModel }
+      aiSettings
     )
 
     if (!categorization) {

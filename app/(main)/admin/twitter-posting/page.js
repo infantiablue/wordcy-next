@@ -307,6 +307,7 @@ function TwitterTab({ showSuccess, showError }) {
   const [saving, setSaving] = useState(false)
   const [posting, setPosting] = useState(false)
   const [previewing, setPreviewing] = useState(false)
+  const [resetting, setResetting] = useState(false)
 
   const [config, setConfig] = useState({
     enabled: false,
@@ -478,6 +479,32 @@ function TwitterTab({ showSuccess, showError }) {
       showError('Failed to post tweet')
     } finally {
       setPosting(false)
+    }
+  }
+
+  const handleResetPosts = async () => {
+    if (!confirm('Reset Wordcy\'s X posting history and requeue all previously posted quotes? This does not delete tweets from X.')) {
+      return
+    }
+
+    setResetting(true)
+    try {
+      const response = await fetch('/api/admin/twitter-posting', { method: 'DELETE' })
+      const data = await response.json()
+
+      if (data.success) {
+        setPreviewQuote(null)
+        setEditedTweetText('')
+        showSuccess(`Reset ${data.resetQuotes} quotes and cleared ${data.deletedPosts} post records`)
+        fetchData()
+      } else {
+        showError(data.error || 'Failed to reset X posting')
+      }
+    } catch (error) {
+      devError('Error resetting X posting:', error)
+      showError('Failed to reset X posting')
+    } finally {
+      setResetting(false)
     }
   }
 
@@ -762,17 +789,26 @@ function TwitterTab({ showSuccess, showError }) {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Recent Posts</h2>
-          <button
-            onClick={handleRefreshStats}
-            disabled={refreshingStats || recentPosts.filter(p => p.tweet_id && !p.error_message).length === 0}
-            className="flex items-center gap-2 px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            title="Fetch engagement stats from X API"
-          >
-            <svg className={`w-4 h-4 ${refreshingStats ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            {refreshingStats ? 'Fetching...' : 'Refresh Stats'}
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={handleRefreshStats}
+              disabled={refreshingStats || recentPosts.filter(p => p.tweet_id && !p.error_message).length === 0}
+              className="flex items-center gap-2 px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Fetch engagement stats from X API"
+            >
+              <svg className={`w-4 h-4 ${refreshingStats ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              {refreshingStats ? 'Fetching...' : 'Refresh Stats'}
+            </button>
+            <button
+              onClick={handleResetPosts}
+              disabled={resetting}
+              className="px-3 py-1.5 text-sm text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {resetting ? 'Resetting...' : 'Reset X Posts'}
+            </button>
+          </div>
         </div>
 
         {loadingPosts ? (

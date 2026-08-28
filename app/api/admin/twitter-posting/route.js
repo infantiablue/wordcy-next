@@ -233,6 +233,62 @@ export async function PUT(request) {
 }
 
 /**
+ * DELETE - Reset Wordcy's X posting history and requeue previously posted quotes.
+ * This does not remove tweets from X.
+ */
+export async function DELETE() {
+  try {
+    const { authorized } = await verifyAdmin()
+    if (!authorized) {
+      return NextResponse.json(
+        { error: 'Unauthorized: Admin access required' },
+        { status: 401 }
+      )
+    }
+
+    const service = createServiceClient()
+    const { count: resetQuotes, error: quotesError } = await service
+      .from('quotes')
+      .update({ posted_to_twitter_at: null }, { count: 'exact' })
+      .not('posted_to_twitter_at', 'is', null)
+
+    if (quotesError) {
+      console.error('Error requeuing X quotes:', quotesError)
+      return NextResponse.json(
+        { error: 'Failed to reset X posting' },
+        { status: 500 }
+      )
+    }
+
+    const { count: deletedPosts, error: postsError } = await service
+      .from('twitter_posts')
+      .delete({ count: 'exact' })
+      .not('id', 'is', null)
+
+    if (postsError) {
+      console.error('Error clearing X post history:', postsError)
+      return NextResponse.json(
+        { error: 'Quotes were requeued, but X post history could not be cleared. Retry the reset.' },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'X posting reset successfully',
+      resetQuotes: resetQuotes || 0,
+      deletedPosts: deletedPosts || 0,
+    })
+  } catch (error) {
+    console.error('Unexpected error resetting X posting:', error)
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
+
+/**
  * POST - Manual actions: preview next quote or post now
  */
 export async function POST(request) {

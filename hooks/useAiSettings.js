@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react'
-import { DEFAULT_AI_MODEL } from '@/lib/constants/ai-models'
+import { DEFAULT_AI_MODEL, DEFAULT_REASONING_EFFORT } from '@/lib/constants/ai-models'
 import { useToast } from '@/hooks/useToast'
 
 /**
@@ -9,6 +9,8 @@ import { useToast } from '@/hooks/useToast'
  */
 export function useAiSettings() {
   const [aiModel, setAiModel] = useState(DEFAULT_AI_MODEL)
+  const [reasoningEffort, setReasoningEffort] = useState(DEFAULT_REASONING_EFFORT)
+  const [reasoningEffortSupported, setReasoningEffortSupported] = useState(true)
   const [savingModel, setSavingModel] = useState(false)
   const { showSuccess, showError } = useToast()
 
@@ -18,6 +20,8 @@ export function useAiSettings() {
       if (res.ok) {
         const data = await res.json()
         setAiModel(data.model || DEFAULT_AI_MODEL)
+        setReasoningEffort(data.reasoningEffort || DEFAULT_REASONING_EFFORT)
+        setReasoningEffortSupported(data.reasoningEffortSupported !== false)
       }
     } catch {
       // Silently fail, use default
@@ -30,10 +34,13 @@ export function useAiSettings() {
       const res = await fetch('/api/admin/ai-settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: aiModel }),
+        body: JSON.stringify({ model: aiModel, reasoningEffort }),
       })
       if (res.ok) {
-        showSuccess('AI model updated')
+        const data = await res.json()
+        setReasoningEffort(data.reasoningEffort || DEFAULT_REASONING_EFFORT)
+        setReasoningEffortSupported(data.reasoningEffortSupported !== false)
+        showSuccess(data.reasoningEffortSupported === false ? 'AI model updated; reasoning remains Medium until the database migration is applied' : 'AI settings updated')
         return true
       } else {
         const error = await res.json()
@@ -46,11 +53,14 @@ export function useAiSettings() {
     } finally {
       setSavingModel(false)
     }
-  }, [aiModel, showSuccess, showError])
+  }, [aiModel, reasoningEffort, showSuccess, showError])
 
   return {
     aiModel,
     setAiModel,
+    reasoningEffort,
+    setReasoningEffort,
+    reasoningEffortSupported,
     savingModel,
     fetchAiSettings,
     saveModel,

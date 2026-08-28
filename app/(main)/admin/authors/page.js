@@ -13,7 +13,7 @@ export default function AdminAuthorsPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const { showSuccess, showError } = useToast()
-  const { aiModel, setAiModel, savingModel, fetchAiSettings, saveModel } = useAiSettings()
+  const { aiModel, setAiModel, reasoningEffort, setReasoningEffort, reasoningEffortSupported, savingModel, fetchAiSettings, saveModel } = useAiSettings()
 
   const [authors, setAuthors] = useState([])
   const [stats, setStats] = useState({ total: 0, generated: 0, reviewed: 0 })
@@ -62,20 +62,26 @@ export default function AdminAuthorsPage() {
     return authors
   }, [authors, filterMode])
 
+  const regenerateBio = async (authorName) => {
+    const res = await fetch('/api/admin/authors/generate-bio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ authorName }),
+    })
+
+    if (!res.ok) {
+      const error = await res.json()
+      throw new Error(error.error || 'Failed to generate bio')
+    }
+
+    const data = await res.json()
+    return data.author
+  }
+
   const handleGenerateBio = async (authorName, slug) => {
     setGenerating(slug)
     try {
-      const res = await fetch('/api/admin/authors/generate-bio', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ authorName }),
-      })
-
-      if (!res.ok) {
-        const error = await res.json()
-        throw new Error(error.error || 'Failed to generate bio')
-      }
-
+      await regenerateBio(authorName)
       showSuccess(`Generated bio for ${authorName}`)
       await fetchAuthors()
     } catch (error) {
@@ -157,9 +163,12 @@ export default function AdminAuthorsPage() {
           <AiSettingsCard
             aiModel={aiModel}
             setAiModel={setAiModel}
+            reasoningEffort={reasoningEffort}
+            setReasoningEffort={setReasoningEffort}
+            reasoningEffortSupported={reasoningEffortSupported}
             savingModel={savingModel}
             saveModel={saveModel}
-            helperText="Select the OpenAI model to use for generating author bios. GPT-5 Mini is recommended for cost-effectiveness."
+            helperText="Select the OpenAI model and reasoning effort for generating author bios."
           />
 
           {/* Stats */}
@@ -321,6 +330,17 @@ export default function AdminAuthorsPage() {
             <EditAuthorModal
               author={editingAuthor}
               onClose={() => setEditingAuthor(null)}
+              onRegenerate={async () => {
+                try {
+                  const regenerated = await regenerateBio(editingAuthor.name)
+                  showSuccess(`Regenerated bio for ${editingAuthor.name}`)
+                  await fetchAuthors()
+                  return regenerated
+                } catch (error) {
+                  showError(error.message)
+                  throw error
+                }
+              }}
               onSave={async (updates) => {
                 try {
                   const res = await fetch('/api/admin/authors', {
@@ -344,7 +364,7 @@ export default function AdminAuthorsPage() {
   )
 }
 
-function EditAuthorModal({ author, onClose, onSave }) {
+function EditAuthorModal({ author, onClose, onRegenerate, onSave }) {
   const [formData, setFormData] = useState({
     bio_summary: author.bio_summary || '',
     writing_style: author.writing_style || '',
@@ -352,6 +372,7 @@ function EditAuthorModal({ author, onClose, onSave }) {
     reader_appeal: author.reader_appeal || '',
   })
   const [saving, setSaving] = useState(false)
+  const [regenerating, setRegenerating] = useState(false)
 
   const handleSave = async () => {
     setSaving(true)
@@ -362,6 +383,27 @@ function EditAuthorModal({ author, onClose, onSave }) {
       reader_appeal: formData.reader_appeal,
     })
     setSaving(false)
+  }
+
+  const handleRegenerate = async () => {
+    if (!confirm(`Regenerate ${author.name}'s bio with OpenAI? This replaces the saved AI-generated content.`)) {
+      return
+    }
+
+    setRegenerating(true)
+    try {
+      const regenerated = await onRegenerate()
+      setFormData({
+        bio_summary: regenerated.bio_summary || '',
+        writing_style: regenerated.writing_style || '',
+        notable_themes: regenerated.notable_themes?.join(', ') || '',
+        reader_appeal: regenerated.reader_appeal || '',
+      })
+    } catch (error) {
+      // The parent shows the API error.
+    } finally {
+      setRegenerating(false)
+    }
   }
 
   return (
@@ -424,14 +466,22 @@ function EditAuthorModal({ author, onClose, onSave }) {
 
           <div className="flex justify-end gap-3 mt-6">
             <button
+              onClick={handleRegenerate}
+              disabled={saving || regenerating}
+              className="px-4 py-2 text-amber-700 dark:text-amber-300 border border-amber-700 dark:border-amber-300 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/30 disabled:opacity-50"
+            >
+              {regenerating ? 'Regenerating...' : 'Regenerate with AI'}
+            </button>
+            <button
               onClick={onClose}
+              disabled={regenerating}
               className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || regenerating}
               className="px-4 py-2 bg-amber-700 text-white rounded-lg hover:bg-amber-800 disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save Changes'}

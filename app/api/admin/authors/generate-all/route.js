@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { generateAuthorBio } from '@/lib/ai/generate-author-bio'
 import { getAllAuthors, slugifyAuthor } from '@/lib/queries/authors'
-import { getConfiguredAiModel } from '@/lib/queries/config'
+import { getConfiguredAiSettings } from '@/lib/queries/config'
 
 /**
  * POST /api/admin/authors/generate-all
@@ -20,7 +20,7 @@ export async function POST() {
     const supabase = createServiceClient()
 
     // Get configured AI model
-    const aiModel = await getConfiguredAiModel(supabase)
+    const aiSettings = await getConfiguredAiSettings(supabase)
 
     // Get all unique authors from books
     const authorsFromBooks = await getAllAuthors(supabase)
@@ -69,7 +69,7 @@ export async function POST() {
       const bookTitles = booksByAuthor.get(author.slug) || []
 
       try {
-        const bio = await generateAuthorBio(author.name, bookTitles, { model: aiModel })
+        const bio = await generateAuthorBio(author.name, bookTitles, aiSettings)
 
         if (bio) {
           // Upsert to authors table

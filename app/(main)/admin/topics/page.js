@@ -14,7 +14,7 @@ export default function AdminTopicsPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const { showSuccess, showError } = useToast()
-  const { aiModel, setAiModel, savingModel, fetchAiSettings, saveModel } = useAiSettings()
+  const { aiModel, setAiModel, reasoningEffort, setReasoningEffort, reasoningEffortSupported, savingModel, fetchAiSettings, saveModel } = useAiSettings()
 
   const [stats, setStats] = useState({ total: 0, categorized: 0, uncategorized: 0, progress: 0 })
   const [recentCategorizations, setRecentCategorizations] = useState([])
@@ -123,9 +123,12 @@ export default function AdminTopicsPage() {
           <AiSettingsCard
             aiModel={aiModel}
             setAiModel={setAiModel}
+            reasoningEffort={reasoningEffort}
+            setReasoningEffort={setReasoningEffort}
+            reasoningEffortSupported={reasoningEffortSupported}
             savingModel={savingModel}
             saveModel={saveModel}
-            helperText="Select the OpenAI model to use for quote categorization. GPT-5 Mini is recommended for cost-effectiveness."
+            helperText="Select the OpenAI model and reasoning effort for quote categorization."
           />
 
           {/* Stats */}
