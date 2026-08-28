@@ -30,7 +30,6 @@ export default function robots() {
 					"/profile/",
 					"/quotes/",
 					"/books/", // User's private books page (not /book/ which is public)
-					"/auth/",
 				],
 			},
 		],

@@ -28,9 +28,6 @@ export const metadata = {
 		telephone: false,
 	},
 	metadataBase: new URL("https://wordcy.com"),
-	alternates: {
-		canonical: "/",
-	},
 	openGraph: {
 		type: "website",
 		locale: "en_US",

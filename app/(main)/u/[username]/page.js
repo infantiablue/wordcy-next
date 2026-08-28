@@ -128,22 +128,31 @@ export async function generateMetadata({ params }) {
     getBooksCount(profile.id)
   ])
 
+  const quoteLabel = totalQuotes === 1 ? 'quote' : 'quotes'
+  const bookLabel = totalBooks === 1 ? 'book' : 'books'
+
   return {
-    title: `@${profile.username} - Wordcy`,
-    description: `View ${totalQuotes} public quotes from @${profile.username} on Wordcy`,
+    title: `@${profile.username}`,
+    description: `View ${totalQuotes} public ${quoteLabel} from @${profile.username} on Wordcy`,
+    ...(totalQuotes === 0 && {
+      robots: {
+        index: false,
+        follow: true,
+      },
+    }),
     alternates: {
       canonical: `${BASE_URL}/u/${profile.username}`,
     },
     openGraph: {
       title: `@${profile.username} on Wordcy`,
-      description: `${totalQuotes} quotes from ${totalBooks} books`,
+      description: `${totalQuotes} ${quoteLabel} from ${totalBooks} ${bookLabel}`,
       type: 'profile',
       url: `${BASE_URL}/u/${profile.username}`,
     },
     twitter: {
       card: 'summary',
       title: `@${profile.username} on Wordcy`,
-      description: `${totalQuotes} quotes from ${totalBooks} books`,
+      description: `${totalQuotes} ${quoteLabel} from ${totalBooks} ${bookLabel}`,
     },
   }
 }

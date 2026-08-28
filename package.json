@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "email": "email dev --dir lib/emails --port 3001"
   },
   "keywords": [],
   "author": "",
@@ -36,12 +37,14 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
+    "@react-email/ui": "^6.0.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "eslint": "^9.28.0",
     "eslint-config-next": "^16.1.1",
     "jest": "^30.0.3",
     "jest-environment-jsdom": "^30.0.2",
+    "react-email": "^6.0.0",
     "sharp": "^0.33.0"
   }
 }

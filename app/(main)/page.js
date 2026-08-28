@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { unstable_cache } from 'next/cache'
-import { Type, User, FolderOpen, ShieldCheck, Sun } from 'lucide-react'
+import { Type, User, ShieldCheck, Sun } from 'lucide-react'
 import { OptimizedBookCover } from '@/components/optimized-masonry'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -12,11 +12,25 @@ import { TrendingTopics } from '@/components/trending-topics'
 import { getTopTopics } from '@/lib/queries/topics'
 
 export const metadata = {
-  title: 'Wordcy - Turn Book Quotes into Share-Ready Images',
+  title: { absolute: 'Wordcy - Turn Book Quotes into Share-Ready Images' },
   description: 'Turn book quotes into beautifully typeset share-images for Pinterest, X, Instagram, anywhere. Built for the quote curator.',
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
     title: 'Wordcy - Turn Book Quotes into Share-Ready Images',
     description: 'Beautiful, AI-categorized share-images from the words you keep. Built for the quote curator.',
+    url: 'https://wordcy.com',
+    siteName: 'Wordcy',
+    type: 'website',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Wordcy - Turn Book Quotes into Share-Ready Images',
+      },
+    ],
   },
 }
 
@@ -149,12 +163,7 @@ const features = [
   {
     icon: <User className="w-8 h-8" strokeWidth={1.5} />,
     title: 'Public Profile',
-    description: 'Your curated quote library on a custom URL, in your chosen typeface. Letterboxd, but for the words you keep.',
-  },
-  {
-    icon: <FolderOpen className="w-8 h-8" strokeWidth={1.5} />,
-    title: 'Smart Collections',
-    description: 'Tag every quote by topic and emotion. Find any quote in your library in two seconds.',
+    description: 'Your curated quote library on a custom URL, in your chosen typeface. A public home for the words that shaped you.',
   },
   {
     icon: <ShieldCheck className="w-8 h-8" strokeWidth={1.5} />,
@@ -246,7 +255,7 @@ export default async function Home() {
           <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white text-center mb-12">
             Built for the Quote Curator
           </h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {features.map((feature, index) => (
               <div
                 key={index}
