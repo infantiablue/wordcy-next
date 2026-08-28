@@ -4,22 +4,34 @@ import { generateQuoteSitemapEntries, generateSitemapXml } from '@/lib/seo/sitem
 // Revalidate quotes sitemap every 1 hour for fast indexing of new content
 export const revalidate = 3600
 
+const SITEMAP_PAGE_SIZE = 1000
+
+async function getAllIndexableQuotes(supabase) {
+  const quotes = []
+
+  for (let from = 0; ; from += SITEMAP_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('quotes')
+      .select('id, updated_at, books!inner(id)')
+      .eq('is_public', true)
+      .order('updated_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, from + SITEMAP_PAGE_SIZE - 1)
+
+    if (error) throw error
+
+    quotes.push(...(data || []))
+    if (!data || data.length < SITEMAP_PAGE_SIZE) return quotes
+  }
+}
+
 export async function GET() {
   try {
     const supabase = createServiceClient()
 
     // Index every public quote with a valid linked book—the same rule used by
     // the quote page before it emits a canonical response.
-    const { data: quotes, error } = await supabase
-      .from('quotes')
-      .select('id, updated_at, books!inner(id)')
-      .eq('is_public', true)
-      .order('updated_at', { ascending: false })
-
-    if (error) {
-      console.error('Error fetching quotes for sitemap:', error)
-      return new Response('Error generating sitemap', { status: 500 })
-    }
+    const quotes = await getAllIndexableQuotes(supabase)
 
     const entries = generateQuoteSitemapEntries(
       (quotes || []).map((q) => ({
