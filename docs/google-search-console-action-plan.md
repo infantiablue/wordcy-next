@@ -53,8 +53,8 @@ The plan therefore prioritizes aggregate book/topic pages and index quality befo
 |---|---|---|---|---|---|
 | T1 | P1 | Remove the duplicate `| Wordcy` suffix from topic titles | `lib/seo/topic-mapping.js` and root title template | 🔄 In progress | Ready Vercel deployment has one suffix; `wordcy.com` still renders `| Wordcy | Wordcy` because its live route is stale |
 | T2 | P1 | Make missing quote URLs return an unambiguous 404/noindex response | `proxy.js` and `app/(main)/q/[id]/page.js` | ⏳ Waiting | Ready deployment `dpl_9MbLHnk8Uwq8XGETcLdEfiCHZSZ3` returns HTTP 404 with `X-Robots-Tag: noindex, follow` and a noindex meta tag; verify once the custom domain is reachable and fresh |
-| T3 | P1 | Define which individual quote pages deserve indexing | Quote metadata and sitemap eligibility | ⚠️ Decision | Written rule approved; sample eligible/ineligible URLs behave consistently |
-| T4 | P1 | Align quote sitemap inclusion with the approved indexability rule | `app/(main)/sitemap-quotes.xml/route.js` | ⬜ Not started | Sitemap contains only canonical, public, indexable quote URLs |
+| T3 | P1 | Define which individual quote pages deserve indexing | Quote metadata and sitemap eligibility | ✅ Done | Approved: index only public quotes with a valid linked book; keep topic, book, and author pages indexable |
+| T4 | P1 | Align quote sitemap inclusion with the approved indexability rule | `lib/queries/quotes.js` and `app/(main)/sitemap-quotes.xml/route.js` | ✅ Done | Sitemap and quote metadata use the same public-quote-with-book rule; focused tests, lint, and production build pass |
 | T5 | P1 | Strengthen the self-discovery topic page with differentiated editorial value | Topic mapping and topic page content | 🔄 In progress | Ready deployment contains the editorial context; custom domain still serves the prior page response |
 | T6 | P2 | Keep `/api/og/` crawlable for social bots but remove its general-crawler allow rule | `app/robots.js` | 🔄 In progress | Ready deployment blocks general `/api/` and still allows named social bots; custom domain serves the older rule |
 | T7 | P2 | Stop giving unchanged static pages deployment-time `lastmod` values | `lib/seo/sitemap-utils.js` | 🔄 In progress | Ready deployment omits static `lastmod`; custom domain serves the older sitemap response |
@@ -64,18 +64,9 @@ The plan therefore prioritizes aggregate book/topic pages and index quality befo
 | T11 | P3 | Recheck historical OG-image 5xx examples | Production and GSC | ⏳ Waiting | Need the historical affected OG-image URL samples from GSC before a meaningful recheck |
 | T12 | P3 | Establish organic conversion reporting | GA4 or existing analytics owner | 🔄 In progress | GA4 receives `quote_saved`, `quote_shared`, and standard `sign_up` events; mark them as key events and verify production collection |
 
-## Recommended Indexability Rule for Decision T3
+## Approved Indexability Rule (T3)
 
-Default recommendation: keep aggregate topic, book, and author pages indexable; keep individual quote pages indexable only when they demonstrate durable value beyond being a standalone quotation.
-
-A quote page should be eligible only when all required conditions pass:
-
-1. The quote and its book are public and still exist.
-2. The page has a self-referencing canonical and a valid 200 response.
-3. The quote is not a near-duplicate of another canonical quote.
-4. The page has durable engagement or verified search demand; recency alone is not sufficient.
-
-Do not implement this rule until representative URLs and the expected affected count have been reviewed. Removing large groups from the index is reversible, but recrawl recovery is slow.
+Keep topic, book, and author pages indexable. An individual quote page is indexable when its quote is public and has a valid linked book. This is deliberately broader than the initial recommendation: engagement, recency, and duplicate status are not eligibility gates.
 
 ## Execution Order
 
@@ -85,7 +76,7 @@ Complete T1, T2, T6, and T7. Run the smallest relevant tests, `npm run lint`, `n
 
 ### Phase 2 — Index quality
 
-Approve T3, then implement T4 at the same owning rule so metadata and sitemap eligibility cannot drift. Do not add another hand-maintained URL list.
+T3 is approved. Complete T4 at the same owning rule so metadata and sitemap eligibility cannot drift. Do not add another hand-maintained URL list.
 
 ### Phase 3 — Qualified landing pages
 
@@ -121,6 +112,8 @@ Use the same GSC property and filters as the baseline. Record absolute values an
 
 | Date | Update | Result |
 |---|---|---|
+| 2026-08-28 | Completed T4 locally | Quote retrieval and the quote sitemap now require `is_public = true` and an existing linked book. The sitemap no longer excludes public quotes due to recency, engagement, or an arbitrary 1,500-URL cap. Focused tests, lint, production build, and `git diff --check` pass. |
+| 2026-08-28 | Approved T3 and started T4 | Approved rule: index individual quotes only when public and linked to a valid book; topic, book, and author pages remain indexable. Removed sitemap engagement/recency prioritization so its eligibility matches quote-page retrieval. |
 | 2026-08-28 | Deployed and verified T2 at Vercel | Production deployment `dpl_9MbLHnk8Uwq8XGETcLdEfiCHZSZ3` is Ready. Its direct deployment response for a nonexistent quote is HTTP 404 with `X-Robots-Tag: noindex, follow` and the matching HTML meta directive. This sandbox could not resolve `wordcy.com`; custom-domain verification remains pending. |
 | 2026-08-28 | Completed local T2 verification | The proxy checks quote availability before Next.js starts streaming. A missing quote returns HTTP 404, `X-Robots-Tag: noindex, follow`, and a noindex meta tag; database errors fail open rather than producing a false 404. Production verification waits for fresh custom-domain routing. |
 | 2026-08-28 | Diagnosed deployment/domain mismatch | Vercel deployment `dpl_7Bn3iEGnChejZDccafpywD7z8vag` is Ready and has the expected T1/T5/T6/T7 output. Vercel lists `wordcy.com` as its alias, but the domain uses Cloudflare nameservers and still serves the prior response, including with cache-busting URLs. Resolve Cloudflare-to-Vercel routing before live acceptance checks. |

@@ -8,18 +8,13 @@ export async function GET() {
   try {
     const supabase = createServiceClient()
 
-    // Calculate 30 days ago for filtering recent quotes
-    const thirtyDaysAgo = new Date()
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-
-    // Prioritize quotes with engagement OR recent quotes (last 30 days)
+    // Index every public quote with a valid linked book—the same rule used by
+    // the quote page before it emits a canonical response.
     const { data: quotes, error } = await supabase
       .from('quotes')
-      .select('id, updated_at, like_count, save_count')
+      .select('id, updated_at, books!inner(id)')
       .eq('is_public', true)
-      .or(`like_count.gt.0,save_count.gt.0,updated_at.gte.${thirtyDaysAgo.toISOString()}`)
-      .order('like_count', { ascending: false })
-      .limit(1500)
+      .order('updated_at', { ascending: false })
 
     if (error) {
       console.error('Error fetching quotes for sitemap:', error)
