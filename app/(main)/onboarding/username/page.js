@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/useToast'
 import { validateUsername, USERNAME_MIN_LENGTH, USERNAME_MAX_LENGTH } from '@/lib/constants/username'
 import { LoadingSpinner } from '@/components/skeletons/loading-spinner'
 import { devError } from '@/lib/utils'
+import { trackEvent, GA_EVENTS } from '@/lib/analytics'
 import Link from 'next/link'
 
 export default function UsernameOnboardingPage() {
@@ -23,6 +24,13 @@ export default function UsernameOnboardingPage() {
   const [saving, setSaving] = useState(false)
 
   const debounceRef = useRef(null)
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('signup') === '1') {
+      trackEvent(GA_EVENTS.SIGN_UP, { method: 'oauth' })
+      router.replace('/onboarding/username')
+    }
+  }, [router])
 
   // Redirect if user already has username
   useEffect(() => {

@@ -78,7 +78,7 @@ export async function GET(request) {
 
             // Redirect new users without username to onboarding
             if (!profile.username) {
-              const onboardingResponse = NextResponse.redirect(`${redirectBase}/onboarding/username`)
+              const onboardingResponse = NextResponse.redirect(`${redirectBase}/onboarding/username?signup=1`)
               // Copy auth cookies from original response to new response
               response.cookies.getAll().forEach(cookie => {
                 onboardingResponse.cookies.set(cookie.name, cookie.value, {

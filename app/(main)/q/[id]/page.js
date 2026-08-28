@@ -30,8 +30,12 @@ export async function generateMetadata({ params }) {
   const { id } = await params;
   const result = await getQuote(id);
 
-  if (!result || result.redirect) {
-    return { title: "Quote not found" };
+  if (!result) {
+    notFound();
+  }
+
+  if (result.redirect) {
+    return {};
   }
 
   const quote = result;

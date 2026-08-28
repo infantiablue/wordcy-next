@@ -5,8 +5,10 @@ import {
 } from '@/lib/seo/metadata'
 import {
   generateSitemapIndexXml,
+  generateSitemapXml,
   generateStaticSitemapEntries,
 } from '@/lib/seo/sitemap-utils'
+import { getTopicSeoContent } from '@/lib/seo/topic-mapping'
 
 describe('SEO output', () => {
   test('generates a real sitemap index without auth pages in the static sitemap', () => {
@@ -40,5 +42,14 @@ describe('SEO output', () => {
     const truncated = truncateDescription('word '.repeat(50))
     expect(truncated.length).toBeLessThanOrEqual(160)
     expect(truncated).toMatch(/word…$/)
+  })
+
+  test('leaves the site suffix to the root title template and omits synthetic static lastmod values', () => {
+    expect(getTopicSeoContent({ slug: 'self-discovery', name: 'Self-Discovery' }).metaTitle)
+      .toBe('Quotes About Self-Discovery & Finding Yourself')
+    expect(getTopicSeoContent({ slug: 'self-discovery', name: 'Self-Discovery' }).editorialIntro)
+      .toContain('identity, purpose, change, and solitude')
+
+    expect(generateSitemapXml(generateStaticSitemapEntries())).not.toContain('<lastmod>')
   })
 })

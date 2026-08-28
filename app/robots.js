@@ -21,7 +21,6 @@ export default function robots() {
 					"/book/",
 					"/authors",
 					"/books-browse",
-					"/api/og/", // Allow OG image generation
 				],
 				disallow: [
 					"/api/", // Block all other API routes

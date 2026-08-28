@@ -51,7 +51,7 @@ export default async function TopicDetailPage({ params }) {
   const breadcrumbs = getTopicBreadcrumbs(topic)
 
   // Compute SEO values once, pass to generators to avoid redundant calls
-  const { h1Title, description: seoDescription } = getTopicSeoContent(topic)
+  const { h1Title, description: seoDescription, editorialIntro } = getTopicSeoContent(topic)
   const relatedSlugs = getRelatedTopics(topic)
 
   const faqs = generateTopicFAQs(topic, { seoTitle: h1Title })
@@ -80,6 +80,11 @@ export default async function TopicDetailPage({ params }) {
               <p className="text-gray-600 dark:text-gray-400 text-sm">
                 {seoDescription}
               </p>
+              {editorialIntro && (
+                <p className="text-gray-700 dark:text-gray-300 mt-4 leading-relaxed">
+                  {editorialIntro}
+                </p>
+              )}
             </header>
 
             {/* Curated "Best of" Section */}

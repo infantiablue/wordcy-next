@@ -1,5 +1,12 @@
 import Link from 'next/link'
 
+export const metadata = {
+	robots: {
+		index: false,
+		follow: true,
+	},
+}
+
 export default function NotFound() {
 	return (
 		<div className='min-h-screen flex items-center justify-center px-4 py-16'>
