@@ -419,7 +419,7 @@ export default function CrawlerPage() {
 
 			const scrapeData = await scrapeResponse.json();
 			setCrawlPhase("saving");
-			setCrawlerMessage(`Scraping completed! Found ${scrapeData.results.quotesFound} quotes, saved ${scrapeData.results.quotesSaved}.`);
+			setCrawlerMessage(`Scraping completed! Found ${scrapeData.results.quotesFound} English quotes, saved ${scrapeData.results.quotesSaved}, rejected ${scrapeData.results.nonEnglishQuotesRejected} non-English quotes.`);
 
 			// Reset form, duplicate info, and warnings
 			setCrawlerForm({
@@ -509,7 +509,7 @@ export default function CrawlerPage() {
 					<div className='bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-8'>
 						<div className='mb-6'>
 							<h2 className='text-xl font-semibold text-gray-900 dark:text-white mb-2'>Goodreads Quote Crawler</h2>
-							<p className='text-sm text-gray-700 dark:text-gray-300'>Extract quotes from Goodreads work/quotes pages and add them to the database</p>
+							<p className='text-sm text-gray-700 dark:text-gray-300'>Extract English-language quotes from Goodreads work/quotes pages and add them to the database</p>
 						</div>
 
 						{crawlerMessage && (

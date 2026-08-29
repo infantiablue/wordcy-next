@@ -219,6 +219,7 @@ export async function POST(request) {
         results: {
           quotesFound: quotes.length,
           quotesSaved: savedQuotesCount,
+          nonEnglishQuotesRejected: scrapingResult.metadata.nonEnglishQuotesRejected,
           errors: errors
         }
       })

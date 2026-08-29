@@ -249,6 +249,11 @@ describe('GoodreadsScraper', () => {
         expect(scraper.isValidQuote(text)).toBe(false)
       })
     })
+
+    it('should reject non-English quotes', () => {
+      expect(scraper.isValidQuote('Ceci est une citation française assez longue pour valider la détection de langue.')).toBe(false)
+      expect(scraper.isValidQuote('Đây là một câu trích dẫn tiếng Việt đủ dài để kiểm tra bộ lọc ngôn ngữ.')).toBe(false)
+    })
   })
 
   describe('generateRandomRating', () => {
@@ -316,6 +321,44 @@ describe('GoodreadsScraper', () => {
       expect(result.quotes[0]).toHaveProperty('rating')
       expect(result.metadata).toHaveProperty('totalFound')
       expect(result.metadata).toHaveProperty('scrapedAt')
+    })
+
+    it('should report rejected non-English quotes', async () => {
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        text: () => Promise.resolve(`
+          <div class="quote"><div class="quoteText">"This is an English quote with enough words to pass the crawler filter."</div></div>
+          <div class="quote"><div class="quoteText">"Ceci est une citation française assez longue pour être rejetée par le filtre."</div></div>
+        `)
+      })
+
+      const result = await scraper.scrapeQuotes('https://www.goodreads.com/work/quotes/123456', { minLikes: 0 })
+
+      expect(result.quotes).toHaveLength(1)
+      expect(result.metadata.nonEnglishQuotesRejected).toBe(1)
+    })
+
+    it('should continue to the next page after rejecting non-English quotes', async () => {
+      global.fetch
+        .mockResolvedValueOnce({
+          ok: true,
+          text: () => Promise.resolve(`
+            <div class="quote"><div class="quoteText">"Ceci est une citation française assez longue pour être rejetée par le filtre."</div></div>
+            <a class="next_page" href="?page=2">Next</a>
+          `)
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          text: () => Promise.resolve(`
+            <div class="quote"><div class="quoteText">"This English quote appears on the next page after language filtering."</div></div>
+          `)
+        })
+
+      const result = await scraper.scrapeQuotes('https://www.goodreads.com/work/quotes/123456', { minLikes: 0 })
+
+      expect(result.quotes).toHaveLength(1)
+      expect(result.metadata.nonEnglishQuotesRejected).toBe(1)
+      expect(global.fetch).toHaveBeenCalledTimes(2)
     })
 
     it('should return error when scraping fails', async () => {
