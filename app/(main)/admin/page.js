@@ -11,6 +11,7 @@ export default function AdminPage() {
   const { user, supabase } = useAuth()
   const router = useRouter()
   const [loading, setLoading] = useState(true)
+  const [statsLoading, setStatsLoading] = useState(true)
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalQuotes: 0,
@@ -42,6 +43,8 @@ export default function AdminPage() {
 
   const fetchAdminStats = async () => {
     if (!supabase) return
+
+    setStatsLoading(true)
 
     try {
       // Fetch users count (from profiles table)
@@ -134,6 +137,8 @@ export default function AdminPage() {
 
     } catch (error) {
       devError('Error fetching admin stats:', error)
+    } finally {
+      setStatsLoading(false)
     }
   }
 
@@ -333,6 +338,7 @@ export default function AdminPage() {
           </Link>
         </div>
 
+        {statsLoading ? <AdminDashboardSkeleton /> : <>
         {/* Stats Grid */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <StatCard label="Total Users" value={stats.totalUsers} color="blue" />
@@ -404,7 +410,12 @@ export default function AdminPage() {
                     <span className="w-24 text-right">Joined</span>
                   </div>
                   {stats.recentUsers.map((recentUser) => (
-                    <div key={recentUser.id} className="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
+                    <Link
+                      key={recentUser.id}
+                      href={`/admin/users/${recentUser.id}`}
+                      aria-label={`View quotes saved by ${recentUser.email}`}
+                      className="flex items-center justify-between py-2 -mx-2 px-2 rounded-md border-b border-gray-100 dark:border-gray-700 last:border-0 hover:bg-amber-50 dark:hover:bg-amber-900/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                    >
                       <span className="flex-1 text-sm text-gray-900 dark:text-white truncate pr-2">
                         {recentUser.email}
                       </span>
@@ -420,7 +431,7 @@ export default function AdminPage() {
                       <span className="w-24 text-right text-sm text-gray-500 dark:text-gray-400">
                         {new Date(recentUser.created_at).toLocaleDateString()}
                       </span>
-                    </div>
+                    </Link>
                   ))}
                 </>
               ) : (
@@ -451,6 +462,7 @@ export default function AdminPage() {
             </div>
           </div>
         </div>
+        </>}
       </div>
     </div>
   )
@@ -475,6 +487,26 @@ function StatCard({ label, value, color }) {
     <div className={`rounded-xl border p-4 ${colorStyles[color]}`}>
       <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{label}</p>
       <p className={`text-2xl font-bold mt-1 ${iconColors[color]}`}>{value.toLocaleString()}</p>
+    </div>
+  )
+}
+
+function AdminDashboardSkeleton() {
+  return (
+    <div className="animate-pulse motion-reduce:animate-none" aria-label="Loading dashboard data" role="status">
+      <span className="sr-only">Loading dashboard data</span>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        {[0, 1, 2, 3].map((index) => <div key={index} className="h-[90px] rounded-xl bg-gray-100 dark:bg-gray-800" />)}
+      </div>
+      <div className="mb-8">
+        <div className="h-6 w-28 rounded bg-gray-100 dark:bg-gray-800 mb-4" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {Array.from({ length: 11 }, (_, index) => <div key={index} className="h-[138px] rounded-xl bg-gray-100 dark:bg-gray-800" />)}
+        </div>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {[0, 1].map((index) => <div key={index} className="h-[150px] rounded-xl bg-gray-100 dark:bg-gray-800" />)}
+      </div>
     </div>
   )
 }
