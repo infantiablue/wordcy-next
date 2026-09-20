@@ -59,17 +59,14 @@ describe('AuthProvider', () => {
     })
   })
 
-  it('should show loading state initially', async () => {
+  it('renders children while the session is initializing', async () => {
     render(
       <AuthProvider>
         <TestComponent />
       </AuthProvider>
     )
 
-    // Should show AuthProvider's loading screen
-    expect(screen.getByText('Initializing...')).toBeInTheDocument()
-    // TestComponent should not be rendered while loading
-    expect(screen.queryByTestId('loading')).not.toBeInTheDocument()
+    expect(screen.getByTestId('loading')).toHaveTextContent('loading')
   })
 
   it('should handle missing environment variables', async () => {

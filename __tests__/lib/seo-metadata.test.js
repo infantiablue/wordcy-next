@@ -46,10 +46,14 @@ describe('SEO output', () => {
   })
 
   test('leaves the site suffix to the root title template and omits synthetic static lastmod values', () => {
+    expect(getTopicSeoContent({ slug: 'self-discovery', name: 'Self-Discovery' }).h1Title)
+      .toBe('Self-Discovery Quotes for Finding Yourself')
     expect(getTopicSeoContent({ slug: 'self-discovery', name: 'Self-Discovery' }).metaTitle)
       .toBe('Quotes About Self-Discovery & Finding Yourself')
     expect(getTopicSeoContent({ slug: 'self-discovery', name: 'Self-Discovery' }).editorialIntro)
       .toContain('identity, purpose, change, and solitude')
+    expect(getTopicSeoContent({ slug: 'self-discovery', name: 'Self-Discovery' }).editorialSections)
+      .toHaveLength(1)
 
     expect(generateSitemapXml(generateStaticSitemapEntries())).not.toContain('<lastmod>')
   })

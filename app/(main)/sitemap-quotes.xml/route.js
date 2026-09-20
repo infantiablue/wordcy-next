@@ -14,6 +14,7 @@ async function getAllIndexableQuotes(supabase) {
       .from('quotes')
       .select('id, updated_at, books!inner(id)')
       .eq('is_public', true)
+      .eq('source', 'user')
       .order('updated_at', { ascending: false })
       .order('id', { ascending: true })
       .range(from, from + SITEMAP_PAGE_SIZE - 1)
@@ -29,8 +30,8 @@ export async function GET() {
   try {
     const supabase = createServiceClient()
 
-    // Index every public quote with a valid linked book—the same rule used by
-    // the quote page before it emits a canonical response.
+    // Imported Goodreads quotes stay available to readers but are noindexed
+    // as duplicate third-party content; list original public quotes only.
     const quotes = await getAllIndexableQuotes(supabase)
 
     const entries = generateQuoteSitemapEntries(

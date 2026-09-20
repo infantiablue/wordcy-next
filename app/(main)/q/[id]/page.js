@@ -70,6 +70,12 @@ export async function generateMetadata({ params }) {
       description: metadata.openGraphDescription,
       images: [`${BASE_URL}/api/og/quote?id=${id}`],
     },
+    ...(quote.source === "crawled" && {
+      robots: {
+        index: false,
+        follow: true,
+      },
+    }),
   };
 }
 

@@ -18,13 +18,18 @@ global.Response = class {
 
 function createSupabaseMock(pages) {
   const ranges = []
+  const filters = []
 
   return {
     ranges,
+    filters,
     from: () => {
       const query = {
         select: () => query,
-        eq: () => query,
+        eq: (column, value) => {
+          filters.push([column, value])
+          return query
+        },
         order: () => query,
         range: async (from, to) => {
           ranges.push([from, to])
@@ -49,5 +54,9 @@ test('paginates every indexable quote beyond Supabase\'s default response cap', 
 
   expect(response.status).toBe(200)
   expect(supabase.ranges).toEqual([[0, 999], [1000, 1999]])
+  expect(supabase.filters).toEqual(expect.arrayContaining([
+    ['is_public', true],
+    ['source', 'user'],
+  ]))
   expect(xml.match(/<url>/g)).toHaveLength(1001)
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { Suspense, useState, useEffect, useCallback } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -1687,7 +1687,7 @@ function PinterestTab({ showSuccess, showError }) {
 }
 
 // Main Page Component
-export default function SocialPostingPage() {
+function SocialPostingPageContent() {
   const { user } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -1818,5 +1818,13 @@ export default function SocialPostingPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function SocialPostingPage() {
+  return (
+    <Suspense fallback={null}>
+      <SocialPostingPageContent />
+    </Suspense>
   )
 }

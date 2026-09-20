@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -65,7 +65,7 @@ const LoginForm = ({ onEmailLogin, email, setEmail, password, setPassword, loadi
 )
 */
 
-export default function OptimizedLoginPage() {
+function LoginPageContent() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const { providers, loading: providersLoading } = useAuthProviders()
@@ -240,5 +240,13 @@ export default function OptimizedLoginPage() {
         </div>
       </div>
     </AuthPageBackground>
+  )
+}
+
+export default function OptimizedLoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginPageContent />
+    </Suspense>
   )
 }

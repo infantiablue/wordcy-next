@@ -8,9 +8,9 @@ import { useToast } from "@/hooks/useToast";
 import { devError } from "@/lib/utils";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { Suspense, useEffect, useState, useRef, useCallback } from "react";
 
-export default function QuotesPage() {
+function QuotesPageContent() {
 	// Use profile from auth context instead of fetching separately
 	const { user, profile, supabase } = useAuth();
 	const { showSuccess, showError } = useToast();
@@ -410,5 +410,13 @@ export default function QuotesPage() {
 				</div>
 			</div>
 		</div>
+	);
+}
+
+export default function QuotesPage() {
+	return (
+		<Suspense fallback={null}>
+			<QuotesPageContent />
+		</Suspense>
 	);
 }

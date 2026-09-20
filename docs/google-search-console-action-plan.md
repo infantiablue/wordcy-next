@@ -1,7 +1,7 @@
 # Google Search Console Action Plan
 
 **Property:** `sc-domain:wordcy.com`  
-**Baseline date:** August 28, 2026  
+**Baseline date:** August 28, 2026; refreshed September 20, 2026
 **Primary goal:** Increase qualified organic visits that lead to quote saves, shares, or sign-ups—not raw indexed-page count.  
 **Scope:** Repository changes, production verification, and read-only GSC monitoring. Deployment and Search Console mutations require explicit approval.
 
@@ -37,13 +37,19 @@ Performance filters: Web search, all countries, devices, and search appearances.
 | HTTPS | 18 HTTPS pages, 0 non-HTTPS | ✅ Healthy |
 | Breadcrumb enhancement | 16 valid, 0 invalid | ✅ Healthy |
 
+### September 20 update
+
+GSC last updated September 14: 1.84K indexed pages and 4.7K not indexed. Of those exclusions, 2,362 are **Crawled - currently not indexed** (validation failed September 5) and 2,249 are **Discovered - currently not indexed**. GSC's fresh examples are predominantly `/q/[id]` pages; three checked examples were crawled September 10–15 and each is a Goodreads-imported “Wordcy library” quote page.
+
+For June 18–September 17, Web Search reported 0 clicks, 919 impressions, 0% CTR, and average position 55.7. The leading demand remains self-discovery queries; `/topics/self-discovery` received 455 impressions and 0 clicks, while the leading quote page received 101 impressions and 0 clicks.
+
 ## Traffic Diagnosis
 
 Google can crawl and index Wordcy, but the indexed inventory produces almost no qualified traffic. Individual quote pages mostly satisfy exact-quotation searches without a click, while aggregate book pages show stronger click behavior.
 
 - `/book/the-correspondent-evans`: 10 clicks, 137 impressions, 7.3% CTR, position 9.8 over the available long-range period.
-- `/q/69204e66-6dae-4746-8c03-da7674b96ada`: 266 impressions, 0 clicks, position 2.6 in the latest three months; its queries are exact quotation lookups.
-- `/topics/self-discovery`: 601 impressions, 0 clicks, position 70.0 in the latest three months.
+- `/q/69204e66-6dae-4746-8c03-da7674b96ada`: 101 impressions, 0 clicks, position 3.9 in the latest three months; its queries are exact quotation lookups.
+- `/topics/self-discovery`: 455 impressions, 0 clicks, position 70.1 in the latest three months.
 
 The plan therefore prioritizes aggregate book/topic pages and index quality before adding any new programmatic URL type.
 
@@ -53,9 +59,9 @@ The plan therefore prioritizes aggregate book/topic pages and index quality befo
 |---|---|---|---|---|---|
 | T1 | P1 | Remove the duplicate `| Wordcy` suffix from topic titles | `lib/seo/topic-mapping.js` and root title template | ✅ Done | `wordcy.com/topics/self-discovery` serves one `| Wordcy` suffix and its canonical |
 | T2 | P1 | Make missing quote URLs return an unambiguous 404/noindex response | `proxy.js` and `app/(main)/q/[id]/page.js` | ✅ Done | `wordcy.com/q/00000000-0000-0000-0000-000000000000` returns HTTP 404 with `X-Robots-Tag: noindex, follow` and a noindex meta tag |
-| T3 | P1 | Define which individual quote pages deserve indexing | Quote metadata and sitemap eligibility | ✅ Done | Approved: index only public quotes with a valid linked book; keep topic, book, and author pages indexable |
-| T4 | P1 | Align quote sitemap inclusion with the approved indexability rule | `lib/queries/quotes.js` and `app/(main)/sitemap-quotes.xml/route.js` | ✅ Done | `wordcy.com/sitemap-quotes.xml` now serves 4,263 public quote URLs, beyond Supabase's 1,000-row response cap |
-| T5 | P1 | Strengthen the self-discovery topic page with differentiated editorial value | Topic mapping and topic page content | ✅ Done | Rendered `wordcy.com/topics/self-discovery` includes the self-discovery editorial introduction |
+| T3 | P1 | Define which individual quote pages deserve indexing | Quote metadata and sitemap eligibility | 🔄 In progress — deployment pending | Index original public quotes only; crawled third-party quotes serve `noindex, follow`; keep topic, book, and author pages indexable |
+| T4 | P1 | Align quote sitemap inclusion with the approved indexability rule | `app/(main)/sitemap-quotes.xml/route.js` | 🔄 In progress — deployment pending | Sitemap lists only original public quotes, beyond Supabase's 1,000-row response cap |
+| T5 | P1 | Strengthen the self-discovery topic page with differentiated editorial value | Topic mapping and topic page content | 🔄 In progress — deployment pending | Query-aligned H1, original editorial context, and source-diverse featured quotes are implemented locally |
 | T6 | P2 | Keep `/api/og/` crawlable for social bots but remove its general-crawler allow rule | `app/robots.js` | ✅ Done | `wordcy.com/robots.txt` blocks general `/api/` and preserves named social-bot allow rules |
 | T7 | P2 | Stop giving unchanged static pages deployment-time `lastmod` values | `lib/seo/sitemap-utils.js` | ✅ Done | `wordcy.com/sitemap-static.xml` serves static URLs without synthetic `lastmod` values |
 | T8 | P2 | Verify sitemap-child recognition after the active GSC validation settles | GSC Sitemaps and URL Inspection | ⏳ Waiting | All child sitemaps are live and return HTTP 200; authenticated GSC access is required to verify referring-sitemap attribution |
@@ -112,6 +118,8 @@ Use the same GSC property and filters as the baseline. Record absolute values an
 
 | Date | Update | Result |
 |---|---|---|
+| 2026-09-20 | Strengthened the self-discovery landing page locally | The H1 now targets “self-discovery quotes,” a short original explanatory section adds useful context, and featured cards/JSON-LD select unique quote text and books, prioritizing saves then likes. Public content no longer waits behind the client auth-session spinner. Focused tests, lint, build, and post-deploy verification remain pending. |
+| 2026-09-20 | Revised quote-page indexability from current GSC evidence | GSC reports 2,362 crawled-not-indexed and 2,249 discovered-not-indexed URLs; representative crawled exclusions are Goodreads-imported quote pages, with live `200`, self-canonical, and `index, follow` responses. Local changes now noindex crawled quotes and exclude them from the quote sitemap. Focused tests and lint pass; deployment and recrawl remain pending. |
 | 2026-08-28 | Scheduled T10 review | Review demonstrated-demand book and author pages after a three-month measurement window, using GSC Queries and Pages exports. |
 | 2026-08-28 | Verified deployed pagination and remaining waiting tasks | `sitemap-quotes.xml` now returns 4,263 URLs; all child sitemaps return HTTP 200. A current public quote OG image returns HTTP 200 PNG at 1200×675. The available browser session remains unauthenticated for GSC/GA4, so T8 attribution, T10 demand analysis, and T12 collection/key-event checks cannot be verified. T9 was not submitted because its GSC condition and explicit exact-list approval are still pending. |
 | 2026-08-28 | Updated T12 status | Source confirms `quote_saved` after a successful save, `quote_shared` after a share action, and `sign_up` after a new OAuth user reaches onboarding. Events fire only after analytics consent. GA4 DebugView/Realtime collection and key-event configuration require access to the GA4 property. |

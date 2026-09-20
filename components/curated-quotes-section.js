@@ -6,7 +6,7 @@ import { slugifyBook } from '@/lib/queries/books'
 
 /**
  * CuratedQuotesSection - Featured quotes section for topic pages
- * Displays top 3 quotes by like_count with author/book links for SEO
+ * Displays selected source-diverse quotes with author/book links for SEO
  */
 export function CuratedQuotesSection({ quotes = [], topicName = 'Topic' }) {
   // Only show if we have quotes
@@ -14,8 +14,7 @@ export function CuratedQuotesSection({ quotes = [], topicName = 'Topic' }) {
     return null
   }
 
-  // Take top 3 quotes (already sorted by like_count from query)
-  const curatedQuotes = quotes.slice(0, 3)
+  const curatedQuotes = quotes
 
   return (
     <section className="mb-8">

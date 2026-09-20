@@ -115,19 +115,6 @@ export function AuthProvider({ children }) {
     refreshProfile,
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="relative">
-            <div className="w-12 h-12 border-4 border-amber-200 dark:border-amber-800 rounded-full animate-spin border-t-amber-600 dark:border-t-amber-400 mx-auto"></div>
-          </div>
-          <p className="text-gray-700 dark:text-gray-300 mt-4">Initializing...</p>
-        </div>
-      </div>
-    )
-  }
-
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

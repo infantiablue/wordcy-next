@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { createServiceClient } from '@/lib/supabase/service'
-import { getTopicBySlug, getTopTopics } from '@/lib/queries/topics'
+import { getTopicBySlug, getTopTopics, selectFeaturedTopicQuotes } from '@/lib/queries/topics'
 import { generateTopicMetadata } from '@/lib/seo/metadata'
 import { generateTopicPageSchema, generateTopicFAQs } from '@/lib/seo/schemas'
 import { getTopicBreadcrumbs } from '@/lib/seo/breadcrumbs'
@@ -51,11 +51,12 @@ export default async function TopicDetailPage({ params }) {
   const breadcrumbs = getTopicBreadcrumbs(topic)
 
   // Compute SEO values once, pass to generators to avoid redundant calls
-  const { h1Title, description: seoDescription, editorialIntro } = getTopicSeoContent(topic)
+  const { h1Title, description: seoDescription, editorialIntro, editorialSections } = getTopicSeoContent(topic)
   const relatedSlugs = getRelatedTopics(topic)
+  const featuredQuotes = selectFeaturedTopicQuotes(topic.quotes)
 
   const faqs = generateTopicFAQs(topic, { seoTitle: h1Title })
-  const topicSchema = generateTopicPageSchema(topic, topic.quotes, { seoTitle: h1Title, seoDescription })
+  const topicSchema = generateTopicPageSchema(topic, featuredQuotes, { seoTitle: h1Title, seoDescription })
 
   return (
     <>
@@ -85,10 +86,16 @@ export default async function TopicDetailPage({ params }) {
                   {editorialIntro}
                 </p>
               )}
+              {editorialSections?.map((section) => (
+                <div key={section.heading} className="mt-4">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{section.heading}</h2>
+                  <p className="text-gray-700 dark:text-gray-300 mt-2 leading-relaxed">{section.body}</p>
+                </div>
+              ))}
             </header>
 
             {/* Curated "Best of" Section */}
-            <CuratedQuotesSection quotes={topic.quotes} topicName={topic.name} />
+            <CuratedQuotesSection quotes={featuredQuotes} topicName={topic.name} />
 
             {/* All Quotes Section */}
             <section className="mb-8">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { Suspense, useState, useEffect, useRef } from 'react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/hooks/useToast'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -56,7 +56,7 @@ const DefaultBookCover = ({ title, author, width = 200, height = 300 }) => (
   </div>
 )
 
-export default function NewQuotePage() {
+function NewQuotePageContent() {
   const { user, supabase } = useAuth()
   const { showSuccess, showError } = useToast()
   const router = useRouter()
@@ -919,5 +919,13 @@ export default function NewQuotePage() {
         isSaving={saving}
       />
     </div>
+  )
+}
+
+export default function NewQuotePage() {
+  return (
+    <Suspense fallback={null}>
+      <NewQuotePageContent />
+    </Suspense>
   )
 }
